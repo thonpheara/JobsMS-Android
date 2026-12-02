@@ -136,12 +136,12 @@ public class StudentProfileActivity extends AppCompatActivity {
                 if (count == 0 && body.has("unread_count")) {
                     count = Json.integer(body, 0, "unread_count");
                 }
-                dot.setVisibility(count > 0 ? View.VISIBLE : View.GONE);
+                com.example.internshipms.view.NotificationBadgeHelper.bind(dot, count);
             }
 
             @Override
             public void onError(@NonNull ApiError error) {
-                dot.setVisibility(View.GONE);
+                com.example.internshipms.view.NotificationBadgeHelper.bind(dot, 0);
             }
         });
     }
@@ -173,6 +173,7 @@ public class StudentProfileActivity extends AppCompatActivity {
                 String phone = Json.str(student, "—", "phone");
                 String bio = Json.str(student, "—", "bio");
                 String skillsCsv = extractSkillsCsv(student);
+                String resumePath = Json.str(student, "", "resume_path", "cv_path", "resume_url");
 
                 getSharedPreferences(EditStudentProfileActivity.PREF_PROFILE, MODE_PRIVATE)
                         .edit()
@@ -186,6 +187,7 @@ public class StudentProfileActivity extends AppCompatActivity {
                         .putString("student_id_number", studentId)
                         .putString("cohort_year", cohortYear)
                         .putString("bio", bio)
+                        .putString("resume_path", resumePath)
                         .apply();
 
                 refreshProfileData();
@@ -241,6 +243,9 @@ public class StudentProfileActivity extends AppCompatActivity {
         String cohortYear = prefs.getString("cohort_year", "—");
         String bio = prefs.getString("bio", "—");
         String skills = prefs.getString(EditStudentProfileActivity.KEY_LANGUAGES, "");
+        String resumePath = prefs.getString("resume_path", "");
+
+        updateProfileCompleteness(session.getAvatarUrl(), studentId, cohortYear, major, gpa, skills, bio, resumePath);
 
         ((TextView) findViewById(R.id.tvHeaderName)).setText(fullName);
         ((TextView) findViewById(R.id.tvAvatarInitials)).setText(initials(fullName));
@@ -251,16 +256,75 @@ public class StudentProfileActivity extends AppCompatActivity {
         ((TextView) findViewById(R.id.tvHeaderRole)).setText(major);
         ((TextView) findViewById(R.id.tvHeaderUniversity)).setText(
                 "—".equals(cohortYear) ? department : department + " • Cohort " + cohortYear);
+        TextView tvCohortBadge = findViewById(R.id.tvHeaderCohortBadge);
+        if (tvCohortBadge != null) {
+            if (!isBlankOrDash(cohortYear)) {
+                String deptShort = !isBlankOrDash(department) ? initials(department) : "";
+                tvCohortBadge.setText(deptShort.isEmpty()
+                        ? "Cohort " + cohortYear
+                        : "Cohort " + cohortYear + " • " + deptShort);
+                tvCohortBadge.setVisibility(View.VISIBLE);
+            } else {
+                tvCohortBadge.setVisibility(View.GONE);
+            }
+        }
         ((TextView) findViewById(R.id.tvGpaScore)).setText(gpa);
 
         LinearProgressIndicator progressGpa = findViewById(R.id.progressGpa);
+        TextView tvGpaTier = findViewById(R.id.tvGpaTierBadge);
+        TextView tvGpaSub = findViewById(R.id.tvGpaSubtitle);
+        float gpaVal = 0f;
+        try {
+            gpaVal = Float.parseFloat(gpa);
+        } catch (NumberFormatException ignored) {
+        }
         if (progressGpa != null) {
-            try {
-                float gpaVal = Float.parseFloat(gpa);
-                int pct = Math.max(0, Math.min(100, Math.round((gpaVal / 4.0f) * 100f)));
-                progressGpa.setProgress(pct);
-            } catch (NumberFormatException ignored) {
-                progressGpa.setProgress(0);
+            int pct = Math.max(0, Math.min(100, Math.round((gpaVal / 4.0f) * 100f)));
+            progressGpa.setProgress(pct);
+        }
+        if (tvGpaTier != null) {
+            if (gpaVal >= 3.6f) {
+                tvGpaTier.setText("★ HONORS TIER");
+                tvGpaTier.setBackgroundTintList(ColorStateList.valueOf(ContextCompat.getColor(this, R.color.tint_green_bg)));
+                tvGpaTier.setTextColor(MaterialColors.getColor(tvGpaTier, androidx.appcompat.R.attr.colorPrimary));
+            } else if (gpaVal >= 3.0f) {
+                tvGpaTier.setText("GOOD STANDING");
+                tvGpaTier.setBackgroundTintList(ColorStateList.valueOf(ContextCompat.getColor(this, R.color.tint_indigo_bg)));
+                tvGpaTier.setTextColor(ContextCompat.getColor(this, R.color.tint_indigo));
+            } else if (gpaVal > 0f) {
+                tvGpaTier.setText("ACADEMIC RECORD");
+                tvGpaTier.setBackgroundTintList(ColorStateList.valueOf(ContextCompat.getColor(this, R.color.tint_amber_bg)));
+                tvGpaTier.setTextColor(ContextCompat.getColor(this, R.color.tint_amber));
+            } else {
+                tvGpaTier.setText("NOT SET");
+                tvGpaTier.setBackgroundTintList(ColorStateList.valueOf(ContextCompat.getColor(this, R.color.bg_page)));
+                tvGpaTier.setTextColor(ContextCompat.getColor(this, R.color.nav_unselected));
+            }
+        }
+        if (tvGpaSub != null) {
+            tvGpaSub.setText(gpaVal > 0f
+                    ? "Cumulative GPA on 4.00 scale"
+                    : "Add your GPA in Edit Profile");
+        }
+
+        TextView tvResumeBadge = findViewById(R.id.tvResumeBadge);
+        TextView tvResumeSub = findViewById(R.id.tvResumeSubtitle);
+        if (tvResumeSub != null) {
+            if (!isBlankOrDash(resumePath)) {
+                int slash = resumePath.lastIndexOf('/');
+                String fileName = slash >= 0 ? resumePath.substring(slash + 1) : resumePath;
+                fileName = fileName.replaceFirst("^\\d+_", "");
+                tvResumeSub.setText(fileName + " • Tap to manage");
+                if (tvResumeBadge != null) {
+                    tvResumeBadge.setText("Active");
+                    tvResumeBadge.setTextColor(MaterialColors.getColor(tvResumeBadge, androidx.appcompat.R.attr.colorPrimary));
+                }
+            } else {
+                tvResumeSub.setText("No resume uploaded yet • Tap to upload");
+                if (tvResumeBadge != null) {
+                    tvResumeBadge.setText("Missing");
+                    tvResumeBadge.setTextColor(ContextCompat.getColor(this, R.color.tint_amber));
+                }
             }
         }
 
@@ -280,6 +344,87 @@ public class StudentProfileActivity extends AppCompatActivity {
         populateSkillChips(findViewById(R.id.chipGroupLanguages),
                 skills.isEmpty() ? new String[]{"No skills listed yet"} : skills.split(","));
         populateSkillChips(findViewById(R.id.chipGroupFrameworks), new String[0]);
+    }
+
+    private void updateProfileCompleteness(@Nullable String avatarUrl,
+                                           @Nullable String studentId,
+                                           @Nullable String cohortYear,
+                                           @Nullable String major,
+                                           @Nullable String gpa,
+                                           @Nullable String skills,
+                                           @Nullable String bio,
+                                           @Nullable String resumePath) {
+        boolean hasAvatar = avatarUrl != null && !avatarUrl.trim().isEmpty();
+        boolean hasStudentId = !isBlankOrDash(studentId);
+        boolean hasCohortYear = !isBlankOrDash(cohortYear);
+        boolean hasMajor = !isBlankOrDash(major) && !"Student Intern".equalsIgnoreCase(major.trim());
+        boolean hasGpa = false;
+        if (!isBlankOrDash(gpa)) {
+            try {
+                hasGpa = Float.parseFloat(gpa.trim()) > 0f;
+            } catch (NumberFormatException ignored) {
+            }
+        }
+        boolean hasSkills = !isBlankOrDash(skills);
+        boolean hasBio = !isBlankOrDash(bio);
+        boolean hasResume = !isBlankOrDash(resumePath);
+
+        String[] labels = {"Avatar", "Student ID", "Cohort Year", "Major", "GPA", "Skills", "Bio", "Resume"};
+        boolean[] checks = {hasAvatar, hasStudentId, hasCohortYear, hasMajor, hasGpa, hasSkills, hasBio, hasResume};
+
+        int completed = 0;
+        java.util.List<String> missing = new java.util.ArrayList<>();
+        for (int i = 0; i < labels.length; i++) {
+            if (checks[i]) completed++;
+            else missing.add(labels[i]);
+        }
+
+        int pct = Math.round(completed * 100f / labels.length);
+        TextView tvPct = findViewById(R.id.tvCompletenessPercent);
+        LinearProgressIndicator progress = findViewById(R.id.progressCompleteness);
+        TextView tvHint = findViewById(R.id.tvCompletenessMissingHint);
+        ChipGroup chipGroupMissing = findViewById(R.id.chipGroupMissing);
+
+        if (tvPct != null) tvPct.setText(pct + "% Complete");
+        if (progress != null) progress.setProgress(pct);
+
+        if (chipGroupMissing != null && tvHint != null) {
+            chipGroupMissing.removeAllViews();
+            if (missing.isEmpty()) {
+                tvHint.setVisibility(View.GONE);
+                chipGroupMissing.setVisibility(View.GONE);
+            } else {
+                tvHint.setVisibility(View.VISIBLE);
+                chipGroupMissing.setVisibility(View.VISIBLE);
+                int strokeAmber = ContextCompat.getColor(this, R.color.tint_amber);
+                int bgAmber = ContextCompat.getColor(this, R.color.tint_amber_bg);
+                int textAmber = ContextCompat.getColor(this, R.color.tint_amber);
+                for (String item : missing) {
+                    Chip chip = new Chip(this);
+                    chip.setText("+ " + item);
+                    chip.setTextSize(11f);
+                    chip.setEnsureMinTouchTargetSize(false);
+                    chip.setChipBackgroundColor(ColorStateList.valueOf(bgAmber));
+                    chip.setChipStrokeColor(ColorStateList.valueOf(strokeAmber));
+                    chip.setChipStrokeWidth(getResources().getDisplayMetrics().density * 1f);
+                    chip.setTextColor(textAmber);
+                    chip.setOnClickListener(v -> {
+                        if ("Resume".equals(item)) {
+                            startActivity(new Intent(this, StudentResumeActivity.class));
+                        } else {
+                            startActivity(new Intent(this, EditStudentProfileActivity.class));
+                        }
+                    });
+                    chipGroupMissing.addView(chip);
+                }
+            }
+        }
+    }
+
+    private static boolean isBlankOrDash(@Nullable String s) {
+        if (s == null) return true;
+        String t = s.trim();
+        return t.isEmpty() || "—".equals(t) || "-".equals(t) || "null".equalsIgnoreCase(t);
     }
 
     private void addPersonalField(@DrawableRes int iconRes, String label, String value,
@@ -321,9 +466,11 @@ public class StudentProfileActivity extends AppCompatActivity {
         int greenBg = ContextCompat.getColor(this, R.color.tint_green_bg);
         int greenText = MaterialColors.getColor(group, androidx.appcompat.R.attr.colorPrimary);
         float radiusPx = 16f * getResources().getDisplayMetrics().density;
+        java.util.Set<String> seen = new java.util.HashSet<>();
         for (String raw : labels) {
             String label = raw.trim();
             if (label.isEmpty()) continue;
+            if (!seen.add(label.toLowerCase(Locale.ROOT))) continue;
             Chip chip = new Chip(this);
             chip.setText("✦ " + label);
             chip.setTextSize(11.5f);

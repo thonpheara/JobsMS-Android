@@ -38,7 +38,8 @@
         android:background="@color/stroke_soft" />
 
     <!-- Scrollable Content -->
-    <ScrollView
+    <com.example.internshipms.view.PullRefreshScrollView
+        android:id="@+id/scrollRefresh"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
@@ -136,14 +137,33 @@
                             android:text="Tech Corp Cambodia"
                             android:textAppearance="?attr/textAppearanceBodyMedium" />
 
-                        <TextView
-                            android:id="@+id/tvAppliedMeta"
-                            android:layout_width="wrap_content"
+                        <LinearLayout
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
-                            android:text="Applied on Oct 18, 2026 • Application ID: #APP-2026-8842"
-                            android:textAppearance="?attr/textAppearanceBodySmall"
-                            android:textSize="11sp" />
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                android:id="@+id/tvAppliedMeta"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:text=""
+                                android:textAppearance="?attr/textAppearanceBodySmall"
+                                android:textSize="11sp" />
+
+                            <TextView
+                                android:id="@+id/tvViewJob"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:paddingStart="8dp"
+                                android:text="View Job ›"
+                                android:textColor="@color/tint_green"
+                                android:textSize="11.5sp"
+                                android:textStyle="bold"
+                                android:visibility="gone" />
+                        </LinearLayout>
                     </LinearLayout>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
@@ -227,18 +247,19 @@
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnRescheduleInterview"
-                            style="@style/Widget.Material3.Button.TonalButton"
+                            style="@style/Widget.Material3.Button.OutlinedButton"
                             android:layout_width="0dp"
                             android:layout_height="42dp"
                             android:layout_weight="1"
                             android:insetTop="0dp"
                             android:insetBottom="0dp"
-                            android:text="Reschedule"
-                            android:textColor="?attr/colorOnSurface"
+                            android:text="↺ Reschedule"
+                            android:textColor="#334155"
                             android:textSize="12sp"
                             android:textStyle="bold"
-                            app:backgroundTint="@color/bg_page"
-                            app:cornerRadius="12dp" />
+                            app:backgroundTint="@color/white"
+                            app:cornerRadius="12dp"
+                            app:strokeColor="#CBD5E1" />
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnConfirmInterview"
@@ -253,6 +274,19 @@
                             android:textStyle="bold"
                             app:cornerRadius="12dp" />
                     </LinearLayout>
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnJoinCall"
+                        style="@style/Widget.Material3.Button.OutlinedButton"
+                        android:layout_width="match_parent"
+                        android:layout_height="40dp"
+                        android:layout_marginTop="8dp"
+                        android:text="🔗 Join Video Call"
+                        android:textSize="12sp"
+                        android:textStyle="bold"
+                        android:visibility="gone"
+                        app:cornerRadius="12dp"
+                        app:strokeColor="@color/stroke_soft" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
@@ -287,11 +321,106 @@
             </com.google.android.material.card.MaterialCardView>
 
             <!-- Card 3: Attached CV -->
+            <!-- Card 2.5: Cover Letter (from API) -->
             <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardCoverLetter"
                 style="@style/Widget.App.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
+                android:visibility="gone"
+                app:cardCornerRadius="20dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <FrameLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_gravity="start|center_vertical"
+                            android:text="Cover Letter / Statement"
+                            android:textAppearance="?attr/textAppearanceTitleSmall"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tvCopyCoverLetter"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_gravity="end|center_vertical"
+                            android:background="@drawable/bg_chip"
+                            android:backgroundTint="@color/bg_page"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:paddingHorizontal="10dp"
+                            android:paddingVertical="3dp"
+                            android:text="Copy"
+                            android:textColor="?attr/colorPrimary"
+                            android:textSize="11sp"
+                            android:textStyle="bold" />
+                    </FrameLayout>
+
+                    <TextView
+                        android:id="@+id/tvCoverLetterBody"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:lineSpacingMultiplier="1.3"
+                        android:textAppearance="?attr/textAppearanceBodyMedium"
+                        android:textColor="?attr/colorOnSurfaceVariant"
+                        android:textSize="13sp" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- Card 2.6: Recruiter Feedback (from API) -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardRecruiterFeedback"
+                style="@style/Widget.App.Card"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:visibility="gone"
+                app:cardCornerRadius="20dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Recruiter Feedback"
+                        android:textAppearance="?attr/textAppearanceTitleSmall"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvRecruiterFeedbackBody"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:lineSpacingMultiplier="1.3"
+                        android:textAppearance="?attr/textAppearanceBodyMedium"
+                        android:textColor="?attr/colorOnSurfaceVariant"
+                        android:textSize="13sp" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- Card 3: Attached CV -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardCv"
+                style="@style/Widget.App.Card"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:visibility="gone"
                 app:cardCornerRadius="20dp">
 
                 <LinearLayout
@@ -304,7 +433,7 @@
                     <com.google.android.material.card.MaterialCardView
                         android:layout_width="40dp"
                         android:layout_height="40dp"
-                        app:cardBackgroundColor="@color/tint_indigo_bg"
+                        app:cardBackgroundColor="@color/tint_green_bg"
                         app:cardCornerRadius="10dp"
                         app:cardElevation="0dp"
                         app:strokeWidth="0dp">
@@ -315,7 +444,7 @@
                             android:layout_gravity="center"
                             android:importantForAccessibility="no"
                             android:src="@drawable/ic_description"
-                            app:tint="@color/tint_indigo" />
+                            app:tint="?attr/colorPrimary" />
                     </com.google.android.material.card.MaterialCardView>
 
                     <LinearLayout
@@ -331,16 +460,17 @@
                             android:layout_height="wrap_content"
                             android:ellipsize="end"
                             android:maxLines="1"
-                            android:text="Sophea_Chan_CV_2026.pdf"
+                            android:text=""
                             android:textAppearance="?attr/textAppearanceTitleSmall"
                             android:textSize="13sp"
                             android:textStyle="bold" />
 
                         <TextView
+                            android:id="@+id/tvCvSub"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
-                            android:text="245 KB • Attached at submission"
+                            android:text="Attached at submission"
                             android:textAppearance="?attr/textAppearanceBodySmall"
                             android:textSize="11sp" />
                     </LinearLayout>
@@ -350,19 +480,19 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:background="@drawable/bg_chip"
-                        android:backgroundTint="@color/tint_indigo_bg"
+                        android:backgroundTint="@color/tint_green_bg"
                         android:clickable="true"
                         android:focusable="true"
                         android:paddingHorizontal="12dp"
                         android:paddingVertical="6dp"
-                        android:text="View PDF"
-                        android:textColor="@color/tint_indigo"
+                        android:text="Open"
+                        android:textColor="?attr/colorPrimary"
                         android:textSize="12sp"
                         android:textStyle="bold" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
         </LinearLayout>
-    </ScrollView>
+    </com.example.internshipms.view.PullRefreshScrollView>
 
     <!-- Bottom Sticky Action Bar -->
     <View
@@ -370,19 +500,36 @@
         android:layout_height="1dp"
         android:background="@color/stroke_soft" />
 
-    <FrameLayout
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="@color/bg_card"
-        android:padding="16dp">
+        android:orientation="horizontal"
+        android:padding="14dp">
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnSubmitUpdates"
-            android:layout_width="match_parent"
-            android:layout_height="52dp"
-            android:text="Submit Updates / Withdraw"
-            app:icon="@drawable/ic_send"
-            app:iconGravity="textStart" />
-    </FrameLayout>
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_marginEnd="8dp"
+            android:layout_weight="1"
+            android:text="Withdraw"
+            android:visibility="gone"
+            app:cornerRadius="12dp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnMessageRecruiter"
+            style="@style/Widget.Material3.Button.TonalButton"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_weight="1"
+            android:text="Message Recruiter"
+            android:textColor="?attr/colorPrimary"
+            app:backgroundTint="@color/tint_green_bg"
+            app:cornerRadius="12dp"
+            app:icon="@drawable/ic_messages"
+            app:iconGravity="textStart"
+            app:iconTint="?attr/colorPrimary" />
+    </LinearLayout>
 </LinearLayout>
 

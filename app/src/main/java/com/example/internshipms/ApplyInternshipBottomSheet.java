@@ -116,11 +116,34 @@ public class ApplyInternshipBottomSheet extends BottomSheetDialogFragment {
         tvCvBadge = view.findViewById(R.id.tvCvBadge);
         tvCvMeta = view.findViewById(R.id.tvCvMeta);
 
-        String studentName = SessionManager.get(requireContext()).getName();
-        if (studentName != null && !studentName.trim().isEmpty()) {
-            String safeName = studentName.trim().replaceAll("\\s+", "_");
-            tvCvFilename.setText(safeName + "_Resume.pdf");
-        }
+        TextView tvCohortBadge = view.findViewById(R.id.tvCohortBadge);
+        android.content.SharedPreferences prefs = requireContext().getSharedPreferences(
+                EditStudentProfileActivity.PREF_PROFILE, android.content.Context.MODE_PRIVATE);
+        bindProfileResumeUi(
+                prefs.getString("resume_path", ""),
+                prefs.getString(EditStudentProfileActivity.KEY_HEADLINE, ""),
+                prefs.getString(EditStudentProfileActivity.KEY_UNIVERSITY, ""),
+                prefs.getString("cohort_year", ""),
+                tvCohortBadge);
+
+        new StudentRepository(requireContext()).profile(new StudentRepository.JsonResult() {
+            @Override
+            public void onSuccess(@NonNull JsonObject body) {
+                if (!isAdded() || attachedPdfBytes != null) return;
+                com.google.gson.JsonObject d = com.example.internshipms.network.Json.data(body);
+                com.google.gson.JsonObject student = com.example.internshipms.network.Json.obj(d, "student");
+                if (student == null) student = d;
+                String resumePath = com.example.internshipms.network.Json.str(student, "", "resume_path", "cv_path", "resume_url");
+                String major = com.example.internshipms.network.Json.str(student, "", "major");
+                String dept = com.example.internshipms.network.Json.str(student, "", "department");
+                String cohort = com.example.internshipms.network.Json.str(student, "", "cohort_year");
+                bindProfileResumeUi(resumePath, major, dept, cohort, tvCohortBadge);
+            }
+
+            @Override
+            public void onError(@NonNull ApiError error) {
+            }
+        });
 
         TextView tvCharCounter = view.findViewById(R.id.tvCharCounter);
         TextInputLayout tilCoverLetter = view.findViewById(R.id.tilCoverLetter);
@@ -235,6 +258,41 @@ public class ApplyInternshipBottomSheet extends BottomSheetDialogFragment {
     public void onDestroyView() {
         if (applyCall != null) applyCall.cancel();
         super.onDestroyView();
+    }
+
+    private void bindProfileResumeUi(String resumePath, String major, String dept,
+                                     String cohort, @Nullable TextView tvCohortBadge) {
+        if (tvCohortBadge != null) {
+            if (cohort != null && !cohort.trim().isEmpty() && !"—".equals(cohort.trim())) {
+                tvCohortBadge.setVisibility(View.VISIBLE);
+                tvCohortBadge.setText("Cohort " + cohort.trim());
+            } else {
+                tvCohortBadge.setVisibility(View.GONE);
+            }
+        }
+        if (attachedPdfBytes != null) return;
+
+        if (resumePath != null && !resumePath.trim().isEmpty()) {
+            int slash = resumePath.lastIndexOf('/');
+            String name = slash >= 0 ? resumePath.substring(slash + 1) : resumePath;
+            name = name.replaceFirst("^\\d+_", "");
+            tvCvFilename.setText(name);
+            tvCvBadge.setText("✓ Ready from profile");
+            StringBuilder meta = new StringBuilder();
+            if (dept != null && !dept.trim().isEmpty() && !"—".equals(dept.trim())) {
+                meta.append(dept.trim());
+            }
+            if (major != null && !major.trim().isEmpty() && !"—".equals(major.trim())
+                    && !"Student Intern".equalsIgnoreCase(major.trim())) {
+                if (meta.length() > 0) meta.append(" • ");
+                meta.append(major.trim());
+            }
+            tvCvMeta.setText(meta.length() > 0 ? meta.toString() : "Saved in your student profile");
+        } else {
+            tvCvFilename.setText("No profile resume uploaded");
+            tvCvBadge.setText("Attach PDF below");
+            tvCvMeta.setText("Upload a PDF resume in Profile or attach one below.");
+        }
     }
 
     private static String initials(String text) {

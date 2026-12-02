@@ -36,7 +36,7 @@
                 android:text="Manage &amp; publish job and internship openings"
                 android:textAppearance="?attr/textAppearanceBodySmall"
                 android:textColor="@color/nav_unselected"
-                android:textSize="11.5sp" />
+                android:textSize="12sp" />
         </LinearLayout>
 
         <FrameLayout

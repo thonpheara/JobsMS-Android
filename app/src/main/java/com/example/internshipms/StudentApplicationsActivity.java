@@ -4,10 +4,13 @@ import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.os.Bundle;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.EditText;
+import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -49,8 +52,9 @@ import retrofit2.Call;
 public class StudentApplicationsActivity extends AppCompatActivity {
 
     private static final String KEY_ALL = "all";
-    private static final String KEY_PENDING = "pending";
-    private static final String KEY_SHORTLISTED = "shortlisted";
+    private static final String KEY_IN_REVIEW = "in_review";
+    private static final String KEY_INTERVIEWS = "interviews";
+    private static final String KEY_ACTION_NEEDED = "action_needed";
     private static final String KEY_ACCEPTED = "accepted";
     private static final String KEY_REJECTED = "rejected";
 
@@ -58,6 +62,7 @@ public class StudentApplicationsActivity extends AppCompatActivity {
     private Call<JsonObject> appsCall;
     private final List<JsonObject> allApps = new ArrayList<>();
     private String selectedKey = KEY_ALL;
+    private String searchQuery = "";
     private ChipGroup chipGroup;
 
     @Override
@@ -81,12 +86,35 @@ public class StudentApplicationsActivity extends AppCompatActivity {
 
         findViewById(R.id.btnNotifications).setOnClickListener(v ->
                 NotificationsActivity.launch(this));
-        findViewById(R.id.btnTopProfile).setOnClickListener(v ->
-                Navigator.switchTab(this, StudentProfileActivity.class, true));
 
         PullRefreshScrollView scrollRefresh = findViewById(R.id.scrollRefresh);
         if (scrollRefresh != null) {
             scrollRefresh.setOnRefreshListener(this::loadApplications);
+        }
+
+        EditText etSearch = findViewById(R.id.etSearchApplications);
+        com.example.internshipms.view.SearchBarHelper.attach(etSearch);
+        ImageButton btnClearSearch = findViewById(R.id.btnClearSearchApps);
+        if (etSearch != null) {
+            etSearch.addTextChangedListener(new TextWatcher() {
+                @Override
+                public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+
+                @Override
+                public void onTextChanged(CharSequence s, int start, int before, int count) {
+                    searchQuery = s == null ? "" : s.toString().trim().toLowerCase(Locale.ROOT);
+                    if (btnClearSearch != null) {
+                        btnClearSearch.setVisibility(searchQuery.isEmpty() ? View.GONE : View.VISIBLE);
+                    }
+                    render();
+                }
+
+                @Override
+                public void afterTextChanged(Editable s) {}
+            });
+        }
+        if (btnClearSearch != null && etSearch != null) {
+            btnClearSearch.setOnClickListener(v -> etSearch.setText(""));
         }
 
         rebuildFilterChips();
@@ -126,10 +154,6 @@ public class StudentApplicationsActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
-        SessionManager session = SessionManager.get(this);
-        AvatarLoader.bind(session.getAvatarUrl(),
-                findViewById(R.id.ivTopProfileAvatar),
-                findViewById(R.id.ivTopProfileIcon));
         loadApplications();
         loadUnreadDot();
     }
@@ -145,12 +169,12 @@ public class StudentApplicationsActivity extends AppCompatActivity {
                 if (count == 0 && body.has("unread_count")) {
                     count = Json.integer(body, 0, "unread_count");
                 }
-                dot.setVisibility(count > 0 ? View.VISIBLE : View.GONE);
+                com.example.internshipms.view.NotificationBadgeHelper.bind(dot, count);
             }
 
             @Override
             public void onError(@NonNull ApiError error) {
-                dot.setVisibility(View.GONE);
+                com.example.internshipms.view.NotificationBadgeHelper.bind(dot, 0);
             }
         });
     }
@@ -207,22 +231,42 @@ public class StudentApplicationsActivity extends AppCompatActivity {
                 && !"rejected".equals(s) && !"withdrawn".equals(s);
     }
 
+    private static boolean isActionNeeded(String status, @Nullable JsonObject app) {
+        if ("accepted".equals(status) || "approved".equals(status)
+                || "rejected".equals(status) || "withdrawn".equals(status)) {
+            return false;
+        }
+        JsonObject iv = extractInterview(app);
+        if (iv == null) return false;
+        String ivStatus = Json.str(iv, "scheduled", "status").toLowerCase(Locale.ROOT);
+        return ivStatus.isEmpty() || "scheduled".equals(ivStatus) || "pending".equals(ivStatus);
+    }
+
     private void rebuildFilterChips() {
-        int total = allApps.size(), pending = 0, shortlisted = 0, accepted = 0, rejected = 0;
+        int total = allApps.size(), inReview = 0, interviews = 0, actionNeeded = 0, accepted = 0, rejected = 0;
         for (JsonObject app : allApps) {
             String s = Json.str(app, "pending", "status").toLowerCase(Locale.ROOT);
-            if (isInterviewOrShortlisted(s, app)) shortlisted++;
-            else if ("accepted".equals(s) || "approved".equals(s)) accepted++;
-            else if ("rejected".equals(s) || "withdrawn".equals(s)) rejected++;
-            else pending++;
+            if ("accepted".equals(s) || "approved".equals(s)) {
+                accepted++;
+            } else if ("rejected".equals(s) || "withdrawn".equals(s)) {
+                rejected++;
+            } else if (isInterviewOrShortlisted(s, app)) {
+                interviews++;
+                if (isActionNeeded(s, app)) {
+                    actionNeeded++;
+                }
+            } else {
+                inReview++;
+            }
         }
 
         String[][] defs = {
                 {KEY_ALL, "All (" + total + ")"},
-                {KEY_PENDING, "Pending (" + pending + ")"},
-                {KEY_SHORTLISTED, "Shortlisted / Interview (" + shortlisted + ")"},
+                {KEY_IN_REVIEW, "In Review (" + inReview + ")"},
+                {KEY_INTERVIEWS, "Interviews (" + interviews + ")"},
+                {KEY_ACTION_NEEDED, "Action Needed (" + actionNeeded + ")"},
                 {KEY_ACCEPTED, "Accepted (" + accepted + ")"},
-                {KEY_REJECTED, "Rejected (" + rejected + ")"}
+                {KEY_REJECTED, "Rejected/Withdrawn (" + rejected + ")"}
         };
 
         chipGroup.removeAllViews();
@@ -245,7 +289,7 @@ public class StudentApplicationsActivity extends AppCompatActivity {
         for (int i = 0; i < allApps.size(); i++) {
             JsonObject app = allApps.get(i);
             String status = Json.str(app, "pending", "status").toLowerCase(Locale.ROOT);
-            if (matchesFilter(status, app)) {
+            if (matchesFilter(status, app) && matchesSearch(app)) {
                 container.addView(buildCard(app, i, container));
                 shown++;
             }
@@ -253,14 +297,24 @@ public class StudentApplicationsActivity extends AppCompatActivity {
         findViewById(R.id.tvEmpty).setVisibility(shown == 0 ? View.VISIBLE : View.GONE);
     }
 
+    private boolean matchesSearch(JsonObject app) {
+        if (searchQuery.isEmpty()) return true;
+        JsonObject post = Json.obj(app, "internship_post", "post");
+        String title = Json.str(post, Json.str(app, "", "title"), "title").toLowerCase(Locale.ROOT);
+        String company = StudentDashboardActivity.companyName(post, app).toLowerCase(Locale.ROOT);
+        return title.contains(searchQuery) || company.contains(searchQuery);
+    }
+
     private boolean matchesFilter(String status, JsonObject app) {
         switch (selectedKey) {
-            case KEY_PENDING:
+            case KEY_IN_REVIEW:
                 return !isInterviewOrShortlisted(status, app)
                         && !"accepted".equals(status) && !"approved".equals(status)
                         && !"rejected".equals(status) && !"withdrawn".equals(status);
-            case KEY_SHORTLISTED:
+            case KEY_INTERVIEWS:
                 return isInterviewOrShortlisted(status, app);
+            case KEY_ACTION_NEEDED:
+                return isActionNeeded(status, app);
             case KEY_ACCEPTED:
                 return "accepted".equals(status) || "approved".equals(status);
             case KEY_REJECTED:
@@ -310,23 +364,60 @@ public class StudentApplicationsActivity extends AppCompatActivity {
         String label = StudentDashboardActivity.statusLabel(effectiveStatus);
 
         String appliedRaw = Json.str(app, null, "applied_at", "created_at");
-        String appliedPretty = "Applied " + StudentDashboardActivity.formatDeadlineDate(appliedRaw)
-                + " • " + StudentDashboardActivity.relativeTime(appliedRaw);
+        String formattedDate = StudentDashboardActivity.formatDeadlineDate(appliedRaw);
+        String rel = StudentDashboardActivity.relativeTime(appliedRaw);
+        String appliedPretty = "Applied " + formattedDate;
+        if (!rel.isEmpty() && !rel.equalsIgnoreCase(formattedDate) && !rel.contains(",")) {
+            appliedPretty += " • " + rel;
+        }
 
         // Resume badge
         String resumePath = Json.str(app, null, "custom_resume_path", "resume_path");
         TextView tvCvBadge = card.findViewById(R.id.tvCvBadge);
-        if (resumePath != null && !resumePath.isEmpty()) {
+        boolean hasCv = resumePath != null && !resumePath.isEmpty();
+        if (hasCv) {
             int slash = resumePath.lastIndexOf('/');
             String name = slash >= 0 ? resumePath.substring(slash + 1) : resumePath;
             // Strip numeric timestamp prefix if present (e.g. 176234_CV.pdf -> CV.pdf)
             name = name.replaceFirst("^\\d+_", "");
+            tvCvBadge.setVisibility(View.VISIBLE);
             tvCvBadge.setText("📄 " + name);
+            tvCvBadge.setOnClickListener(v ->
+                    startActivity(new Intent(this, StudentResumeActivity.class)));
         } else {
-            tvCvBadge.setText("📄 Resume.pdf");
+            tvCvBadge.setVisibility(View.GONE);
         }
-        tvCvBadge.setOnClickListener(v ->
-                startActivity(new Intent(this, StudentResumeActivity.class)));
+
+        // Opportunity Type & Work Mode badges
+        View rowPostBadges = card.findViewById(R.id.rowPostBadges);
+        TextView tvOppBadge = card.findViewById(R.id.tvAppOppTypeBadge);
+        TextView tvWorkBadge = card.findViewById(R.id.tvAppWorkModeBadge);
+        String oppRaw = Json.str(post, Json.str(app, null, "opportunity_type"), "opportunity_type", "job_type");
+        String workRaw = Json.str(post, Json.str(app, null, "work_mode", "type"), "work_mode", "location_type", "type");
+        if ((workRaw == null || workRaw.isEmpty()) && post != null
+                && (Json.integer(post, 0, "is_remote") == 1
+                || "true".equalsIgnoreCase(Json.str(post, "", "is_remote")))) {
+            workRaw = "remote";
+        }
+        String oppFormatted = formatBadgeLabel(oppRaw);
+        String workFormatted = formatBadgeLabel(workRaw);
+        boolean hasOpp = oppFormatted != null && !oppFormatted.isEmpty();
+        boolean hasWork = workFormatted != null && !workFormatted.isEmpty();
+        if (tvOppBadge != null) {
+            tvOppBadge.setVisibility(hasOpp ? View.VISIBLE : View.GONE);
+            if (hasOpp) tvOppBadge.setText(oppFormatted);
+        }
+        if (tvWorkBadge != null) {
+            tvWorkBadge.setVisibility(hasWork ? View.VISIBLE : View.GONE);
+            if (hasWork) tvWorkBadge.setText(workFormatted);
+        }
+        if (rowPostBadges != null) {
+            rowPostBadges.setVisibility((hasOpp || hasWork || hasCv) ? View.VISIBLE : View.GONE);
+        }
+
+        if ("withdrawn".equals(status)) {
+            card.setAlpha(0.82f);
+        }
 
         // Company Logo
         int[] bgColors = {
@@ -345,7 +436,7 @@ public class StudentApplicationsActivity extends AppCompatActivity {
         AvatarLoader.bind(logoUrl, ivCompanyLogo, ivLogo);
         if (compId > 0) {
             logoBox.setOnClickListener(v ->
-                    CompanyProfileBottomSheet.show(getSupportFragmentManager(), compId, company, location));
+                    StudentCompanyProfileActivity.launch(this, compId, company, location));
         }
 
         ((TextView) card.findViewById(R.id.tvTitle)).setText(title);
@@ -568,6 +659,9 @@ public class StudentApplicationsActivity extends AppCompatActivity {
             badge.setTextColor(primaryGreen);
             btnConfirm.setText("Confirmed ✓");
             btnConfirm.setEnabled(false);
+            btnConfirm.setBackgroundTintList(ColorStateList.valueOf(
+                    ContextCompat.getColor(this, R.color.tint_green_bg)));
+            btnConfirm.setTextColor(primaryGreen);
         } else if ("reschedule_requested".equals(intStatus)) {
             badge.setText("↺ Reschedule Requested");
             badge.setBackgroundTintList(ColorStateList.valueOf(
@@ -575,6 +669,15 @@ public class StudentApplicationsActivity extends AppCompatActivity {
             badge.setTextColor(ContextCompat.getColor(this, R.color.tint_amber));
             btnConfirm.setText("✓ Confirm");
             btnConfirm.setEnabled(true);
+            btnConfirm.setBackgroundTintList(ColorStateList.valueOf(primaryGreen));
+            btnConfirm.setTextColor(Color.WHITE);
+            btnReschedule.setText("Requested ↺");
+            btnReschedule.setEnabled(false);
+            btnReschedule.setBackgroundTintList(ColorStateList.valueOf(
+                    ContextCompat.getColor(this, R.color.tint_amber_bg)));
+            btnReschedule.setTextColor(ContextCompat.getColor(this, R.color.tint_amber));
+            btnReschedule.setStrokeColor(ColorStateList.valueOf(
+                    ContextCompat.getColor(this, R.color.tint_amber_bg)));
         } else {
             badge.setText("• Action Required");
             badge.setBackgroundTintList(ColorStateList.valueOf(
@@ -582,11 +685,18 @@ public class StudentApplicationsActivity extends AppCompatActivity {
             badge.setTextColor(ContextCompat.getColor(this, R.color.tint_indigo));
             btnConfirm.setText("✓ Confirm");
             btnConfirm.setEnabled(true);
+            btnConfirm.setBackgroundTintList(ColorStateList.valueOf(primaryGreen));
+            btnConfirm.setTextColor(Color.WHITE);
+            btnReschedule.setText("↺ Reschedule");
+            btnReschedule.setEnabled(true);
+            btnReschedule.setBackgroundTintList(ColorStateList.valueOf(Color.WHITE));
+            btnReschedule.setTextColor(Color.parseColor("#334155"));
+            btnReschedule.setStrokeColor(ColorStateList.valueOf(Color.parseColor("#CBD5E1")));
         }
 
         btnConfirm.setOnClickListener(v -> {
             if (interviewId > 0) {
-                confirmInterviewAttendance(interviewId);
+                confirmInterviewAttendance(interviewId, btnConfirm);
             } else {
                 ApplicationDetailActivity.launch(this, appId, title, company, statusLabel);
             }
@@ -637,64 +747,12 @@ public class StudentApplicationsActivity extends AppCompatActivity {
         }
     }
 
-    private void confirmInterviewAttendance(int interviewId) {
-        repository.confirmInterview(interviewId, new StudentRepository.JsonResult() {
-            @Override
-            public void onSuccess(@NonNull JsonObject body) {
-                Toast.makeText(StudentApplicationsActivity.this,
-                        "Interview attendance confirmed ✓", Toast.LENGTH_SHORT).show();
-                loadApplications();
-            }
-
-            @Override
-            public void onError(@NonNull ApiError error) {
-                Toast.makeText(StudentApplicationsActivity.this,
-                        error.message, Toast.LENGTH_LONG).show();
-            }
-        });
+    private void confirmInterviewAttendance(int interviewId, MaterialButton btnConfirm) {
+        ApplicationDetailActivity.showConfirmDialog(this, interviewId, btnConfirm, this::loadApplications);
     }
 
     private void promptRescheduleInterview(int interviewId) {
-        EditText input = new EditText(this);
-        input.setHint("Enter reason & your available dates/times...");
-        input.setMinLines(3);
-        int pad = (int) (16 * getResources().getDisplayMetrics().density);
-        LinearLayout wrapper = new LinearLayout(this);
-        wrapper.setPadding(pad, pad / 2, pad, 0);
-        wrapper.addView(input, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        new MaterialAlertDialogBuilder(this)
-                .setTitle("Request Interview Reschedule")
-                .setMessage("Please share your reason and preferred alternative dates/times with the recruiter:")
-                .setView(wrapper)
-                .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton("Submit Request", (d, w) -> {
-                    String reason = input.getText() == null ? "" : input.getText().toString().trim();
-                    if (reason.isEmpty()) {
-                        Toast.makeText(this, "Please enter a reason for rescheduling.",
-                                Toast.LENGTH_SHORT).show();
-                        return;
-                    }
-                    repository.rescheduleInterview(interviewId, reason,
-                            new StudentRepository.JsonResult() {
-                                @Override
-                                public void onSuccess(@NonNull JsonObject body) {
-                                    Toast.makeText(StudentApplicationsActivity.this,
-                                            "Reschedule request sent to recruiter.",
-                                            Toast.LENGTH_SHORT).show();
-                                    loadApplications();
-                                }
-
-                                @Override
-                                public void onError(@NonNull ApiError error) {
-                                    Toast.makeText(StudentApplicationsActivity.this,
-                                            error.message, Toast.LENGTH_LONG).show();
-                                }
-                            });
-                })
-                .show();
+        ApplicationDetailActivity.showRescheduleSheet(this, interviewId, this::loadApplications);
     }
 
     private void confirmWithdrawApplication(int appId, String title, String company) {
@@ -721,6 +779,22 @@ public class StudentApplicationsActivity extends AppCompatActivity {
                             }
                         }))
                 .show();
+    }
+
+    @Nullable
+    private static String formatBadgeLabel(@Nullable String raw) {
+        if (raw == null) return null;
+        String clean = raw.trim().replace('_', ' ').replace('-', ' ');
+        if (clean.isEmpty()) return null;
+        String[] parts = clean.split("\\s+");
+        StringBuilder sb = new StringBuilder();
+        for (String p : parts) {
+            if (p.isEmpty()) continue;
+            if (sb.length() > 0) sb.append(' ');
+            sb.append(Character.toUpperCase(p.charAt(0)))
+                    .append(p.substring(1).toLowerCase(Locale.ROOT));
+        }
+        return sb.toString();
     }
 
     @Override

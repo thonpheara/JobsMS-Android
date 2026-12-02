@@ -77,11 +77,11 @@
                 android:layout_height="wrap_content"
                 android:layout_gravity="end|center_vertical"
                 android:background="@drawable/bg_chip"
-                android:backgroundTint="@color/tint_indigo_bg"
+                android:backgroundTint="@color/tint_green_bg"
                 android:paddingHorizontal="8dp"
                 android:paddingVertical="2dp"
                 android:text="Current"
-                android:textColor="@color/tint_indigo"
+                android:textColor="?attr/colorPrimary"
                 android:textSize="11sp"
                 android:textStyle="bold"
                 android:visibility="gone" />

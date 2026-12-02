@@ -9,12 +9,13 @@ An enterprise-grade native Android mobile application for managing **Internships
 ## ✨ Key Features
 
 ### 🎓 Student / Candidate Portal
+- **Authentication & Onboarding**: Clean Material 3 Login & Registration with emerald header backdrop, focus-highlighted fields with leading icons, floating pill `Student` / `Company` role switcher (adapting `Full Name` / `Company Name`), and real-time password validation.
 - **Dashboard & Analytics**: View application progress, upcoming interview alerts, and personalized job/internship recommendations.
-- **Explore Opportunities**: Search and filter internships, full-time, part-time, and contract positions by category, work mode (`On-Site`, `Remote`, `Hybrid`), and compensation.
+- **Explore Opportunities**: Search and filter internships, full-time, part-time, and contract positions by category, work mode (`On-Site`, `Remote`, `Hybrid`), and compensation — featuring active filter count badges, `#10B981` search focus highlights, keyboard search-action dismissal, and one-tap `Reset search & filters`.
 - **One-Tap Application**: Apply directly with an uploaded PDF Resume/CV and custom Cover Letter.
-- **Application & Interview Tracking**: Track real-time status updates (`Pending`, `Under Review`, `Shortlisted`, `Interviewed`, `Accepted`, `Rejected`), confirm interview attendance, or request interview rescheduling.
-- **Resume & Profile Management**: Manage academic credentials (`GPA`, `Major`, `Department`, `Cohort Year`, `Student ID`), technical skills chips, and upload/download PDF resumes.
-- **Real-Time Messaging & Notifications**: Direct chat with company recruiters and instant push/in-app notifications.
+- **Application & Interview Tracking**: Track real-time hiring progress (`Applied`, `Under Review`, `Shortlisted`, `Interviewed`, `Accepted`, `Rejected`, `Withdrawn`), jump directly to job details (`View Job`), confirm interview attendance with confirmation & loading states, or request rescheduling via a dedicated **Reschedule Bottom Sheet** with quick reason chips and a Date/Time picker.
+- **Resume & Profile Management**: Live API-backed academic credentials (`GPA` with dynamic tier badge, `Major`, `Department`, `Cohort Year`, `Student ID`), profile readiness meter, deduplicated technical & design skill chips, and real-time PDF resume status/management.
+- **Real-Time Messaging & Notifications**: Numbered unread notification badges (`1`–`9+`) across all top bars, status-badged conversation rows, compact chat bubbles with tail grouping, context-aware quick replies, and silent background auto-refresh in `ChatActivity`.
 
 ### 🏢 Company / Recruiter Portal
 - **Company Dashboard**: Overview of active job/internship postings, candidate pipeline metrics with live placement rate, verification status alerts, upcoming interviews preview, reschedule request indicators, and quick access to **Post Opportunity**, **Interviews**, and **Hiring Reports**.
@@ -88,9 +89,9 @@ public static final String BASE_URL = "http://10.0.2.2:8000/api/";
 app/src/main/
 ├── java/com/example/internshipms/
 │   ├── network/             # ApiClient, ApiService, AuthInterceptor, AvatarLoader, Json utilities
-│   ├── repository/          # AuthRepository, StudentRepository, CompanyRepository, MessageRepository
+│   ├── repository/          # AuthRepository, StudentRepository, CompanyRepository
 │   ├── session/             # SessionManager (token & user role persistence)
-│   ├── view/                # Custom views (PullRefreshScrollView)
+│   ├── view/                # Custom views & UI helpers (PullRefreshScrollView, SearchBarHelper, NotificationBadgeHelper, ButtonLoader)
 │   ├── Company*Activity.java# Company Portal screens (Dashboard, Jobs, Applicants, Interviews, Reports, Profile)
 │   ├── Student*Activity.java# Student Portal screens (Dashboard, Explore, Applications, Resume, Profile)
 │   └── ChatActivity.java    # Direct messaging between companies and applicants

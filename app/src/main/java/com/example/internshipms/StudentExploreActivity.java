@@ -7,6 +7,7 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.EditText;
+import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -62,12 +63,19 @@ public class StudentExploreActivity extends AppCompatActivity {
     private final List<JsonObject> allPosts = new ArrayList<>();
     private final Set<String> knownCategories = new LinkedHashSet<>();
     private String selectedCategory = ALL;
+    private String selectedOppType = "all";
     private String sortFilter = "newest";
     private String deadlineFilter = "open";
     private String stipendModeFilter = "";
     private int minStipendFilter = 0;
+    private String expLevelFilter = "";
+    private Integer salaryMinFilter = null;
+    private Integer salaryMaxFilter = null;
+    private String datePostedFilter = "";
+    private boolean verifiedOnlyFilter = false;
     private EditText etSearch;
     private ChipGroup chipGroup;
+    private ChipGroup chipGroupOppType;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -88,12 +96,39 @@ public class StudentExploreActivity extends AppCompatActivity {
         repository = new StudentRepository(this);
         etSearch = findViewById(R.id.etSearch);
         chipGroup = findViewById(R.id.chipGroup);
+        chipGroupOppType = findViewById(R.id.chipGroupOppType);
 
         String initialSearch = getIntent() != null ? getIntent().getStringExtra("search_query") : null;
         if (initialSearch != null && !initialSearch.isEmpty()) {
             etSearch.setText(initialSearch);
         }
+        if (getIntent() != null) {
+            String sortExtra = getIntent().getStringExtra("sort");
+            if (sortExtra != null && !sortExtra.isEmpty()) sortFilter = sortExtra;
+            String deadlineExtra = getIntent().getStringExtra("deadline");
+            if (deadlineExtra != null && !deadlineExtra.isEmpty()) deadlineFilter = deadlineExtra;
+            String stipendModeExtra = getIntent().getStringExtra("stipend_mode");
+            if (stipendModeExtra != null) stipendModeFilter = stipendModeExtra;
+            minStipendFilter = getIntent().getIntExtra("min_stipend", 0);
+            String expExtra = getIntent().getStringExtra("experience_level");
+            if (expExtra != null) expLevelFilter = expExtra;
+            if (getIntent().hasExtra("salary_min")) {
+                salaryMinFilter = getIntent().getIntExtra("salary_min", 0);
+            }
+            if (getIntent().hasExtra("salary_max")) {
+                salaryMaxFilter = getIntent().getIntExtra("salary_max", 0);
+            }
+            String dateExtra = getIntent().getStringExtra("date_posted");
+            if (dateExtra != null) datePostedFilter = dateExtra;
+            verifiedOnlyFilter = getIntent().getBooleanExtra("verified_only", false);
+        }
 
+        ImageButton btnClearSearch = findViewById(R.id.btnClearSearchExplore);
+        com.example.internshipms.view.SearchBarHelper.attach(etSearch);
+        if (btnClearSearch != null) {
+            btnClearSearch.setOnClickListener(v -> etSearch.setText(""));
+            btnClearSearch.setVisibility(etSearch.length() > 0 ? View.VISIBLE : View.GONE);
+        }
         etSearch.addTextChangedListener(new TextWatcher() {
             @Override
             public void beforeTextChanged(CharSequence s, int a, int b, int c) {
@@ -101,6 +136,9 @@ public class StudentExploreActivity extends AppCompatActivity {
 
             @Override
             public void onTextChanged(CharSequence s, int a, int b, int c) {
+                if (btnClearSearch != null) {
+                    btnClearSearch.setVisibility(s != null && s.length() > 0 ? View.VISIBLE : View.GONE);
+                }
                 render();
             }
 
@@ -108,6 +146,18 @@ public class StudentExploreActivity extends AppCompatActivity {
             public void afterTextChanged(Editable s) {
             }
         });
+
+        rebuildOppTypeChips();
+        if (chipGroupOppType != null) {
+            chipGroupOppType.setOnCheckedStateChangeListener((group, ids) -> {
+                if (ids.isEmpty()) return;
+                Chip chip = group.findViewById(ids.get(0));
+                if (chip != null && chip.getTag() instanceof String) {
+                    selectedOppType = (String) chip.getTag();
+                    loadPosts();
+                }
+            });
+        }
 
         rebuildCategoryChips(knownCategories);
         chipGroup.setOnCheckedStateChangeListener((group, ids) -> {
@@ -128,17 +178,27 @@ public class StudentExploreActivity extends AppCompatActivity {
         findViewById(R.id.btnNotifications).setOnClickListener(v ->
                 NotificationsActivity.launch(this));
         findViewById(R.id.btnSearchFilter).setOnClickListener(v ->
-                FilterCohortsBottomSheet.showAdvanced(getSupportFragmentManager(),
+                FilterCohortsBottomSheet.showFull(getSupportFragmentManager(),
                         sortFilter, deadlineFilter, stipendModeFilter, minStipendFilter,
-                        (sort, deadline, stipendMode, minStipend) -> {
+                        expLevelFilter, salaryMinFilter, salaryMaxFilter, datePostedFilter, verifiedOnlyFilter,
+                        (sort, deadline, stipendMode, minStipend, expLevel, salMin, salMax, datePosted, verifiedOnly) -> {
                             sortFilter = sort;
                             deadlineFilter = deadline;
                             stipendModeFilter = stipendMode;
                             minStipendFilter = minStipend;
+                            expLevelFilter = expLevel;
+                            salaryMinFilter = salMin;
+                            salaryMaxFilter = salMax;
+                            datePostedFilter = datePosted;
+                            verifiedOnlyFilter = verifiedOnly;
+                            updateFilterBadge();
                             loadPosts();
                         }));
-        findViewById(R.id.btnTopProfile).setOnClickListener(v ->
-                Navigator.switchTab(this, StudentProfileActivity.class, true));
+        updateFilterBadge();
+        View btnResetFilters = findViewById(R.id.btnResetFilters);
+        if (btnResetFilters != null) {
+            btnResetFilters.setOnClickListener(v -> resetSearchAndFilters());
+        }
 
         PullRefreshScrollView scrollRefresh = findViewById(R.id.scrollRefresh);
         if (scrollRefresh != null) {
@@ -172,10 +232,6 @@ public class StudentExploreActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
-        SessionManager session = SessionManager.get(this);
-        AvatarLoader.bind(session.getAvatarUrl(),
-                findViewById(R.id.ivTopProfileAvatar),
-                findViewById(R.id.ivTopProfileIcon));
         loadPosts();
         loadUnreadDot();
     }
@@ -191,12 +247,12 @@ public class StudentExploreActivity extends AppCompatActivity {
                 if (count == 0 && body.has("unread_count")) {
                     count = Json.integer(body, 0, "unread_count");
                 }
-                dot.setVisibility(count > 0 ? View.VISIBLE : View.GONE);
+                com.example.internshipms.view.NotificationBadgeHelper.bind(dot, count);
             }
 
             @Override
             public void onError(@NonNull ApiError error) {
-                dot.setVisibility(View.GONE);
+                com.example.internshipms.view.NotificationBadgeHelper.bind(dot, 0);
             }
         });
     }
@@ -244,6 +300,12 @@ public class StudentExploreActivity extends AppCompatActivity {
                     stipendModeFilter,
                     "min".equals(stipendModeFilter) && minStipendFilter > 0 ? minStipendFilter : null,
                     sortFilter,
+                    "all".equals(selectedOppType) ? null : selectedOppType,
+                    expLevelFilter,
+                    salaryMinFilter,
+                    salaryMaxFilter,
+                    datePostedFilter,
+                    verifiedOnlyFilter ? 1 : null,
                     callback);
         }
 
@@ -260,6 +322,28 @@ public class StudentExploreActivity extends AppCompatActivity {
             public void onError(@NonNull ApiError error) {
             }
         });
+    }
+
+    private void rebuildOppTypeChips() {
+        if (chipGroupOppType == null) return;
+        chipGroupOppType.removeAllViews();
+        String[][] defs = {
+                {"all", "All"},
+                {"internship", "🎓 Internships"},
+                {"job", "💼 Jobs"},
+                {"full_time", "Full-Time"},
+                {"part_time", "Part-Time"},
+                {"contract", "Contract"}
+        };
+        for (String[] def : defs) {
+            Chip chip = (Chip) LayoutInflater.from(this)
+                    .inflate(R.layout.item_filter_chip, chipGroupOppType, false);
+            chip.setId(View.generateViewId());
+            chip.setTag(def[0]);
+            chip.setText(def[1]);
+            chip.setChecked(def[0].equals(selectedOppType));
+            chipGroupOppType.addView(chip);
+        }
     }
 
     private void rebuildCategoryChips(Set<String> dynamicCategories) {
@@ -316,7 +400,65 @@ public class StudentExploreActivity extends AppCompatActivity {
         if (tvCount != null) {
             tvCount.setText(shown + (SAVED.equals(selectedCategory) ? " Saved" : " Available"));
         }
-        findViewById(R.id.tvEmpty).setVisibility(shown == 0 ? View.VISIBLE : View.GONE);
+        View boxEmpty = findViewById(R.id.boxEmptyExplore);
+        if (boxEmpty != null) {
+            boxEmpty.setVisibility(shown == 0 ? View.VISIBLE : View.GONE);
+        }
+        View btnReset = findViewById(R.id.btnResetFilters);
+        if (btnReset != null) {
+            boolean hasActive = !query.isEmpty() || countActiveFilters() > 0
+                    || !ALL.equals(selectedCategory) || !ALL.equals(selectedOppType);
+            btnReset.setVisibility(shown == 0 && hasActive ? View.VISIBLE : View.GONE);
+        }
+    }
+
+    private int countActiveFilters() {
+        int count = 0;
+        if (sortFilter != null && !sortFilter.isEmpty() && !"latest".equals(sortFilter)) count++;
+        if (deadlineFilter != null && !deadlineFilter.isEmpty()) count++;
+        if (stipendModeFilter != null && !stipendModeFilter.isEmpty()) count++;
+        if (minStipendFilter > 0) count++;
+        if (expLevelFilter != null && !expLevelFilter.isEmpty()) count++;
+        if (salaryMinFilter != null && salaryMinFilter > 0) count++;
+        if (salaryMaxFilter != null && salaryMaxFilter > 0) count++;
+        if (datePostedFilter != null && !datePostedFilter.isEmpty()) count++;
+        if (verifiedOnlyFilter) count++;
+        return count;
+    }
+
+    private void updateFilterBadge() {
+        TextView badge = findViewById(R.id.tvFilterBadge);
+        if (badge == null) return;
+        int count = countActiveFilters();
+        if (count > 0) {
+            badge.setText(String.valueOf(count));
+            badge.setVisibility(View.VISIBLE);
+        } else {
+            badge.setVisibility(View.GONE);
+        }
+    }
+
+    private void resetSearchAndFilters() {
+        if (etSearch != null) etSearch.setText("");
+        sortFilter = "latest";
+        deadlineFilter = "";
+        stipendModeFilter = "";
+        minStipendFilter = 0;
+        expLevelFilter = "";
+        salaryMinFilter = null;
+        salaryMaxFilter = null;
+        datePostedFilter = "";
+        verifiedOnlyFilter = false;
+        selectedCategory = ALL;
+        selectedOppType = ALL;
+        if (chipGroup != null && chipGroup.getChildCount() > 0) {
+            chipGroup.check(chipGroup.getChildAt(0).getId());
+        }
+        if (chipGroupOppType != null && chipGroupOppType.getChildCount() > 0) {
+            chipGroupOppType.check(chipGroupOppType.getChildAt(0).getId());
+        }
+        updateFilterBadge();
+        loadPosts();
     }
 
     private View buildCard(JsonObject post, int index, ViewGroup parent) {
@@ -328,10 +470,7 @@ public class StudentExploreActivity extends AppCompatActivity {
         String company = StudentDashboardActivity.companyName(post, post);
         String location = Json.str(post, "Cambodia", "location");
         String typeOrDuration = StudentDashboardActivity.formatTypeOrCategory(post);
-        String categoryOrPay = Json.str(post, null, "stipend", "salary", "allowance", "category");
-        if (categoryOrPay == null || StudentDashboardActivity.isWorkMode(categoryOrPay)) {
-            categoryOrPay = StudentDashboardActivity.formatPostBadge(post);
-        }
+        String categoryOrPay = StudentDashboardActivity.formatPostBadge(post);
         String openings = formatOpenings(post);
         String deadline = StudentDashboardActivity.formatDeadlineDate(
                 Json.str(post, "—", "deadline"));
@@ -364,7 +503,7 @@ public class StudentExploreActivity extends AppCompatActivity {
         tvCompany.setText(company + "  •  " + location);
         if (compId > 0) {
             View.OnClickListener openCompany = v ->
-                    CompanyProfileBottomSheet.show(getSupportFragmentManager(), compId, company, location);
+                    StudentCompanyProfileActivity.launch(this, compId, company, location);
             tvCompany.setOnClickListener(openCompany);
             logoCard.setOnClickListener(openCompany);
         }
@@ -405,6 +544,31 @@ public class StudentExploreActivity extends AppCompatActivity {
             });
         });
 
+        TextView tvOppTypeBadge = item.findViewById(R.id.tvOppTypeBadge);
+        TextView tvWorkModeBadge = item.findViewById(R.id.tvWorkModeBadge);
+        if (tvOppTypeBadge != null) {
+            String oppType = Json.str(post, "internship", "opportunity_type");
+            if ("internship".equalsIgnoreCase(oppType)) {
+                tvOppTypeBadge.setText("🎓 Intern");
+                tvOppTypeBadge.setBackgroundTintList(android.content.res.ColorStateList.valueOf(
+                        ContextCompat.getColor(this, R.color.tint_indigo_bg)));
+                tvOppTypeBadge.setTextColor(ContextCompat.getColor(this, R.color.tint_indigo));
+            } else {
+                String lbl = "💼 Job";
+                if ("full_time".equalsIgnoreCase(oppType)) lbl = "💼 Full-Time";
+                else if ("part_time".equalsIgnoreCase(oppType)) lbl = "💼 Part-Time";
+                else if ("contract".equalsIgnoreCase(oppType)) lbl = "💼 Contract";
+                tvOppTypeBadge.setText(lbl);
+                tvOppTypeBadge.setBackgroundTintList(android.content.res.ColorStateList.valueOf(
+                        ContextCompat.getColor(this, R.color.tint_amber_bg)));
+                tvOppTypeBadge.setTextColor(ContextCompat.getColor(this, R.color.tint_amber));
+            }
+        }
+        if (tvWorkModeBadge != null) {
+            String workType = Json.str(post, "on_site", "type");
+            tvWorkModeBadge.setText(StudentDashboardActivity.capitalizeWords(workType));
+        }
+
         TextView tvWeeks = item.findViewById(R.id.tvWeeks);
         String explicitDuration = Json.str(post, null, "duration", "duration_text");
         if (explicitDuration != null && !StudentDashboardActivity.isWorkMode(explicitDuration)) {
@@ -422,9 +586,14 @@ public class StudentExploreActivity extends AppCompatActivity {
         if (hasApplied) {
             btnApply.setText("Applied ✓");
             btnApply.setEnabled(false);
+            btnApply.setBackgroundTintList(android.content.res.ColorStateList.valueOf(
+                    ContextCompat.getColor(this, R.color.tint_green_bg)));
+            btnApply.setTextColor(primaryGreen);
         } else {
             btnApply.setText("Apply Now");
             btnApply.setEnabled(true);
+            btnApply.setBackgroundTintList(android.content.res.ColorStateList.valueOf(primaryGreen));
+            btnApply.setTextColor(android.graphics.Color.WHITE);
             btnApply.setOnClickListener(v ->
                     ApplyInternshipBottomSheet.show(getSupportFragmentManager(),
                             postId, title, company, location, this::loadPosts));

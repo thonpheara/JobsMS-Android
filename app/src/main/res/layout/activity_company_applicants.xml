@@ -37,7 +37,7 @@
                 android:text="Track, review &amp; hold any card to bulk select"
                 android:textAppearance="?attr/textAppearanceBodySmall"
                 android:textColor="@color/nav_unselected"
-                android:textSize="11.5sp" />
+                android:textSize="12sp" />
         </LinearLayout>
 
         <!-- Notification Bell + Dot -->

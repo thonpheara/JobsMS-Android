@@ -9,15 +9,30 @@
 
     <FrameLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:padding="20dp">
+        android:layout_height="wrap_content">
 
-        <com.google.android.material.card.MaterialCardView
-            style="@style/Widget.App.Card"
+        <!-- Subtle Emerald Top Backdrop -->
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="220dp"
+            android:background="@drawable/bg_auth_header" />
+
+        <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_gravity="center"
-            app:cardCornerRadius="28dp">
+            android:paddingHorizontal="20dp"
+            android:paddingVertical="32dp">
+
+            <com.google.android.material.card.MaterialCardView
+                style="@style/Widget.App.Card"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                app:cardBackgroundColor="@color/white"
+                app:cardCornerRadius="28dp"
+                app:cardElevation="0dp"
+                app:strokeColor="@color/stroke_soft">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -101,14 +116,22 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
-                    app:hintEnabled="false">
+                    app:boxBackgroundColor="#F8FAFC"
+                    app:boxStrokeColor="@color/selector_input_stroke"
+                    app:boxStrokeWidth="1dp"
+                    app:boxStrokeWidthFocused="1.5dp"
+                    app:hintEnabled="false"
+                    app:startIconDrawable="@drawable/ic_mail"
+                    app:startIconTint="@color/nav_unselected">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/etEmail"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:hint="@string/username_hint"
+                        android:imeOptions="actionNext"
                         android:inputType="textEmailAddress"
+                        android:maxLines="1"
                         android:textSize="14sp" />
                 </com.google.android.material.textfield.TextInputLayout>
 
@@ -128,15 +151,23 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
+                    app:boxBackgroundColor="#F8FAFC"
+                    app:boxStrokeColor="@color/selector_input_stroke"
+                    app:boxStrokeWidth="1dp"
+                    app:boxStrokeWidthFocused="1.5dp"
                     app:endIconMode="password_toggle"
-                    app:hintEnabled="false">
+                    app:hintEnabled="false"
+                    app:startIconDrawable="@drawable/ic_lock_outline"
+                    app:startIconTint="@color/nav_unselected">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/etPassword"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:hint="@string/password_hint"
+                        android:imeOptions="actionDone"
                         android:inputType="textPassword"
+                        android:maxLines="1"
                         android:textSize="14sp" />
                 </com.google.android.material.textfield.TextInputLayout>
 
@@ -179,10 +210,13 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:minWidth="0dp"
+                        android:minHeight="36dp"
+                        android:paddingHorizontal="6dp"
                         android:text="@string/register"
                         android:textStyle="bold" />
                 </LinearLayout>
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
+        </FrameLayout>
     </FrameLayout>
 </ScrollView>

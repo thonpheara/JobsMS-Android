@@ -94,6 +94,7 @@ public class CompanyInterviewsActivity extends AppCompatActivity {
         loadingContainer = findViewById(R.id.loadingContainer);
         emptyContainer = findViewById(R.id.emptyContainer);
         etSearchInterviews = findViewById(R.id.etSearchInterviews);
+        com.example.internshipms.view.SearchBarHelper.attach(etSearchInterviews);
 
         tvStatTotal = findViewById(R.id.tvStatTotal);
         tvStatToday = findViewById(R.id.tvStatToday);

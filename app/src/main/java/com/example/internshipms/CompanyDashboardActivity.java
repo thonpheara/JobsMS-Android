@@ -167,9 +167,7 @@ public class CompanyDashboardActivity extends AppCompatActivity {
             @Override
             public void onSuccess(@NonNull JsonObject body) {
                 int count = Json.integer(Json.data(body), 0, "unread_count");
-                if (dotUnread != null) {
-                    dotUnread.setVisibility(count > 0 ? View.VISIBLE : View.GONE);
-                }
+                com.example.internshipms.view.NotificationBadgeHelper.bind(dotUnread, count);
             }
 
             @Override

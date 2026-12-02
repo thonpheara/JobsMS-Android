@@ -144,6 +144,7 @@ public class CompanyApplicantsActivity extends AppCompatActivity {
         dotUnread = findViewById(R.id.dotUnread);
         tvRoleFilterLabel = findViewById(R.id.tvRoleFilterLabel);
         etSearch = findViewById(R.id.etSearch);
+        com.example.internshipms.view.SearchBarHelper.attach(etSearch);
 
         pillAll = findViewById(R.id.pillAll);
         pillPending = findViewById(R.id.pillPending);
@@ -281,9 +282,7 @@ public class CompanyApplicantsActivity extends AppCompatActivity {
             @Override
             public void onSuccess(@NonNull JsonObject body) {
                 int count = Json.integer(Json.data(body), 0, "unread_count");
-                if (dotUnread != null) {
-                    dotUnread.setVisibility(count > 0 ? View.VISIBLE : View.GONE);
-                }
+                com.example.internshipms.view.NotificationBadgeHelper.bind(dotUnread, count);
             }
 
             @Override

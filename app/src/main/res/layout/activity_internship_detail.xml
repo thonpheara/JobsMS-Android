@@ -27,7 +27,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="center"
-            android:text="Internship Details"
+            android:text="Opportunity Details"
             android:textAppearance="?attr/textAppearanceTitleMedium"
             android:textStyle="bold" />
 
@@ -156,6 +156,19 @@
                                     android:textAppearance="?attr/textAppearanceBodySmall" />
                             </LinearLayout>
                         </LinearLayout>
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="8dp"
+                            android:background="@drawable/bg_chip"
+                            android:backgroundTint="@color/tint_green_bg"
+                            android:paddingHorizontal="10dp"
+                            android:paddingVertical="4dp"
+                            android:text="Profile ›"
+                            android:textColor="?attr/colorPrimary"
+                            android:textSize="11sp"
+                            android:textStyle="bold" />
                     </LinearLayout>
 
                     <!-- 3-Column Metrics Box -->
@@ -179,6 +192,7 @@
                             android:padding="6dp">
 
                             <TextView
+                                android:id="@+id/tvDurationLabel"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="DURATION"
@@ -190,15 +204,19 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
+                                android:gravity="center"
+                                android:maxLines="2"
                                 android:text="12 Weeks"
                                 android:textAppearance="?attr/textAppearanceTitleSmall"
+                                android:textSize="13sp"
                                 android:textStyle="bold" />
 
                             <TextView
+                                android:id="@+id/tvDurationSub"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
-                                android:text="Full-time cohort"
+                                android:text="Placement"
                                 android:textAppearance="?attr/textAppearanceBodySmall"
                                 android:textSize="10sp" />
                         </LinearLayout>
@@ -224,6 +242,7 @@
                                 android:paddingHorizontal="6dp">
 
                                 <TextView
+                                    android:id="@+id/tvStipendLabel"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:text="STIPEND"
@@ -237,18 +256,20 @@
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="2dp"
                                     android:gravity="center"
-                                    android:text="$150 - $200"
+                                    android:text="—"
                                     android:textColor="?attr/colorPrimary"
                                     android:textSize="13sp"
                                     android:textStyle="bold" />
 
                                 <TextView
+                                    android:id="@+id/tvStipendSub"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="2dp"
-                                    android:text="Per month net"
+                                    android:text=""
                                     android:textAppearance="?attr/textAppearanceBodySmall"
-                                    android:textSize="10sp" />
+                                    android:textSize="10sp"
+                                    android:visibility="gone" />
                             </LinearLayout>
                         </com.google.android.material.card.MaterialCardView>
 
@@ -274,59 +295,86 @@
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
                                 android:gravity="center"
-                                android:text="Nov 30,\n2026"
+                                android:text="—"
                                 android:textAppearance="?attr/textAppearanceTitleSmall"
                                 android:textSize="13sp"
                                 android:textStyle="bold" />
 
                             <TextView
+                                android:id="@+id/tvCutoffSub"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
-                                android:text="18 days left"
+                                android:text=""
                                 android:textColor="@color/tint_indigo"
                                 android:textSize="10sp"
-                                android:textStyle="bold" />
+                                android:textStyle="bold"
+                                android:visibility="gone" />
                         </LinearLayout>
                     </LinearLayout>
 
-                    <!-- Tag Badge -->
+                    <!-- Opportunity Type, Work Mode & Openings Badges -->
                     <LinearLayout
-                        android:layout_width="wrap_content"
+                        android:id="@+id/rowDetailBadges"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="12dp"
-                        android:background="@drawable/bg_chip"
-                        android:backgroundTint="@color/tint_indigo_bg"
                         android:gravity="center_vertical"
                         android:orientation="horizontal"
-                        android:paddingHorizontal="10dp"
-                        android:paddingVertical="4dp">
-
-                        <ImageView
-                            android:layout_width="14dp"
-                            android:layout_height="14dp"
-                            android:importantForAccessibility="no"
-                            android:src="@drawable/ic_laptop"
-                            app:tint="@color/tint_indigo" />
+                        android:visibility="gone">
 
                         <TextView
+                            android:id="@+id/tvDetailOppType"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginStart="6dp"
-                            android:text="Hardware Provided"
+                            android:layout_marginEnd="6dp"
+                            android:background="@drawable/bg_chip"
+                            android:backgroundTint="@color/tint_indigo_bg"
+                            android:paddingHorizontal="10dp"
+                            android:paddingVertical="4dp"
                             android:textColor="@color/tint_indigo"
-                            android:textSize="12sp"
-                            android:textStyle="bold" />
+                            android:textSize="11.5sp"
+                            android:textStyle="bold"
+                            android:visibility="gone" />
+
+                        <TextView
+                            android:id="@+id/tvDetailWorkMode"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginEnd="6dp"
+                            android:background="@drawable/bg_chip"
+                            android:backgroundTint="@color/bg_page"
+                            android:paddingHorizontal="10dp"
+                            android:paddingVertical="4dp"
+                            android:textColor="@color/nav_unselected"
+                            android:textSize="11.5sp"
+                            android:textStyle="bold"
+                            android:visibility="gone" />
+
+                        <TextView
+                            android:id="@+id/tvDetailOpenings"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:background="@drawable/bg_chip"
+                            android:backgroundTint="@color/tint_green_bg"
+                            android:paddingHorizontal="10dp"
+                            android:paddingVertical="4dp"
+                            android:textColor="?attr/colorPrimary"
+                            android:textSize="11.5sp"
+                            android:textStyle="bold"
+                            android:visibility="gone" />
                     </LinearLayout>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
             <!-- Card 2: Role Overview -->
             <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardOverview"
                 style="@style/Widget.App.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
+                android:visibility="gone"
                 app:cardCornerRadius="20dp">
 
                 <LinearLayout
@@ -373,17 +421,19 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="10dp"
                         android:lineSpacingExtra="3dp"
-                        android:text="We are seeking a motivated Year 3 or Year 4 student intern to join our mobile engineering team in Phnom Penh. In this hands-on 12-week role, you will collaborate with senior Android developers to build native client features, contribute to sprint releases, and integrate secure cloud microservices for our core enterprise apps."
+                        android:text=""
                         android:textAppearance="?attr/textAppearanceBodyMedium" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
             <!-- Card 3: Key Responsibilities -->
             <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardResponsibilities"
                 style="@style/Widget.App.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
+                android:visibility="gone"
                 app:cardCornerRadius="20dp">
 
                 <LinearLayout
@@ -434,10 +484,12 @@
 
             <!-- Card 4: Student Eligibility & Requirements -->
             <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardRequirements"
                 style="@style/Widget.App.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
+                android:visibility="gone"
                 app:cardCornerRadius="20dp">
 
                 <LinearLayout

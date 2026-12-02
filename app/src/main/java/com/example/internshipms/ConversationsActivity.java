@@ -89,28 +89,17 @@ public class ConversationsActivity extends AppCompatActivity {
         findViewById(R.id.btnNotifications).setOnClickListener(v ->
                 NotificationsActivity.launch(this));
 
-        View containerTopProfile = findViewById(R.id.containerTopProfile);
-        if (isCompany) {
-            if (containerTopProfile != null) {
-                containerTopProfile.setVisibility(View.GONE);
-            }
-        } else {
-            if (containerTopProfile != null) {
-                containerTopProfile.setVisibility(View.VISIBLE);
-            }
-            View btnTopProfile = findViewById(R.id.btnTopProfile);
-            if (btnTopProfile != null) {
-                btnTopProfile.setOnClickListener(v ->
-                        Navigator.switchTab(this, StudentProfileActivity.class, true));
-            }
-        }
-
         PullRefreshScrollView scrollRefresh = findViewById(R.id.scrollRefresh);
         if (scrollRefresh != null) {
             scrollRefresh.setOnRefreshListener(this::loadConversations);
         }
 
         etSearch = findViewById(R.id.etSearchConversations);
+        com.example.internshipms.view.SearchBarHelper.attach(etSearch);
+        View btnClearSearch = findViewById(R.id.btnClearSearchConversations);
+        if (btnClearSearch != null && etSearch != null) {
+            btnClearSearch.setOnClickListener(v -> etSearch.setText(""));
+        }
         chipGroup = findViewById(R.id.chipGroupConversations);
         if (etSearch != null) {
             etSearch.setHint(isCompany
@@ -123,6 +112,9 @@ public class ConversationsActivity extends AppCompatActivity {
 
                 @Override
                 public void onTextChanged(CharSequence s, int start, int before, int count) {
+                    if (btnClearSearch != null) {
+                        btnClearSearch.setVisibility(s != null && s.length() > 0 ? View.VISIBLE : View.GONE);
+                    }
                     render();
                 }
 
@@ -186,11 +178,6 @@ public class ConversationsActivity extends AppCompatActivity {
     protected void onResume() {
         super.onResume();
         SessionManager session = SessionManager.get(this);
-        if (!"company".equalsIgnoreCase(session.getRole())) {
-            AvatarLoader.bind(session.getAvatarUrl(),
-                    findViewById(R.id.ivTopProfileAvatar),
-                    findViewById(R.id.ivTopProfileIcon));
-        }
         loadConversations();
         loadUnreadDot();
     }
@@ -206,12 +193,12 @@ public class ConversationsActivity extends AppCompatActivity {
                 if (count == 0 && body.has("unread_count")) {
                     count = Json.integer(body, 0, "unread_count");
                 }
-                dot.setVisibility(count > 0 ? View.VISIBLE : View.GONE);
+                com.example.internshipms.view.NotificationBadgeHelper.bind(dot, count);
             }
 
             @Override
             public void onError(@NonNull ApiError error) {
-                dot.setVisibility(View.GONE);
+                com.example.internshipms.view.NotificationBadgeHelper.bind(dot, 0);
             }
         });
     }
@@ -338,6 +325,11 @@ public class ConversationsActivity extends AppCompatActivity {
             container.addView(buildRow(convo, container));
             shown++;
         }
+        if (container.getChildCount() > 0) {
+            View lastRow = container.getChildAt(container.getChildCount() - 1);
+            View lastDivider = lastRow.findViewById(R.id.dividerConvo);
+            if (lastDivider != null) lastDivider.setVisibility(View.GONE);
+        }
         TextView tvEmpty = findViewById(R.id.tvEmpty);
         if (tvEmpty != null) {
             if (shown == 0) {
@@ -370,9 +362,15 @@ public class ConversationsActivity extends AppCompatActivity {
         String lastAt = Json.str(convo, null, "last_message_at");
 
         JsonObject latestMsg = Json.obj(convo, "latest_message");
+        boolean isPlaceholder = latestMsg == null;
         String snippet = "Start this conversation...";
         if (latestMsg != null) {
             String rawBody = Json.str(latestMsg, "Start this conversation...", "body");
+            if (rawBody.startsWith("✓ [Interview Confirmed]")) {
+                rawBody = "✓ Confirmed interview attendance";
+            } else if (rawBody.startsWith("↺ [Reschedule Requested]")) {
+                rawBody = "↺ Requested interview reschedule";
+            }
             boolean isMe = latestMsg.has("is_me") && !latestMsg.get("is_me").isJsonNull()
                     && latestMsg.get("is_me").getAsBoolean();
             snippet = isMe ? "You: " + rawBody : rawBody;
@@ -418,9 +416,9 @@ public class ConversationsActivity extends AppCompatActivity {
                 tvStatusTag.setText("Shortlisted");
                 tvStatusTag.setBackgroundTintList(ColorStateList.valueOf(ContextCompat.getColor(this, R.color.tint_indigo_bg)));
                 tvStatusTag.setTextColor(ContextCompat.getColor(this, R.color.tint_indigo));
-            } else if ("rejected".equals(appStatus)) {
+            } else if ("rejected".equals(appStatus) || "withdrawn".equals(appStatus)) {
                 tvStatusTag.setVisibility(View.VISIBLE);
-                tvStatusTag.setText("Rejected");
+                tvStatusTag.setText("withdrawn".equals(appStatus) ? "Withdrawn" : "Rejected");
                 tvStatusTag.setBackgroundTintList(ColorStateList.valueOf(ContextCompat.getColor(this, R.color.tint_red_bg)));
                 tvStatusTag.setTextColor(ContextCompat.getColor(this, R.color.tint_red));
             } else {
@@ -440,6 +438,9 @@ public class ConversationsActivity extends AppCompatActivity {
         if (unreadCount > 0) {
             tvSnippet.setTextColor(MaterialColors.getColor(row, com.google.android.material.R.attr.colorOnSurface));
             tvSnippet.setTypeface(tvSnippet.getTypeface(), android.graphics.Typeface.BOLD);
+        } else if (isPlaceholder) {
+            tvSnippet.setTextColor(android.graphics.Color.parseColor("#94A3B8"));
+            tvSnippet.setTypeface(tvSnippet.getTypeface(), android.graphics.Typeface.ITALIC);
         }
 
         View badge = row.findViewById(R.id.badgeUnread);

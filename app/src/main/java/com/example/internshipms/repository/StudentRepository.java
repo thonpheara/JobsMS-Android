@@ -74,7 +74,9 @@ public class StudentRepository {
     }
 
     public Call<JsonObject> posts(JsonResult result) {
-        return enqueue(api.studentPosts(null, null, null, null, null, null, null, null, 50), result);
+        return enqueue(api.studentPosts(
+                null, null, null, null, null, null, null, null,
+                null, null, null, null, null, null, 50), result);
     }
 
     public Call<JsonObject> posts(@Nullable String search,
@@ -91,6 +93,12 @@ public class StudentRepository {
                 null,
                 null,
                 null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
                 50), result);
     }
 
@@ -101,6 +109,23 @@ public class StudentRepository {
                                           @Nullable Integer stipendMin,
                                           @Nullable String sort,
                                           JsonResult result) {
+        return postsAdvanced(search, category, deadline, stipend, stipendMin, sort,
+                null, null, null, null, null, null, result);
+    }
+
+    public Call<JsonObject> postsAdvanced(@Nullable String search,
+                                          @Nullable String category,
+                                          @Nullable String deadline,
+                                          @Nullable String stipend,
+                                          @Nullable Integer stipendMin,
+                                          @Nullable String sort,
+                                          @Nullable String opportunityType,
+                                          @Nullable String experienceLevel,
+                                          @Nullable Integer salaryMin,
+                                          @Nullable Integer salaryMax,
+                                          @Nullable String datePosted,
+                                          @Nullable Integer verifiedOnly,
+                                          JsonResult result) {
         return enqueue(api.studentPosts(
                 emptyToNull(search),
                 emptyToNull(category),
@@ -110,6 +135,12 @@ public class StudentRepository {
                 emptyToNull(stipend),
                 stipendMin,
                 emptyToNull(sort),
+                emptyToNull(opportunityType),
+                emptyToNull(experienceLevel),
+                salaryMin,
+                salaryMax,
+                emptyToNull(datePosted),
+                verifiedOnly,
                 50), result);
     }
 

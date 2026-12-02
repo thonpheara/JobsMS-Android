@@ -2,14 +2,19 @@ package com.example.internshipms;
 
 import android.content.Intent;
 import android.content.res.ColorStateList;
+import android.net.Uri;
 import android.os.Bundle;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.text.format.DateUtils;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.inputmethod.EditorInfo;
 import android.widget.EditText;
+import android.widget.ImageButton;
 import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -32,6 +37,7 @@ import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.color.MaterialColors;
+import com.google.android.material.progressindicator.LinearProgressIndicator;
 import com.google.android.material.snackbar.Snackbar;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -90,6 +96,23 @@ public class StudentDashboardActivity extends AppCompatActivity {
                 R.drawable.ic_check_circle, R.color.tint_green_bg, 0, true);
 
         EditText etSearch = findViewById(R.id.etSearch);
+        com.example.internshipms.view.SearchBarHelper.attach(etSearch, false);
+        ImageButton btnClearSearch = findViewById(R.id.btnClearSearchHome);
+        if (btnClearSearch != null) {
+            btnClearSearch.setOnClickListener(v -> etSearch.setText(""));
+            etSearch.addTextChangedListener(new TextWatcher() {
+                @Override
+                public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+
+                @Override
+                public void onTextChanged(CharSequence s, int start, int before, int count) {
+                    btnClearSearch.setVisibility(s != null && s.length() > 0 ? View.VISIBLE : View.GONE);
+                }
+
+                @Override
+                public void afterTextChanged(Editable s) {}
+            });
+        }
         etSearch.setOnEditorActionListener((v, actionId, event) -> {
             if (actionId == EditorInfo.IME_ACTION_SEARCH) {
                 Intent i = new Intent(this, StudentExploreActivity.class);
@@ -103,11 +126,35 @@ public class StudentDashboardActivity extends AppCompatActivity {
 
         findViewById(R.id.cardHeaderAvatar).setOnClickListener(v ->
                 Navigator.switchTab(this, StudentProfileActivity.class, false));
+        View btnCompleteProfile = findViewById(R.id.btnCompleteProfile);
+        if (btnCompleteProfile != null) {
+            btnCompleteProfile.setOnClickListener(v ->
+                    Navigator.switchTab(this, StudentProfileActivity.class, false));
+        }
         findViewById(R.id.btnNotifications).setOnClickListener(v ->
                 NotificationsActivity.launch(this));
         findViewById(R.id.btnSearchFilter).setOnClickListener(v ->
-                FilterCohortsBottomSheet.show(getSupportFragmentManager(), 0,
-                        minStipend -> Navigator.switchTab(this, StudentExploreActivity.class, false)));
+                FilterCohortsBottomSheet.showFull(
+                        getSupportFragmentManager(),
+                        "newest", "open", "", 0,
+                        "", null, null, "", false,
+                        (sort, deadline, stipendMode, minStipend, expLevel,
+                         salaryMin, salaryMax, datePosted, verifiedOnly) -> {
+                            Intent i = new Intent(this, StudentExploreActivity.class);
+                            String q = etSearch.getText() == null ? "" : etSearch.getText().toString().trim();
+                            if (!q.isEmpty()) i.putExtra("search_query", q);
+                            i.putExtra("sort", sort);
+                            i.putExtra("deadline", deadline);
+                            i.putExtra("stipend_mode", stipendMode);
+                            i.putExtra("min_stipend", minStipend);
+                            i.putExtra("experience_level", expLevel);
+                            if (salaryMin != null) i.putExtra("salary_min", salaryMin);
+                            if (salaryMax != null) i.putExtra("salary_max", salaryMax);
+                            i.putExtra("date_posted", datePosted);
+                            i.putExtra("verified_only", verifiedOnly);
+                            startActivity(i);
+                            overridePendingTransition(0, 0);
+                        }));
         findViewById(R.id.tvViewAll).setOnClickListener(v ->
                 Navigator.switchTab(this, StudentApplicationsActivity.class, false));
         findViewById(R.id.tvSeeMore).setOnClickListener(v ->
@@ -200,12 +247,14 @@ public class StudentDashboardActivity extends AppCompatActivity {
                 if (count == 0 && body.has("unread_count")) {
                     count = Json.integer(body, 0, "unread_count");
                 }
-                findViewById(R.id.dotUnread).setVisibility(count > 0 ? View.VISIBLE : View.GONE);
+                com.example.internshipms.view.NotificationBadgeHelper.bind(
+                        findViewById(R.id.dotUnread), count);
             }
 
             @Override
             public void onError(@NonNull ApiError error) {
-                findViewById(R.id.dotUnread).setVisibility(View.GONE);
+                com.example.internshipms.view.NotificationBadgeHelper.bind(
+                        findViewById(R.id.dotUnread), 0);
             }
         });
 
@@ -229,6 +278,7 @@ public class StudentDashboardActivity extends AppCompatActivity {
                             findViewById(R.id.ivHeaderAvatar),
                             findViewById(R.id.ivHeaderAvatarIcon));
                 }
+                bindCareerReadiness(student);
             }
 
             @Override
@@ -262,6 +312,11 @@ public class StudentDashboardActivity extends AppCompatActivity {
     // ------------------------------------------------------------- Rendering
 
     private void renderDashboard(JsonObject data) {
+        JsonObject studentObj = Json.obj(data, "student");
+        if (studentObj != null) {
+            bindCareerReadiness(studentObj);
+        }
+
         // ---- Stats (exact keys from StudentApiController@dashboard) ----
         JsonObject stats = Json.obj(data, "stats");
         if (stats == null) stats = data;
@@ -270,11 +325,12 @@ public class StudentDashboardActivity extends AppCompatActivity {
         setStatValue(R.id.statInterviews, Json.integer(stats, 0, "shortlisted"));
         setStatValue(R.id.statOffers, Json.integer(stats, 0, "accepted"));
 
-        // ---- Recent Applications (recent_applications with internshipPost.companyProfile) ----
+        // ---- Recent Applications & Upcoming Interview Invitations ----
         appliedPostIds.clear();
         JsonArray recentApps = Json.arr(data, "recent_applications", "applications");
         ViewGroup appsContainer = findViewById(R.id.containerRecentApps);
         appsContainer.removeAllViews();
+        bindUpcomingInterviews(recentApps);
         int appsShown = 0;
         for (JsonElement e : recentApps) {
             if (!e.isJsonObject()) continue;
@@ -327,10 +383,239 @@ public class StudentDashboardActivity extends AppCompatActivity {
         TextView tvStatus = item.findViewById(R.id.tvAppStatus);
         tvStatus.setText(label);
         styleStatusPill(tvStatus, status);
+        bindMiniProgress(item, status);
 
         item.setOnClickListener(v ->
                 ApplicationDetailActivity.launch(this, appId, title, company, label));
         container.addView(item);
+    }
+
+    private void bindCareerReadiness(@Nullable JsonObject student) {
+        View card = findViewById(R.id.cardCareerReadiness);
+        if (card == null || student == null) return;
+
+        String major = Json.str(student, "", "major");
+        String gpa = Json.str(student, "", "gpa");
+        String resumePath = Json.str(student, "", "resume_path", "resume_url");
+        boolean hasSkills = false;
+        if (student.has("skills") && !student.get("skills").isJsonNull()) {
+            JsonElement sk = student.get("skills");
+            if (sk.isJsonArray()) hasSkills = sk.getAsJsonArray().size() > 0;
+            else if (sk.isJsonPrimitive()) hasSkills = !sk.getAsString().trim().isEmpty();
+        }
+
+        java.util.List<String> missing = new java.util.ArrayList<>();
+        if (major.trim().isEmpty()) missing.add("Major");
+        if (gpa.trim().isEmpty()) missing.add("GPA");
+        if (!hasSkills) missing.add("Skills");
+        if (resumePath.trim().isEmpty()) missing.add("Resume");
+
+        if (missing.isEmpty()) {
+            card.setVisibility(View.GONE);
+            return;
+        }
+        int pct = Math.round(((4 - missing.size()) / 4f) * 100f);
+        card.setVisibility(View.VISIBLE);
+        ((TextView) findViewById(R.id.tvReadinessPct)).setText(pct + "%");
+        ((LinearProgressIndicator) findViewById(R.id.progressReadiness)).setProgress(pct);
+        ((TextView) findViewById(R.id.tvReadinessMissing)).setText("Missing: " + String.join(", ", missing));
+    }
+
+    private void bindUpcomingInterviews(@NonNull JsonArray apps) {
+        View section = findViewById(R.id.sectionUpcomingInterviews);
+        LinearLayout container = findViewById(R.id.containerUpcomingInterviews);
+        if (section == null || container == null) return;
+        container.removeAllViews();
+
+        int shown = 0;
+        for (JsonElement el : apps) {
+            if (!el.isJsonObject()) continue;
+            JsonObject app = el.getAsJsonObject();
+            JsonObject interview = StudentApplicationsActivity.extractInterview(app);
+            if (interview == null) continue;
+            String intStatus = Json.str(interview, "scheduled", "status");
+            if ("cancelled".equalsIgnoreCase(intStatus) || "completed".equalsIgnoreCase(intStatus)) {
+                continue;
+            }
+            int appId = Json.integer(app, 0, "id");
+            int interviewId = Json.integer(interview, 0, "id");
+            JsonObject post = Json.obj(app, "internship_post", "post");
+            String title = post != null ? Json.str(post, "Position", "title") : "Position";
+            String company = companyName(post, app);
+            String appStatusLabel = statusLabel(Json.str(app, "interviewed", "status").toLowerCase(Locale.ROOT));
+            String schedAt = formatDateTime(Json.str(interview, "", "scheduled_at"));
+            String mode = Json.str(interview, "in_person", "meeting_type");
+            String locOrLink = Json.str(interview, "", "location_or_link");
+            boolean confirmed = interview.has("confirmed_by_student")
+                    && !interview.get("confirmed_by_student").isJsonNull()
+                    && interview.get("confirmed_by_student").getAsBoolean();
+
+            MaterialCardView card = new MaterialCardView(this);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT);
+            lp.bottomMargin = Math.round(10 * getResources().getDisplayMetrics().density);
+            card.setLayoutParams(lp);
+            card.setRadius(Math.round(18 * getResources().getDisplayMetrics().density));
+            card.setCardElevation(0f);
+            card.setStrokeWidth(Math.round(1 * getResources().getDisplayMetrics().density));
+            card.setStrokeColor(ContextCompat.getColor(this, R.color.tint_indigo_bg));
+            card.setCardBackgroundColor(ContextCompat.getColor(this, R.color.bg_card));
+
+            LinearLayout inner = new LinearLayout(this);
+            inner.setOrientation(LinearLayout.VERTICAL);
+            int pad = Math.round(14 * getResources().getDisplayMetrics().density);
+            inner.setPadding(pad, pad, pad, pad);
+
+            TextView tvTop = new TextView(this);
+            tvTop.setText(title + " • " + company);
+            tvTop.setTextSize(13.5f);
+            tvTop.setTypeface(null, android.graphics.Typeface.BOLD);
+            tvTop.setTextColor(MaterialColors.getColor(card, com.google.android.material.R.attr.colorOnSurface));
+            inner.addView(tvTop);
+
+            TextView tvWhen = new TextView(this);
+            String modeLbl = "online".equalsIgnoreCase(mode) ? "Online Video" : "In-Person";
+            tvWhen.setText("🕒 " + schedAt + " • " + modeLbl);
+            tvWhen.setTextSize(12f);
+            tvWhen.setTextColor(ContextCompat.getColor(this, R.color.tint_indigo));
+            tvWhen.setPadding(0, Math.round(4 * getResources().getDisplayMetrics().density), 0, 0);
+            inner.addView(tvWhen);
+
+            if (!locOrLink.isEmpty() && !locOrLink.startsWith("http")) {
+                TextView tvLoc = new TextView(this);
+                tvLoc.setText("📍 " + locOrLink);
+                tvLoc.setTextSize(11.5f);
+                tvLoc.setTextColor(ContextCompat.getColor(this, R.color.nav_unselected));
+                tvLoc.setPadding(0, Math.round(2 * getResources().getDisplayMetrics().density), 0, 0);
+                inner.addView(tvLoc);
+            }
+
+            LinearLayout actions = new LinearLayout(this);
+            actions.setOrientation(LinearLayout.HORIZONTAL);
+            actions.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            actions.setPadding(0, Math.round(10 * getResources().getDisplayMetrics().density), 0, 0);
+
+            float density = getResources().getDisplayMetrics().density;
+            if (!confirmed && !"confirmed".equalsIgnoreCase(intStatus) && interviewId > 0) {
+                MaterialButton btnConfirm = new MaterialButton(this);
+                btnConfirm.setText("Confirm Attendance");
+                btnConfirm.setTextSize(11.5f);
+                btnConfirm.setCornerRadius(Math.round(10 * density));
+                btnConfirm.setBackgroundTintList(ColorStateList.valueOf(
+                        MaterialColors.getColor(card, androidx.appcompat.R.attr.colorPrimary)));
+                LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
+                        0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+                btnConfirm.setLayoutParams(clp);
+                btnConfirm.setOnClickListener(v -> {
+                    btnConfirm.setEnabled(false);
+                    btnConfirm.setText("Confirming…");
+                    repository.confirmInterview(interviewId, new StudentRepository.JsonResult() {
+                        @Override
+                        public void onSuccess(@NonNull JsonObject body) {
+                            Toast.makeText(StudentDashboardActivity.this,
+                                    "Attendance confirmed! ✓", Toast.LENGTH_SHORT).show();
+                            loadDashboard();
+                        }
+
+                        @Override
+                        public void onError(@NonNull ApiError error) {
+                            btnConfirm.setEnabled(true);
+                            btnConfirm.setText("Confirm Attendance");
+                            Toast.makeText(StudentDashboardActivity.this, error.message, Toast.LENGTH_SHORT).show();
+                        }
+                    });
+                });
+                actions.addView(btnConfirm);
+            } else {
+                TextView tvConf = new TextView(this);
+                tvConf.setText("✓ Confirmed");
+                tvConf.setTextSize(11.5f);
+                tvConf.setTypeface(null, android.graphics.Typeface.BOLD);
+                tvConf.setTextColor(ContextCompat.getColor(this, R.color.tint_green));
+                tvConf.setPadding(0, 0, Math.round(12 * density), 0);
+                actions.addView(tvConf);
+            }
+
+            if ("online".equalsIgnoreCase(mode)
+                    && (locOrLink.startsWith("http://") || locOrLink.startsWith("https://"))) {
+                MaterialButton btnJoin = new MaterialButton(this, null,
+                        com.google.android.material.R.attr.materialButtonOutlinedStyle);
+                btnJoin.setText("Join Call");
+                btnJoin.setTextSize(11.5f);
+                btnJoin.setCornerRadius(Math.round(10 * density));
+                LinearLayout.LayoutParams jlp = new LinearLayout.LayoutParams(
+                        0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+                jlp.leftMargin = Math.round(8 * density);
+                btnJoin.setLayoutParams(jlp);
+                btnJoin.setOnClickListener(v -> {
+                    try {
+                        startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(locOrLink)));
+                    } catch (Exception ignored) {
+                    }
+                });
+                actions.addView(btnJoin);
+            } else if (appId > 0) {
+                MaterialButton btnDetails = new MaterialButton(this, null,
+                        com.google.android.material.R.attr.materialButtonOutlinedStyle);
+                btnDetails.setText("View Details");
+                btnDetails.setTextSize(11.5f);
+                btnDetails.setCornerRadius(Math.round(10 * density));
+                LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(
+                        0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+                dlp.leftMargin = Math.round(8 * density);
+                btnDetails.setLayoutParams(dlp);
+                btnDetails.setOnClickListener(v ->
+                        ApplicationDetailActivity.launch(this, appId, title, company, appStatusLabel));
+                actions.addView(btnDetails);
+            }
+
+            inner.addView(actions);
+            card.addView(inner);
+            container.addView(card);
+            shown++;
+        }
+        section.setVisibility(shown > 0 ? View.VISIBLE : View.GONE);
+    }
+
+    private void bindMiniProgress(View item, String status) {
+        int[] stepIds = {R.id.miniStep1, R.id.miniStep2, R.id.miniStep3, R.id.miniStep4, R.id.miniStep5};
+        boolean isRejected = "rejected".equals(status) || "withdrawn".equals(status);
+        int reached;
+        switch (status) {
+            case "accepted":
+            case "approved":
+                reached = 5;
+                break;
+            case "interview":
+            case "interviewed":
+            case "interviewing":
+            case "interview_scheduled":
+                reached = 4;
+                break;
+            case "shortlisted":
+                reached = 3;
+                break;
+            case "reviewed":
+            case "reviewing":
+            case "under_review":
+                reached = 2;
+                break;
+            default:
+                reached = 1;
+                break;
+        }
+        int activeColor = isRejected
+                ? ContextCompat.getColor(this, R.color.tint_red)
+                : MaterialColors.getColor(item, androidx.appcompat.R.attr.colorPrimary);
+        int inactiveColor = ContextCompat.getColor(this, R.color.stroke_soft);
+        for (int i = 0; i < stepIds.length; i++) {
+            View seg = item.findViewById(stepIds[i]);
+            if (seg != null) {
+                seg.setBackgroundTintList(ColorStateList.valueOf(
+                        (i < reached) ? activeColor : inactiveColor));
+            }
+        }
     }
 
     private void styleStatusPill(TextView pill, String status) {
@@ -351,6 +636,7 @@ public class StudentDashboardActivity extends AppCompatActivity {
                 textColor = ContextCompat.getColor(this, R.color.tint_indigo);
                 break;
             case "rejected":
+            case "withdrawn":
                 bgRes = R.color.tint_red_bg;
                 textColor = ContextCompat.getColor(this, R.color.tint_red);
                 break;
@@ -393,6 +679,17 @@ public class StudentDashboardActivity extends AppCompatActivity {
             tvSmartMatch.setVisibility(View.GONE);
         }
 
+        TextView tvCountdown = item.findViewById(R.id.tvDeadlineCountdown);
+        if (tvCountdown != null) {
+            String countdown = formatDeadlineCountdown(Json.str(post, null, "deadline"));
+            if (countdown != null) {
+                tvCountdown.setVisibility(View.VISIBLE);
+                tvCountdown.setText("⏳ " + countdown);
+            } else {
+                tvCountdown.setVisibility(View.GONE);
+            }
+        }
+
         boolean indigo = index % 2 == 0;
         ((MaterialCardView) item.findViewById(R.id.jobIconBox)).setCardBackgroundColor(
                 ContextCompat.getColor(this, indigo ? R.color.tint_indigo_bg : R.color.tint_green_bg));
@@ -414,11 +711,84 @@ public class StudentDashboardActivity extends AppCompatActivity {
         tvJobCompany.setText(company + " • " + location);
         if (compId > 0) {
             View.OnClickListener openCompany = v ->
-                    CompanyProfileBottomSheet.show(getSupportFragmentManager(), compId, company, location);
+                    StudentCompanyProfileActivity.launch(this, compId, company, location);
             tvJobCompany.setOnClickListener(openCompany);
             item.findViewById(R.id.jobIconBox).setOnClickListener(openCompany);
         }
         ((TextView) item.findViewById(R.id.tvSalary)).setText(badgeText);
+
+        TextView tvJobDeadline = item.findViewById(R.id.tvJobDeadline);
+        boolean hasDeadline = !"—".equals(deadline) && !deadline.trim().isEmpty();
+        if (tvJobDeadline != null) {
+            if (hasDeadline) {
+                tvJobDeadline.setVisibility(View.VISIBLE);
+                tvJobDeadline.setText("📅 Due " + deadline);
+            } else {
+                tvJobDeadline.setVisibility(View.GONE);
+            }
+        }
+
+        int primaryGreen = MaterialColors.getColor(item, androidx.appcompat.R.attr.colorPrimary);
+        MaterialCardView btnBookmark = item.findViewById(R.id.btnJobBookmark);
+        ImageView ivBookmark = item.findViewById(R.id.ivJobBookmark);
+        if (btnBookmark != null && ivBookmark != null) {
+            styleBookmarkButton(btnBookmark, ivBookmark, isBookmarked, primaryGreen);
+            btnBookmark.setOnClickListener(v -> {
+                boolean current = post.has("is_bookmarked")
+                        && !post.get("is_bookmarked").isJsonNull()
+                        && post.get("is_bookmarked").getAsBoolean();
+                boolean next = !current;
+                post.addProperty("is_bookmarked", next);
+                styleBookmarkButton(btnBookmark, ivBookmark, next, primaryGreen);
+                repository.toggleBookmark(postId, new StudentRepository.JsonResult() {
+                    @Override
+                    public void onSuccess(@NonNull JsonObject body) {
+                        JsonObject d = Json.data(body);
+                        boolean saved = d.has("bookmarked") && !d.get("bookmarked").isJsonNull()
+                                ? d.get("bookmarked").getAsBoolean() : next;
+                        post.addProperty("is_bookmarked", saved);
+                        styleBookmarkButton(btnBookmark, ivBookmark, saved, primaryGreen);
+                        Toast.makeText(StudentDashboardActivity.this,
+                                saved ? "Saved to bookmarks ★" : "Removed from bookmarks",
+                                Toast.LENGTH_SHORT).show();
+                    }
+
+                    @Override
+                    public void onError(@NonNull ApiError error) {
+                        post.addProperty("is_bookmarked", current);
+                        styleBookmarkButton(btnBookmark, ivBookmark, current, primaryGreen);
+                        Toast.makeText(StudentDashboardActivity.this,
+                                error.message, Toast.LENGTH_SHORT).show();
+                    }
+                });
+            });
+        }
+
+        View rowJobBadges = item.findViewById(R.id.rowJobBadges);
+        TextView tvJobOppBadge = item.findViewById(R.id.tvJobOppTypeBadge);
+        TextView tvJobWorkBadge = item.findViewById(R.id.tvJobWorkModeBadge);
+        String oppRaw = Json.str(post, null, "opportunity_type", "job_type");
+        String workRaw = Json.str(post, null, "work_mode", "location_type");
+        if ((workRaw == null || workRaw.isEmpty())
+                && (Json.integer(post, 0, "is_remote") == 1
+                || "true".equalsIgnoreCase(Json.str(post, "", "is_remote")))) {
+            workRaw = "remote";
+        }
+        String oppFormatted = formatBadgeText(oppRaw);
+        String workFormatted = formatBadgeText(workRaw);
+        boolean hasOpp = oppFormatted != null && !oppFormatted.isEmpty();
+        boolean hasWork = workFormatted != null && !workFormatted.isEmpty();
+        if (tvJobOppBadge != null) {
+            tvJobOppBadge.setVisibility(hasOpp ? View.VISIBLE : View.GONE);
+            if (hasOpp) tvJobOppBadge.setText(oppFormatted);
+        }
+        if (tvJobWorkBadge != null) {
+            tvJobWorkBadge.setVisibility(hasWork ? View.VISIBLE : View.GONE);
+            if (hasWork) tvJobWorkBadge.setText(workFormatted);
+        }
+        if (rowJobBadges != null) {
+            rowJobBadges.setVisibility((hasOpp || hasWork || hasDeadline) ? View.VISIBLE : View.GONE);
+        }
 
         MaterialButton btnApply = item.findViewById(R.id.btnApply);
         if (hasApplied) {
@@ -434,8 +804,26 @@ public class StudentDashboardActivity extends AppCompatActivity {
 
         item.setOnClickListener(v -> InternshipDetailActivity.launch(
                 this, postId, title, company, location, duration, badgeText, deadline,
-                description, requirements, hasApplied, isBookmarked, compId));
+                description, requirements, hasApplied,
+                post.has("is_bookmarked") && !post.get("is_bookmarked").isJsonNull()
+                        && post.get("is_bookmarked").getAsBoolean(),
+                compId));
         container.addView(item);
+    }
+
+    private void styleBookmarkButton(MaterialCardView card, ImageView icon,
+                                     boolean bookmarked, int primaryGreen) {
+        if (bookmarked) {
+            card.setCardBackgroundColor(ContextCompat.getColor(this, R.color.tint_green_bg));
+            card.setStrokeColor(primaryGreen);
+            icon.setImageResource(R.drawable.ic_bookmark_filled);
+            icon.setColorFilter(primaryGreen);
+        } else {
+            card.setCardBackgroundColor(ContextCompat.getColor(this, R.color.bg_page));
+            card.setStrokeColor(ContextCompat.getColor(this, R.color.stroke_soft));
+            icon.setImageResource(R.drawable.ic_bookmark_outline);
+            icon.setColorFilter(ContextCompat.getColor(this, R.color.nav_unselected));
+        }
     }
 
     // --------------------------------------------------------------- Helpers
@@ -614,7 +1002,35 @@ public class StudentDashboardActivity extends AppCompatActivity {
         Date d = parseDate(iso);
         if (d == null) return "recently";
         return DateUtils.getRelativeTimeSpanString(d.getTime(), System.currentTimeMillis(),
-                DateUtils.MINUTE_IN_MILLIS).toString().toLowerCase(Locale.ROOT);
+                DateUtils.MINUTE_IN_MILLIS).toString();
+    }
+
+    @Nullable
+    private static String formatBadgeText(@Nullable String raw) {
+        if (raw == null) return null;
+        String clean = raw.trim().replace('_', ' ').replace('-', ' ');
+        if (clean.isEmpty()) return null;
+        String[] parts = clean.split("\\s+");
+        StringBuilder sb = new StringBuilder();
+        for (String p : parts) {
+            if (p.isEmpty()) continue;
+            if (sb.length() > 0) sb.append(' ');
+            sb.append(Character.toUpperCase(p.charAt(0)))
+                    .append(p.substring(1).toLowerCase(Locale.ROOT));
+        }
+        return sb.toString();
+    }
+
+    @Nullable
+    public static String formatDeadlineCountdown(@Nullable String iso) {
+        Date d = parseDate(iso);
+        if (d == null) return null;
+        long diffMs = d.getTime() - System.currentTimeMillis();
+        long days = (long) Math.ceil(diffMs / 86_400_000.0);
+        if (days < 0 || days > 5) return null;
+        if (days == 0) return "Closes Today";
+        if (days == 1) return "1 day left";
+        return days + " days left";
     }
 
     public static String formatDeadlineDate(@Nullable String iso) {

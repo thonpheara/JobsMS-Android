@@ -111,10 +111,14 @@ public class EditStudentProfileActivity extends AppCompatActivity {
 
         etFullName.addTextChangedListener(new SimpleWatcher(() ->
                 tvAvatarInitials.setText(initials(text(etFullName)))));
-        etLanguages.addTextChangedListener(new SimpleWatcher(() ->
-                renderSkillPreview(chipGroupPreviewLanguages, text(etLanguages), true)));
-        etFrameworks.addTextChangedListener(new SimpleWatcher(() ->
-                renderSkillPreview(chipGroupPreviewFrameworks, text(etFrameworks), false)));
+        etLanguages.addTextChangedListener(new SimpleWatcher(() -> {
+            renderSkillPreview(chipGroupPreviewLanguages, text(etLanguages), true, etLanguages);
+            renderSuggestedSkills();
+        }));
+        etFrameworks.addTextChangedListener(new SimpleWatcher(() -> {
+            renderSkillPreview(chipGroupPreviewFrameworks, text(etFrameworks), false, etFrameworks);
+            renderSuggestedSkills();
+        }));
 
         etDob.setFocusable(false);
         etDob.setOnClickListener(v -> showDatePicker());
@@ -160,11 +164,13 @@ public class EditStudentProfileActivity extends AppCompatActivity {
         tvAvatarInitials.setText(initials(fullName));
         com.example.internshipms.network.AvatarLoader.bind(
                 session.getAvatarUrl(), ivAvatarPreview, tvAvatarInitials);
-        renderSkillPreview(chipGroupPreviewLanguages, languages, true);
-        renderSkillPreview(chipGroupPreviewFrameworks, frameworks, false);
+        renderSkillPreview(chipGroupPreviewLanguages, languages, true, etLanguages);
+        renderSkillPreview(chipGroupPreviewFrameworks, frameworks, false, etFrameworks);
+        renderSuggestedSkills();
     }
 
-    private void renderSkillPreview(ChipGroup group, String rawCsv, boolean isGreen) {
+    private void renderSkillPreview(ChipGroup group, String rawCsv, boolean isGreen,
+                                    @Nullable TextInputEditText sourceField) {
         if (group == null) return;
         group.removeAllViews();
         int bgColor = ContextCompat.getColor(this,
@@ -186,8 +192,88 @@ public class EditStudentProfileActivity extends AppCompatActivity {
             chip.setChipCornerRadius(radiusPx);
             chip.setChipStrokeWidth(0f);
             chip.setEnsureMinTouchTargetSize(false);
-            chip.setClickable(false);
+            if (sourceField != null) {
+                chip.setCloseIconVisible(true);
+                chip.setCloseIconTint(ColorStateList.valueOf(textColor));
+                chip.setOnCloseIconClickListener(v -> removeSkillFromField(sourceField, label));
+            } else {
+                chip.setClickable(false);
+            }
             group.addView(chip);
+        }
+    }
+
+    private void renderSuggestedSkills() {
+        ChipGroup group = findViewById(R.id.chipGroupSuggestedSkills);
+        if (group == null) return;
+        group.removeAllViews();
+
+        java.util.Set<String> active = new java.util.HashSet<>();
+        for (String raw : (text(etLanguages) + "," + text(etFrameworks)).split(",")) {
+            String t = raw.trim().toLowerCase(Locale.ROOT);
+            if (!t.isEmpty()) active.add(t);
+        }
+
+        String[] suggestions = {"PHP", "Laravel", "JavaScript", "React", "Python", "MySQL", "Figma", "Git"};
+        int activeBg = ContextCompat.getColor(this, R.color.tint_green_bg);
+        int activeText = MaterialColors.getColor(group, androidx.appcompat.R.attr.colorPrimary);
+        int idleBg = ContextCompat.getColor(this, R.color.bg_page);
+        int idleText = ContextCompat.getColor(this, R.color.nav_unselected);
+        int strokeSoft = ContextCompat.getColor(this, R.color.stroke_soft);
+        float density = getResources().getDisplayMetrics().density;
+
+        for (String skill : suggestions) {
+            boolean isAdded = active.contains(skill.toLowerCase(Locale.ROOT));
+            Chip chip = new Chip(this);
+            chip.setText((isAdded ? "✓ " : "+ ") + skill);
+            chip.setTextSize(11f);
+            chip.setEnsureMinTouchTargetSize(false);
+            chip.setChipCornerRadius(16f * density);
+            chip.setChipBackgroundColor(ColorStateList.valueOf(isAdded ? activeBg : idleBg));
+            chip.setTextColor(isAdded ? activeText : idleText);
+            chip.setChipStrokeColor(ColorStateList.valueOf(isAdded ? activeText : strokeSoft));
+            chip.setChipStrokeWidth(density * 1f);
+            chip.setOnClickListener(v -> {
+                if (isAdded) {
+                    removeSkillFromField(etLanguages, skill);
+                    removeSkillFromField(etFrameworks, skill);
+                } else {
+                    addSkillToField(etLanguages, skill);
+                }
+            });
+            group.addView(chip);
+        }
+    }
+
+    private void addSkillToField(TextInputEditText field, String skill) {
+        String current = text(field);
+        java.util.List<String> items = new java.util.ArrayList<>();
+        boolean exists = false;
+        for (String raw : current.split(",")) {
+            String t = raw.trim();
+            if (!t.isEmpty()) {
+                items.add(t);
+                if (t.equalsIgnoreCase(skill)) exists = true;
+            }
+        }
+        if (!exists) {
+            items.add(skill);
+            field.setText(android.text.TextUtils.join(", ", items));
+        }
+    }
+
+    private void removeSkillFromField(TextInputEditText field, String skill) {
+        String current = text(field);
+        java.util.List<String> kept = new java.util.ArrayList<>();
+        for (String raw : current.split(",")) {
+            String t = raw.trim();
+            if (!t.isEmpty() && !t.equalsIgnoreCase(skill)) {
+                kept.add(t);
+            }
+        }
+        String updated = android.text.TextUtils.join(", ", kept);
+        if (!updated.equals(current)) {
+            field.setText(updated);
         }
     }
 

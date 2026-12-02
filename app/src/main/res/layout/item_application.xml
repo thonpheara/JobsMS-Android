@@ -69,7 +69,7 @@
                     android:textAppearance="?attr/textAppearanceBodySmall"
                     android:textColor="?attr/colorOnSurfaceVariant" />
 
-                <!-- Applied Date + CV Badge -->
+                <!-- Applied Date -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -86,32 +86,80 @@
 
                     <TextView
                         android:id="@+id/tvAppliedDate"
-                        android:layout_width="wrap_content"
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="4dp"
+                        android:layout_weight="1"
                         android:ellipsize="end"
                         android:maxLines="1"
                         android:textAppearance="?attr/textAppearanceBodySmall"
                         android:textColor="?attr/colorOnSurfaceVariant"
                         android:textSize="11sp" />
+                </LinearLayout>
 
-                    <TextView
-                        android:id="@+id/tvCvBadge"
+                <!-- Opportunity Type, Work Mode & CV Badges -->
+                <HorizontalScrollView
+                    android:id="@+id/rowPostBadges"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:scrollbars="none"
+                    android:visibility="gone">
+
+                    <LinearLayout
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="8dp"
-                        android:background="@drawable/bg_chip"
-                        android:backgroundTint="@color/tint_green_bg"
-                        android:ellipsize="middle"
-                        android:maxWidth="130dp"
-                        android:paddingHorizontal="7dp"
-                        android:paddingVertical="2dp"
-                        android:singleLine="true"
-                        android:text="📄 Resume.pdf"
-                        android:textColor="?attr/colorPrimary"
-                        android:textSize="10sp"
-                        android:textStyle="bold" />
-                </LinearLayout>
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/tvAppOppTypeBadge"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginEnd="6dp"
+                            android:background="@drawable/bg_chip"
+                            android:backgroundTint="@color/bg_page"
+                            android:paddingHorizontal="7dp"
+                            android:paddingVertical="2dp"
+                            android:singleLine="true"
+                            android:textColor="@color/nav_unselected"
+                            android:textSize="10sp"
+                            android:textStyle="bold"
+                            android:visibility="gone" />
+
+                        <TextView
+                            android:id="@+id/tvAppWorkModeBadge"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginEnd="6dp"
+                            android:background="@drawable/bg_chip"
+                            android:backgroundTint="@color/tint_amber_bg"
+                            android:paddingHorizontal="7dp"
+                            android:paddingVertical="2dp"
+                            android:singleLine="true"
+                            android:textColor="@color/tint_amber"
+                            android:textSize="10sp"
+                            android:textStyle="bold"
+                            android:visibility="gone" />
+
+                        <TextView
+                            android:id="@+id/tvCvBadge"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:background="@drawable/bg_chip"
+                            android:backgroundTint="@color/tint_green_bg"
+                            android:ellipsize="middle"
+                            android:maxWidth="140dp"
+                            android:paddingHorizontal="7dp"
+                            android:paddingVertical="2dp"
+                            android:singleLine="true"
+                            android:text="📄 Resume.pdf"
+                            android:textColor="?attr/colorPrimary"
+                            android:textSize="10sp"
+                            android:textStyle="bold"
+                            android:visibility="gone" />
+                    </LinearLayout>
+                </HorizontalScrollView>
             </LinearLayout>
 
             <TextView
@@ -466,12 +514,13 @@
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnCardConfirmInterview"
-                        android:layout_width="wrap_content"
+                        android:layout_width="0dp"
                         android:layout_height="36dp"
+                        android:layout_weight="1"
                         android:insetTop="0dp"
                         android:insetBottom="0dp"
                         android:minHeight="36dp"
-                        android:paddingHorizontal="14dp"
+                        android:paddingHorizontal="12dp"
                         android:text="✓ Confirm"
                         android:textSize="11.5sp"
                         android:textStyle="bold"
@@ -480,13 +529,14 @@
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnCardRescheduleInterview"
                         style="@style/Widget.Material3.Button.OutlinedButton"
-                        android:layout_width="wrap_content"
+                        android:layout_width="0dp"
                         android:layout_height="36dp"
                         android:layout_marginStart="8dp"
+                        android:layout_weight="1"
                         android:insetTop="0dp"
                         android:insetBottom="0dp"
                         android:minHeight="36dp"
-                        android:paddingHorizontal="14dp"
+                        android:paddingHorizontal="12dp"
                         android:text="↺ Reschedule"
                         android:textColor="#334155"
                         android:textSize="11.5sp"
@@ -583,22 +633,18 @@
                     android:textStyle="bold" />
             </LinearLayout>
 
-            <View
-                android:layout_width="0dp"
-                android:layout_height="1dp"
-                android:layout_weight="1" />
-
             <!-- View Details Button -->
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnViewDetails"
                 style="@style/Widget.Material3.Button.TonalButton"
-                android:layout_width="wrap_content"
+                android:layout_width="0dp"
                 android:layout_height="36dp"
+                android:layout_weight="1"
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
                 android:minHeight="36dp"
                 android:paddingHorizontal="14dp"
-                android:text="👁 View"
+                android:text="👁 View Details"
                 android:textColor="?attr/colorPrimary"
                 android:textSize="12sp"
                 android:textStyle="bold"

@@ -28,6 +28,7 @@ public class RegisterActivity extends AppCompatActivity {
     private ActivityRegisterBinding binding;
     private AuthRepository repository;
     private Call<ApiResponse<LoginResponseData>> currentCall;
+    private boolean selectedStudent = true;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -43,12 +44,50 @@ public class RegisterActivity extends AppCompatActivity {
 
         repository = new AuthRepository(this);
 
+        binding.btnStudent.setOnClickListener(v -> selectRole(true));
+        binding.btnCompany.setOnClickListener(v -> selectRole(false));
+        selectRole(true);
+
+        android.text.TextWatcher passwordWatcher = new android.text.TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
+                String pass = binding.etPassword.getText() == null ? "" : binding.etPassword.getText().toString();
+                String confirm = binding.etConfirm.getText() == null ? "" : binding.etConfirm.getText().toString();
+                if (pass.length() >= 8) binding.tilPassword.setError(null);
+                if (!confirm.isEmpty() && !pass.equals(confirm)) {
+                    binding.tilConfirm.setError(getString(R.string.error_password_match));
+                } else {
+                    binding.tilConfirm.setError(null);
+                }
+            }
+            @Override public void afterTextChanged(android.text.Editable s) {}
+        };
+        binding.etPassword.addTextChangedListener(passwordWatcher);
+        binding.etConfirm.addTextChangedListener(passwordWatcher);
+        binding.etConfirm.setOnEditorActionListener((v, actionId, event) -> {
+            if (actionId == android.view.inputmethod.EditorInfo.IME_ACTION_DONE) {
+                attemptRegister();
+                return true;
+            }
+            return false;
+        });
+
         binding.btnRegister.setOnClickListener(v -> attemptRegister());
         binding.btnGoLogin.setOnClickListener(v -> finish());
     }
 
+    private void selectRole(boolean student) {
+        selectedStudent = student;
+        binding.btnStudent.setChecked(student);
+        binding.btnCompany.setChecked(!student);
+        binding.tvNameLabel.setText(student ? "FULL NAME" : "COMPANY NAME");
+        binding.etName.setHint(student ? getString(R.string.full_name) : "Enter company name");
+        binding.tilName.setStartIconDrawable(student ? R.drawable.ic_person : R.drawable.ic_work);
+        binding.ivLogoBadge.setImageResource(student ? R.drawable.ic_logo_cap : R.drawable.ic_work);
+    }
+
     private boolean isStudent() {
-        return binding.toggleRole.getCheckedButtonId() == R.id.btnStudent;
+        return selectedStudent;
     }
 
     private void attemptRegister() {

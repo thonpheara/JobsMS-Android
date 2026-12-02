@@ -31,9 +31,10 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Academic record &amp; internship portfolio"
+                android:layout_marginTop="2dp"
+                android:text="Your academic record, skills &amp; resume"
                 android:textColor="@color/nav_unselected"
-                android:textSize="11sp" />
+                android:textSize="12sp" />
         </LinearLayout>
 
         <!-- Notification Bell + Unread Red Dot -->
@@ -284,6 +285,7 @@
                                 android:textStyle="bold" />
 
                             <TextView
+                                android:id="@+id/tvHeaderCohortBadge"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginStart="6dp"
@@ -291,10 +293,11 @@
                                 android:backgroundTint="@color/tint_indigo_bg"
                                 android:paddingHorizontal="8dp"
                                 android:paddingVertical="4dp"
-                                android:text="Year 4 • CS"
+                                android:text=""
                                 android:textColor="@color/tint_indigo"
                                 android:textSize="10sp"
-                                android:textStyle="bold" />
+                                android:textStyle="bold"
+                                android:visibility="gone" />
                         </LinearLayout>
 
                         <LinearLayout
@@ -368,11 +371,31 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="6dp"
                             android:max="100"
-                            android:progress="95"
+                            android:progress="0"
                             app:indicatorColor="?attr/colorPrimary"
                             app:trackColor="@color/stroke_soft"
                             app:trackCornerRadius="4dp"
                             app:trackThickness="6dp" />
+
+                        <TextView
+                            android:id="@+id/tvCompletenessMissingHint"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:text="Tap a missing item to complete your profile:"
+                            android:textAppearance="?attr/textAppearanceBodySmall"
+                            android:textColor="?attr/colorOnSurfaceVariant"
+                            android:textSize="11sp"
+                            android:visibility="gone" />
+
+                        <com.google.android.material.chip.ChipGroup
+                            android:id="@+id/chipGroupMissing"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:visibility="gone"
+                            app:chipSpacingHorizontal="6dp"
+                            app:chipSpacingVertical="4dp" />
                     </LinearLayout>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
@@ -429,6 +452,7 @@
                         </LinearLayout>
 
                         <TextView
+                            android:id="@+id/tvGpaTierBadge"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_gravity="end|center_vertical"
@@ -436,7 +460,7 @@
                             android:backgroundTint="@color/tint_green_bg"
                             android:paddingHorizontal="8dp"
                             android:paddingVertical="3dp"
-                            android:text="★ HONORS TIER"
+                            android:text="ACADEMIC RECORD"
                             android:textColor="?attr/colorPrimary"
                             android:textSize="10sp"
                             android:textStyle="bold" />
@@ -530,10 +554,11 @@
                             app:trackThickness="6dp" />
 
                         <TextView
+                            android:id="@+id/tvGpaSubtitle"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="6dp"
-                            android:text="Top 5% of Cohort • Verified by University Registrar"
+                            android:text="Cumulative GPA on 4.00 scale"
                             android:textColor="@color/nav_unselected"
                             android:textSize="11sp" />
                     </LinearLayout>
@@ -661,10 +686,11 @@
                     </LinearLayout>
 
                     <TextView
+                        android:id="@+id/tvSkillsLanguagesLabel"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="14dp"
-                        android:text="&lt;/&gt;  PROGRAMMING LANGUAGES"
+                        android:text="&lt;/&gt;  TECHNICAL &amp; DESIGN SKILLS"
                         android:textColor="@color/nav_unselected"
                         android:textSize="10sp"
                         android:textStyle="bold" />
@@ -678,19 +704,22 @@
                         app:chipSpacingVertical="2dp" />
 
                     <TextView
+                        android:id="@+id/tvSkillsFrameworksLabel"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="12dp"
                         android:text="⊞  FRAMEWORKS &amp; LIBRARIES"
                         android:textColor="@color/nav_unselected"
                         android:textSize="10sp"
-                        android:textStyle="bold" />
+                        android:textStyle="bold"
+                        android:visibility="gone" />
 
                     <com.google.android.material.chip.ChipGroup
                         android:id="@+id/chipGroupFrameworks"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
+                        android:visibility="gone"
                         app:chipSpacingHorizontal="6dp"
                         app:chipSpacingVertical="2dp" />
                 </LinearLayout>
@@ -801,6 +830,7 @@
                                     android:textStyle="bold" />
 
                                 <TextView
+                                    android:id="@+id/tvResumeBadge"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:layout_marginStart="6dp"
@@ -815,10 +845,11 @@
                             </LinearLayout>
 
                             <TextView
+                                android:id="@+id/tvResumeSubtitle"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
-                                android:text="Sophea_Chan_Resume.pdf • Tap to manage"
+                                android:text="Tap to manage resume"
                                 android:textAppearance="?attr/textAppearanceBodySmall"
                                 android:textSize="11sp" />
                         </LinearLayout>
@@ -881,7 +912,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
-                                android:text="Digitally signed • PDF (2.1 MB)"
+                                android:text="Academic transcript • Tap to view"
                                 android:textAppearance="?attr/textAppearanceBodySmall"
                                 android:textSize="11sp" />
                         </LinearLayout>

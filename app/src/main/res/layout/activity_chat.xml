@@ -251,14 +251,6 @@
         android:background="@color/stroke_soft"
         android:visibility="gone" />
 
-    <com.google.android.material.progressindicator.LinearProgressIndicator
-        android:id="@+id/progressChat"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:indeterminate="true"
-        android:visibility="gone"
-        app:trackCornerRadius="2dp" />
-
     <!-- Scrollable Chat Stream -->
     <ScrollView
         android:id="@+id/scrollChat"
@@ -287,6 +279,8 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="@color/bg_card"
+        android:clipToPadding="false"
+        android:overScrollMode="never"
         android:paddingHorizontal="12dp"
         android:paddingTop="8dp"
         android:paddingBottom="2dp"
@@ -316,16 +310,15 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:background="@drawable/bg_chip"
-            android:backgroundTint="@color/bg_page"
-            android:hint="Type your message..."
+            android:background="@drawable/bg_chat_input"
+            android:hint="Write a message..."
             android:importantForAutofill="no"
             android:inputType="textCapSentences|textMultiLine"
             android:maxLines="4"
             android:minHeight="44dp"
             android:paddingHorizontal="14dp"
             android:paddingVertical="10dp"
-            android:textSize="13sp" />
+            android:textSize="13.5sp" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnSend"

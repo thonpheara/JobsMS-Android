@@ -79,6 +79,9 @@
             android:name=".StudentApplicationsActivity"
             android:exported="false" />
         <activity
+            android:name=".StudentCompanyProfileActivity"
+            android:exported="false" />
+        <activity
             android:name=".InternshipDetailActivity"
             android:exported="false" />
         <activity

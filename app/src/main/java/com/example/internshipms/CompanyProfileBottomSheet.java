@@ -126,6 +126,16 @@ public class CompanyProfileBottomSheet extends BottomSheetDialogFragment {
         ImageView ivLogo = root.findViewById(R.id.ivCompanyLogo);
         tvInitials.setText(StudentDashboardActivity.initials(name));
 
+        ImageView ivCover = root.findViewById(R.id.ivCompanyCover);
+        if (ivCover != null) {
+            String coverUrl = AvatarLoader.extractCoverUrl(company);
+            if (coverUrl != null && !coverUrl.isEmpty()) {
+                AvatarLoader.bind(coverUrl, ivCover, null);
+            } else {
+                ivCover.setImageDrawable(null);
+            }
+        }
+
         String logoUrl = AvatarLoader.extractUrl(Json.obj(company, "user"), company);
         if (logoUrl != null) {
             AvatarLoader.rememberCompanyLogo(name, logoUrl);

@@ -69,6 +69,18 @@ public class ChatActivity extends AppCompatActivity {
     private String partnerAvatarUrl;
     private JsonObject activeInterview;
     private boolean isCompanyRole = false;
+    private static final long POLL_INTERVAL_MS = 6000L;
+    private final android.os.Handler pollHandler = new android.os.Handler(android.os.Looper.getMainLooper());
+    private String lastMessagesSignature = "";
+    private final Runnable pollRunnable = new Runnable() {
+        @Override
+        public void run() {
+            if (conversationId > 0 && !isFinishing() && !isDestroyed()) {
+                loadConversation(conversationId, true);
+                pollHandler.postDelayed(this, POLL_INTERVAL_MS);
+            }
+        }
+    };
 
     public static void launch(Context context, String partnerName, boolean online) {
         launch(context, 0, 0, partnerName, "Internship Position", null);
@@ -189,7 +201,7 @@ public class ChatActivity extends AppCompatActivity {
                 findViewById(R.id.ivHeaderAvatar),
                 findViewById(R.id.tvHeaderInitials));
         EditText etMessage = findViewById(R.id.etMessage);
-        etMessage.setHint("Type your message to " + name + "...");
+        etMessage.setHint("Write a message...");
 
         // Header Avatar & Name click opens full Student / Company Profile
         View cardHeaderAvatar = findViewById(R.id.cardHeaderAvatar);
@@ -202,7 +214,7 @@ public class ChatActivity extends AppCompatActivity {
             if (boxHeaderInfo != null) boxHeaderInfo.setOnClickListener(openProfile);
         } else if (!isCompanyRole && companyProfileId > 0) {
             View.OnClickListener openComp = v ->
-                    CompanyProfileBottomSheet.show(getSupportFragmentManager(), companyProfileId, partnerName, postLocation);
+                    StudentCompanyProfileActivity.launch(this, companyProfileId, partnerName, postLocation);
             if (cardHeaderAvatar != null) cardHeaderAvatar.setOnClickListener(openComp);
             if (boxHeaderInfo != null) boxHeaderInfo.setOnClickListener(openComp);
         }
@@ -426,12 +438,28 @@ public class ChatActivity extends AppCompatActivity {
                 };
             }
         } else {
-            templates = new String[][]{
-                    {"👋 Follow Up", "Hello " + partnerName + ", I wanted to follow up on my application for " + currentSubject + ". Thank you for your time!"},
-                    {"📅 Confirm Interview", "Hello, thank you for the interview invitation! I confirm my attendance and look forward to speaking with you."},
-                    {"📄 Share Portfolio", "Hello, I would like to share my latest portfolio and project links for your review: "},
-                    {"🙏 Thank You", "Thank you very much for the update and opportunity!"}
-            };
+            boolean hasUnconfirmedInterview = false;
+            if (activeInterview != null) {
+                boolean isConfirmed = activeInterview.has("confirmed")
+                        && !activeInterview.get("confirmed").isJsonNull()
+                        && activeInterview.get("confirmed").getAsBoolean();
+                String intStatus = Json.str(activeInterview, "", "status").toLowerCase(Locale.ROOT);
+                hasUnconfirmedInterview = !isConfirmed && !"confirmed".equals(intStatus);
+            }
+            if (hasUnconfirmedInterview) {
+                templates = new String[][]{
+                        {"👋 Follow Up", "Hello " + partnerName + ", I wanted to follow up on my application for " + currentSubject + ". Thank you for your time!"},
+                        {"📅 Confirm Interview", "Hello, thank you for the interview invitation! I confirm my attendance and look forward to speaking with you."},
+                        {"📄 Share Portfolio", "Hello, I would like to share my latest portfolio and project links for your review: "},
+                        {"🙏 Thank You", "Thank you very much for the update and opportunity!"}
+                };
+            } else {
+                templates = new String[][]{
+                        {"👋 Follow Up", "Hello " + partnerName + ", I wanted to follow up on my application for " + currentSubject + ". Thank you for your time!"},
+                        {"📄 Share Portfolio", "Hello, I would like to share my latest portfolio and project links for your review: "},
+                        {"🙏 Thank You", "Thank you very much for the update and opportunity!"}
+                };
+            }
         }
 
         EditText etMessage = findViewById(R.id.etMessage);
@@ -511,12 +539,16 @@ public class ChatActivity extends AppCompatActivity {
     }
 
     private void loadConversation(int id) {
-        if (loadCall != null) loadCall.cancel();
-        setLoading(true);
+        loadConversation(id, false);
+    }
+
+    private void loadConversation(int id, boolean silent) {
+        if (!silent && loadCall != null) loadCall.cancel();
+        if (!silent) setLoading(true);
         loadCall = repository.showConversation(id, new StudentRepository.JsonResult() {
             @Override
             public void onSuccess(@NonNull JsonObject body) {
-                setLoading(false);
+                if (!silent) setLoading(false);
                 JsonObject d = Json.data(body);
                 JsonObject convo = Json.obj(d, "conversation");
                 if (convo != null) {
@@ -545,15 +577,50 @@ public class ChatActivity extends AppCompatActivity {
                 }
 
                 JsonArray messages = Json.arr(d, "messages");
-                renderMessages(messages);
+                String sig = buildMessagesSignature(messages);
+                if (!silent || !sig.equals(lastMessagesSignature)) {
+                    lastMessagesSignature = sig;
+                    renderMessages(messages);
+                }
             }
 
             @Override
             public void onError(@NonNull ApiError error) {
-                setLoading(false);
-                Toast.makeText(ChatActivity.this, error.message, Toast.LENGTH_SHORT).show();
+                if (!silent) {
+                    setLoading(false);
+                    Toast.makeText(ChatActivity.this, error.message, Toast.LENGTH_SHORT).show();
+                }
             }
         });
+    }
+
+    private static String buildMessagesSignature(@Nullable JsonArray messages) {
+        if (messages == null || messages.size() == 0) return "0";
+        JsonElement lastEl = messages.get(messages.size() - 1);
+        if (lastEl != null && lastEl.isJsonObject()) {
+            JsonObject last = lastEl.getAsJsonObject();
+            int id = Json.integer(last, 0, "id");
+            boolean read = last.has("is_read") && !last.get("is_read").isJsonNull()
+                    && last.get("is_read").getAsBoolean();
+            String body = Json.str(last, "", "body");
+            return messages.size() + ":" + id + ":" + read + ":" + body.hashCode();
+        }
+        return String.valueOf(messages.size());
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        pollHandler.removeCallbacks(pollRunnable);
+        if (conversationId > 0) {
+            pollHandler.postDelayed(pollRunnable, POLL_INTERVAL_MS);
+        }
+    }
+
+    @Override
+    protected void onPause() {
+        pollHandler.removeCallbacks(pollRunnable);
+        super.onPause();
     }
 
     private void renderMessages(JsonArray messages) {
@@ -587,6 +654,7 @@ public class ChatActivity extends AppCompatActivity {
 
         container.setGravity(Gravity.TOP);
         String lastDateLabel = null;
+        Boolean lastWasMe = null;
         for (JsonElement el : messages) {
             if (!el.isJsonObject()) continue;
             JsonObject m = el.getAsJsonObject();
@@ -599,15 +667,18 @@ public class ChatActivity extends AppCompatActivity {
             if (dateLabel != null && !dateLabel.isEmpty() && !dateLabel.equals(lastDateLabel)) {
                 appendDateSeparator(dateLabel);
                 lastDateLabel = dateLabel;
+                lastWasMe = null;
             }
 
             boolean isMe = m.has("is_me") && !m.get("is_me").isJsonNull() && m.get("is_me").getAsBoolean();
             boolean isRead = m.has("is_read") && !m.get("is_read").isJsonNull() && m.get("is_read").getAsBoolean();
+            boolean grouped = lastWasMe != null && lastWasMe == isMe;
             if (isMe) {
-                appendOutgoingBubble(body, time, isRead);
+                appendOutgoingBubble(body, time, isRead, grouped);
             } else {
-                appendIncomingBubble(body, time);
+                appendIncomingBubble(body, time, grouped);
             }
+            lastWasMe = isMe;
         }
         ScrollView scroll = findViewById(R.id.scrollChat);
         scroll.post(() -> scroll.fullScroll(ScrollView.FOCUS_DOWN));
@@ -660,17 +731,27 @@ public class ChatActivity extends AppCompatActivity {
     }
 
     private void appendOutgoingBubble(String messageText, String timeText, boolean isRead) {
+        appendOutgoingBubble(messageText, timeText, isRead, false);
+    }
+
+    private void appendOutgoingBubble(String messageText, String timeText, boolean isRead, boolean grouped) {
         LinearLayout container = findViewById(R.id.containerMessages);
         ScrollView scroll = findViewById(R.id.scrollChat);
 
         MaterialCardView card = new MaterialCardView(this);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT);
-        lp.topMargin = dp(10);
-        lp.leftMargin = dp(48);
+        lp.gravity = Gravity.END;
+        lp.topMargin = dp(grouped ? 4 : 10);
+        lp.leftMargin = dp(56);
         card.setLayoutParams(lp);
-        card.setRadius(dp(18));
+        card.setShapeAppearanceModel(card.getShapeAppearanceModel().toBuilder()
+                .setTopLeftCornerSize(dp(18))
+                .setTopRightCornerSize(dp(18))
+                .setBottomLeftCornerSize(dp(18))
+                .setBottomRightCornerSize(dp(4))
+                .build());
         card.setCardElevation(0f);
         card.setStrokeWidth(0);
         int green = MaterialColors.getColor(card, androidx.appcompat.R.attr.colorPrimary);
@@ -678,15 +759,15 @@ public class ChatActivity extends AppCompatActivity {
 
         LinearLayout inner = new LinearLayout(this);
         inner.setOrientation(LinearLayout.VERTICAL);
-        int pad = dp(12);
-        inner.setPadding(pad, pad, pad, pad);
+        inner.setPadding(dp(14), dp(9), dp(14), dp(8));
 
         TextView tvMsg = new TextView(this);
+        tvMsg.setMaxWidth(dp(265));
         tvMsg.setText(messageText);
         tvMsg.setTextColor(0xFFFFFFFF);
         tvMsg.setLinkTextColor(0xFFD1FAE5);
         tvMsg.setAutoLinkMask(Linkify.WEB_URLS | Linkify.EMAIL_ADDRESSES);
-        tvMsg.setTextSize(13f);
+        tvMsg.setTextSize(13.5f);
         inner.addView(tvMsg);
 
         TextView tvTime = new TextView(this);
@@ -697,7 +778,7 @@ public class ChatActivity extends AppCompatActivity {
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT);
         timeLp.gravity = Gravity.END;
-        timeLp.topMargin = dp(4);
+        timeLp.topMargin = dp(3);
         tvTime.setLayoutParams(timeLp);
         inner.addView(tvTime);
 
@@ -706,17 +787,23 @@ public class ChatActivity extends AppCompatActivity {
         scroll.post(() -> scroll.fullScroll(ScrollView.FOCUS_DOWN));
     }
 
-    private void appendIncomingBubble(String messageText, String timeText) {
+    private void appendIncomingBubble(String messageText, String timeText, boolean grouped) {
         LinearLayout container = findViewById(R.id.containerMessages);
 
         MaterialCardView card = new MaterialCardView(this);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT);
-        lp.topMargin = dp(10);
-        lp.rightMargin = dp(48);
+        lp.gravity = Gravity.START;
+        lp.topMargin = dp(grouped ? 4 : 10);
+        lp.rightMargin = dp(56);
         card.setLayoutParams(lp);
-        card.setRadius(dp(18));
+        card.setShapeAppearanceModel(card.getShapeAppearanceModel().toBuilder()
+                .setTopLeftCornerSize(dp(18))
+                .setTopRightCornerSize(dp(18))
+                .setBottomRightCornerSize(dp(18))
+                .setBottomLeftCornerSize(dp(4))
+                .build());
         card.setCardElevation(0f);
         card.setStrokeWidth(dp(1));
         card.setStrokeColor(ContextCompat.getColor(this, R.color.stroke_soft));
@@ -724,15 +811,15 @@ public class ChatActivity extends AppCompatActivity {
 
         LinearLayout inner = new LinearLayout(this);
         inner.setOrientation(LinearLayout.VERTICAL);
-        int pad = dp(12);
-        inner.setPadding(pad, pad, pad, pad);
+        inner.setPadding(dp(14), dp(9), dp(14), dp(8));
 
         TextView tvMsg = new TextView(this);
+        tvMsg.setMaxWidth(dp(265));
         tvMsg.setText(messageText);
         tvMsg.setTextColor(MaterialColors.getColor(card, com.google.android.material.R.attr.colorOnSurface));
         tvMsg.setLinkTextColor(ContextCompat.getColor(this, R.color.tint_green));
         tvMsg.setAutoLinkMask(Linkify.WEB_URLS | Linkify.EMAIL_ADDRESSES);
-        tvMsg.setTextSize(13f);
+        tvMsg.setTextSize(13.5f);
         inner.addView(tvMsg);
 
         TextView tvTime = new TextView(this);
@@ -743,7 +830,7 @@ public class ChatActivity extends AppCompatActivity {
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT);
         timeLp.gravity = Gravity.END;
-        timeLp.topMargin = dp(4);
+        timeLp.topMargin = dp(3);
         tvTime.setLayoutParams(timeLp);
         inner.addView(tvTime);
 
@@ -752,8 +839,7 @@ public class ChatActivity extends AppCompatActivity {
     }
 
     private void setLoading(boolean loading) {
-        View p = findViewById(R.id.progressChat);
-        if (p != null) p.setVisibility(loading ? View.VISIBLE : View.GONE);
+        // Refresh progress bar removed per UX preference
     }
 
     private int dp(int value) {

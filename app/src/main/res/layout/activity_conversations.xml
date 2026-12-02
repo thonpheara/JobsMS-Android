@@ -32,9 +32,10 @@
                 android:id="@+id/tvMessagesSubtitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
                 android:text="Direct messages with recruiters"
                 android:textColor="@color/nav_unselected"
-                android:textSize="11.5sp" />
+                android:textSize="12sp" />
         </LinearLayout>
 
         <LinearLayout
@@ -80,57 +81,6 @@
                     android:layout_marginEnd="3dp"
                     android:visibility="gone"
                     app:cardBackgroundColor="@color/tint_red"
-                    app:cardCornerRadius="5dp"
-                    app:cardElevation="0dp"
-                    app:strokeColor="@color/bg_card"
-                    app:strokeWidth="1.5dp" />
-            </FrameLayout>
-
-            <!-- User Profile Avatar + Online Indicator -->
-            <FrameLayout
-                android:id="@+id/containerTopProfile"
-                android:layout_width="42dp"
-                android:layout_height="42dp"
-                android:layout_marginStart="8dp">
-
-                <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/btnTopProfile"
-                    android:layout_width="38dp"
-                    android:layout_height="38dp"
-                    android:layout_gravity="center"
-                    android:clickable="true"
-                    android:focusable="true"
-                    app:cardBackgroundColor="@color/tint_green_bg"
-                    app:cardCornerRadius="19dp"
-                    app:cardElevation="0dp"
-                    app:strokeColor="?attr/colorPrimary"
-                    app:strokeWidth="1.5dp">
-
-                    <ImageView
-                        android:id="@+id/ivTopProfileIcon"
-                        android:layout_width="19dp"
-                        android:layout_height="19dp"
-                        android:layout_gravity="center"
-                        android:importantForAccessibility="no"
-                        android:src="@drawable/ic_profile"
-                        app:tint="?attr/colorPrimary" />
-
-                    <ImageView
-                        android:id="@+id/ivTopProfileAvatar"
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:importantForAccessibility="no"
-                        android:scaleType="centerCrop"
-                        android:visibility="gone" />
-                </com.google.android.material.card.MaterialCardView>
-
-                <com.google.android.material.card.MaterialCardView
-                    android:layout_width="10dp"
-                    android:layout_height="10dp"
-                    android:layout_gravity="bottom|end"
-                    android:layout_marginEnd="2dp"
-                    android:layout_marginBottom="2dp"
-                    app:cardBackgroundColor="?attr/colorPrimary"
                     app:cardCornerRadius="5dp"
                     app:cardElevation="0dp"
                     app:strokeColor="@color/bg_card"
@@ -199,8 +149,19 @@
                         android:imeOptions="actionSearch"
                         android:importantForAutofill="no"
                         android:inputType="text"
+                        android:maxLines="1"
                         android:textColorHint="@color/nav_unselected"
                         android:textSize="13.5sp" />
+
+                    <ImageButton
+                        android:id="@+id/btnClearSearchConversations"
+                        android:layout_width="28dp"
+                        android:layout_height="28dp"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:contentDescription="Clear search"
+                        android:src="@drawable/ic_close"
+                        android:visibility="gone"
+                        app:tint="?attr/colorOnSurfaceVariant" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 

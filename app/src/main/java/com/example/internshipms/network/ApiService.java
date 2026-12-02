@@ -72,7 +72,7 @@ public interface ApiService {
     @DELETE("student/resume")
     Call<JsonObject> deleteResume();
 
-    /** GET /api/student/posts — browse open internship listings with optional filters & sort. */
+    /** GET /api/student/posts — browse open internship & job listings with optional filters & sort. */
     @GET("student/posts")
     Call<JsonObject> studentPosts(
             @Query("search") String search,
@@ -83,6 +83,12 @@ public interface ApiService {
             @Query("stipend") String stipend,
             @Query("stipend_min") Integer stipendMin,
             @Query("sort") String sort,
+            @Query("opportunity_type") String opportunityType,
+            @Query("experience_level") String experienceLevel,
+            @Query("salary_min") Integer salaryMin,
+            @Query("salary_max") Integer salaryMax,
+            @Query("date_posted") String datePosted,
+            @Query("verified_only") Integer verifiedOnly,
             @Query("per_page") Integer perPage);
 
     /** GET /api/student/posts/{id} — post details + has_applied + is_bookmarked + existing_application. */

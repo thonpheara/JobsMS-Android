@@ -99,6 +99,7 @@ public class CompanyReportsActivity extends AppCompatActivity {
         tvReportHireRate = findViewById(R.id.tvReportHireRate);
 
         etSearchReports = findViewById(R.id.etSearchReports);
+        com.example.internshipms.view.SearchBarHelper.attach(etSearchReports);
         btnFilterRole = findViewById(R.id.btnFilterRole);
         btnFilterStatus = findViewById(R.id.btnFilterStatus);
 

@@ -303,9 +303,7 @@ public class CompanyProfileActivity extends AppCompatActivity {
                     }
                 }
                 int unread = Json.integer(data, 0, "unread_notifications");
-                if (dotUnread != null) {
-                    dotUnread.setVisibility(unread > 0 ? View.VISIBLE : View.GONE);
-                }
+                com.example.internshipms.view.NotificationBadgeHelper.bind(dotUnread, unread);
             }
 
             @Override
