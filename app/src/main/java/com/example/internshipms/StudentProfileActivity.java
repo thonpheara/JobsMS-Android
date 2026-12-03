@@ -44,6 +44,7 @@ public class StudentProfileActivity extends AppCompatActivity {
 
     private StudentRepository repository;
     private Call<JsonObject> profileCall;
+    private boolean skillsExpanded = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -309,6 +310,7 @@ public class StudentProfileActivity extends AppCompatActivity {
 
         TextView tvResumeBadge = findViewById(R.id.tvResumeBadge);
         TextView tvResumeSub = findViewById(R.id.tvResumeSubtitle);
+        TextView tvDocsBadge = findViewById(R.id.tvDocumentsStatusBadge);
         if (tvResumeSub != null) {
             if (!isBlankOrDash(resumePath)) {
                 int slash = resumePath.lastIndexOf('/');
@@ -319,30 +321,55 @@ public class StudentProfileActivity extends AppCompatActivity {
                     tvResumeBadge.setText("Active");
                     tvResumeBadge.setTextColor(MaterialColors.getColor(tvResumeBadge, androidx.appcompat.R.attr.colorPrimary));
                 }
+                if (tvDocsBadge != null) {
+                    tvDocsBadge.setText("1 Uploaded");
+                    tvDocsBadge.setBackgroundTintList(ColorStateList.valueOf(ContextCompat.getColor(this, R.color.tint_green_bg)));
+                    tvDocsBadge.setTextColor(MaterialColors.getColor(tvDocsBadge, androidx.appcompat.R.attr.colorPrimary));
+                }
             } else {
                 tvResumeSub.setText("No resume uploaded yet • Tap to upload");
                 if (tvResumeBadge != null) {
                     tvResumeBadge.setText("Missing");
                     tvResumeBadge.setTextColor(ContextCompat.getColor(this, R.color.tint_amber));
                 }
+                if (tvDocsBadge != null) {
+                    tvDocsBadge.setText("Required");
+                    tvDocsBadge.setBackgroundTintList(ColorStateList.valueOf(ContextCompat.getColor(this, R.color.tint_amber_bg)));
+                    tvDocsBadge.setTextColor(ContextCompat.getColor(this, R.color.tint_amber));
+                }
             }
+        }
+
+        View tvVerifiedId = findViewById(R.id.tvVerifiedIdBadge);
+        if (tvVerifiedId != null) {
+            tvVerifiedId.setVisibility(!isBlankOrDash(studentId) ? View.VISIBLE : View.GONE);
         }
 
         ViewGroup container = findViewById(R.id.containerPersonalFields);
         container.removeAllViews();
         addPersonalField(R.drawable.ic_profile, "Full Name", fullName, false, false, null);
-        addPersonalField(R.drawable.ic_logo_cap, "Student ID Number", studentId, false, false, null);
+        addPersonalField(R.drawable.ic_person_check, "Student ID Number", studentId, false, false,
+                !isBlankOrDash(studentId) ? v -> copyToClipboard("Student ID", studentId) : null);
         addPersonalField(R.drawable.ic_work, "Department", department, false, false, null);
         addPersonalField(R.drawable.ic_logo_cap, "Major", major, false, false, null);
         addPersonalField(R.drawable.ic_event, "Cohort Year", cohortYear, false, false, null);
-        addPersonalField(R.drawable.ic_mail, "Email", email, true, false,
-                v -> openSafeUri("mailto:" + email, "Email: " + email));
-        addPersonalField(R.drawable.ic_phone, "Phone Number", phone, false, false,
-                v -> openSafeUri("tel:" + phone.replaceAll("\\s+", ""), "Dialing " + phone));
-        addPersonalField(R.drawable.ic_applications, "Bio", bio, false, true, null);
+        addPersonalField(R.drawable.ic_mail, "Email", email, !isBlankOrDash(email), false,
+                !isBlankOrDash(email) ? v -> openSafeUri("mailto:" + email, "Email: " + email) : null);
+        addPersonalField(R.drawable.ic_phone, "Phone Number", phone, !isBlankOrDash(phone), true,
+                !isBlankOrDash(phone) ? v -> openSafeUri("tel:" + phone.replaceAll("\\s+", ""), "Dialing " + phone) : null);
 
-        populateSkillChips(findViewById(R.id.chipGroupLanguages),
-                skills.isEmpty() ? new String[]{"No skills listed yet"} : skills.split(","));
+        View boxBio = findViewById(R.id.boxBio);
+        TextView tvBioBody = findViewById(R.id.tvBioBody);
+        if (boxBio != null && tvBioBody != null) {
+            if (!isBlankOrDash(bio)) {
+                boxBio.setVisibility(View.VISIBLE);
+                tvBioBody.setText(bio.trim());
+            } else {
+                boxBio.setVisibility(View.GONE);
+            }
+        }
+
+        renderSkillsSection(cleanSkills(skills));
         populateSkillChips(findViewById(R.id.chipGroupFrameworks), new String[0]);
     }
 
@@ -437,7 +464,7 @@ public class StudentProfileActivity extends AppCompatActivity {
         TextView tvValue = row.findViewById(R.id.tvFieldValue);
         tvValue.setText(value);
         if (isLink) {
-            tvValue.setTextColor(ContextCompat.getColor(this, R.color.tint_indigo));
+            tvValue.setTextColor(MaterialColors.getColor(tvValue, androidx.appcompat.R.attr.colorPrimary));
         }
         View divider = row.findViewById(R.id.fieldDivider);
         if (divider != null) {
@@ -452,12 +479,100 @@ public class StudentProfileActivity extends AppCompatActivity {
         container.addView(row);
     }
 
+    private void copyToClipboard(String label, String text) {
+        android.content.ClipboardManager cm = (android.content.ClipboardManager)
+                getSystemService(CLIPBOARD_SERVICE);
+        if (cm != null) {
+            cm.setPrimaryClip(android.content.ClipData.newPlainText(label, text));
+            toast(label + " copied ✓");
+        }
+    }
+
     private void openSafeUri(String uriString, String fallbackMsg) {
         try {
             Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(uriString));
             startActivity(intent);
         } catch (Exception e) {
             toast(fallbackMsg);
+        }
+    }
+
+    private static java.util.List<String> cleanSkills(@Nullable String skillsCsv) {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        if (skillsCsv == null || skillsCsv.trim().isEmpty()) return out;
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        for (String raw : skillsCsv.split(",")) {
+            String label = raw.trim()
+                    .replaceFirst("(?i)^(or|and)\\s+", "")
+                    .replaceAll("[.;]+$", "")
+                    .trim();
+            if (label.isEmpty()) continue;
+            String key = label.toLowerCase(Locale.ROOT).replaceAll("[\\s._-]+", "");
+            if (seen.add(key)) {
+                out.add(label);
+            }
+        }
+        return out;
+    }
+
+    private void renderSkillsSection(java.util.List<String> skills) {
+        ChipGroup group = findViewById(R.id.chipGroupLanguages);
+        TextView tvBadge = findViewById(R.id.tvSkillsCountBadge);
+        if (tvBadge != null) {
+            tvBadge.setText(skills.isEmpty() ? "+ Add Skills" : skills.size() + " Skills • Edit");
+            tvBadge.setOnClickListener(v ->
+                    startActivity(new Intent(this, EditStudentProfileActivity.class)));
+        }
+        if (group == null) return;
+        group.removeAllViews();
+
+        if (skills.isEmpty()) {
+            populateSkillChips(group, new String[]{"No skills listed yet"});
+            return;
+        }
+
+        final int maxCollapsed = 8;
+        boolean canCollapse = skills.size() > maxCollapsed + 1;
+        int limit = (canCollapse && !skillsExpanded) ? maxCollapsed : skills.size();
+
+        float density = getResources().getDisplayMetrics().density;
+        float radiusPx = 14f * density;
+        int softBg = android.graphics.Color.parseColor("#F0FDF4");
+        int softStroke = android.graphics.Color.parseColor("#BBF7D0");
+        int textGreen = android.graphics.Color.parseColor("#047857");
+
+        for (int i = 0; i < limit; i++) {
+            Chip chip = new Chip(this);
+            chip.setText(skills.get(i));
+            chip.setTextSize(11.5f);
+            chip.setTypeface(chip.getTypeface(), android.graphics.Typeface.BOLD);
+            chip.setChipBackgroundColor(ColorStateList.valueOf(softBg));
+            chip.setChipStrokeColor(ColorStateList.valueOf(softStroke));
+            chip.setChipStrokeWidth(1f * density);
+            chip.setTextColor(textGreen);
+            chip.setChipCornerRadius(radiusPx);
+            chip.setEnsureMinTouchTargetSize(false);
+            chip.setClickable(false);
+            group.addView(chip);
+        }
+
+        if (canCollapse) {
+            int remaining = skills.size() - maxCollapsed;
+            Chip toggle = new Chip(this);
+            toggle.setText(skillsExpanded ? "Show less ▴" : "+" + remaining + " more ▾");
+            toggle.setTextSize(11.5f);
+            toggle.setTypeface(toggle.getTypeface(), android.graphics.Typeface.BOLD);
+            toggle.setChipBackgroundColor(ColorStateList.valueOf(android.graphics.Color.parseColor("#F1F5F9")));
+            toggle.setChipStrokeColor(ColorStateList.valueOf(android.graphics.Color.parseColor("#CBD5E1")));
+            toggle.setChipStrokeWidth(1f * density);
+            toggle.setTextColor(android.graphics.Color.parseColor("#334155"));
+            toggle.setChipCornerRadius(radiusPx);
+            toggle.setEnsureMinTouchTargetSize(false);
+            toggle.setOnClickListener(v -> {
+                skillsExpanded = !skillsExpanded;
+                renderSkillsSection(skills);
+            });
+            group.addView(toggle);
         }
     }
 

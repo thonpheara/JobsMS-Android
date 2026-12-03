@@ -407,15 +407,18 @@ public class StudentExploreActivity extends AppCompatActivity {
         View btnReset = findViewById(R.id.btnResetFilters);
         if (btnReset != null) {
             boolean hasActive = !query.isEmpty() || countActiveFilters() > 0
-                    || !ALL.equals(selectedCategory) || !ALL.equals(selectedOppType);
+                    || !ALL.equals(selectedCategory) || !"all".equalsIgnoreCase(selectedOppType);
             btnReset.setVisibility(shown == 0 && hasActive ? View.VISIBLE : View.GONE);
         }
     }
 
     private int countActiveFilters() {
         int count = 0;
-        if (sortFilter != null && !sortFilter.isEmpty() && !"latest".equals(sortFilter)) count++;
-        if (deadlineFilter != null && !deadlineFilter.isEmpty()) count++;
+        if (sortFilter != null && !sortFilter.isEmpty()
+                && !"newest".equalsIgnoreCase(sortFilter)
+                && !"latest".equalsIgnoreCase(sortFilter)) count++;
+        if (deadlineFilter != null && !deadlineFilter.isEmpty()
+                && !"open".equalsIgnoreCase(deadlineFilter)) count++;
         if (stipendModeFilter != null && !stipendModeFilter.isEmpty()) count++;
         if (minStipendFilter > 0) count++;
         if (expLevelFilter != null && !expLevelFilter.isEmpty()) count++;
@@ -440,8 +443,8 @@ public class StudentExploreActivity extends AppCompatActivity {
 
     private void resetSearchAndFilters() {
         if (etSearch != null) etSearch.setText("");
-        sortFilter = "latest";
-        deadlineFilter = "";
+        sortFilter = "newest";
+        deadlineFilter = "open";
         stipendModeFilter = "";
         minStipendFilter = 0;
         expLevelFilter = "";
@@ -450,7 +453,7 @@ public class StudentExploreActivity extends AppCompatActivity {
         datePostedFilter = "";
         verifiedOnlyFilter = false;
         selectedCategory = ALL;
-        selectedOppType = ALL;
+        selectedOppType = "all";
         if (chipGroup != null && chipGroup.getChildCount() > 0) {
             chipGroup.check(chipGroup.getChildAt(0).getId());
         }

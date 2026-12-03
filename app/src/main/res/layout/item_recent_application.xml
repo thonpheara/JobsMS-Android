@@ -7,7 +7,8 @@
     android:layout_marginBottom="10dp"
     android:clickable="true"
     android:focusable="true"
-    app:cardCornerRadius="20dp">
+    app:cardCornerRadius="18dp"
+    app:cardElevation="0dp">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -15,10 +16,11 @@
         android:orientation="vertical"
         android:padding="14dp">
 
+        <!-- Top Row: Logo + Title/Status + Company -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:gravity="center_vertical"
+            android:gravity="top"
             android:orientation="horizontal">
 
             <com.google.android.material.card.MaterialCardView
@@ -26,9 +28,10 @@
                 android:layout_width="46dp"
                 android:layout_height="46dp"
                 app:cardBackgroundColor="@color/tint_green_bg"
-                app:cardCornerRadius="14dp"
+                app:cardCornerRadius="13dp"
                 app:cardElevation="0dp"
-                app:strokeWidth="0dp">
+                app:strokeColor="@color/stroke_soft"
+                app:strokeWidth="1dp">
 
                 <TextView
                     android:id="@+id/tvInitials"
@@ -53,51 +56,91 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="12dp"
-                android:layout_marginEnd="8dp"
                 android:layout_weight="1"
                 android:orientation="vertical">
 
-                <TextView
-                    android:id="@+id/tvAppTitle"
-                    android:layout_width="wrap_content"
+                <LinearLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:ellipsize="end"
-                    android:maxLines="1"
-                    android:textAppearance="?attr/textAppearanceTitleSmall"
-                    android:textSize="14sp"
-                    android:textStyle="bold" />
+                    android:gravity="top"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/tvAppTitle"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:ellipsize="end"
+                        android:lineSpacingExtra="1dp"
+                        android:maxLines="2"
+                        android:textAppearance="?attr/textAppearanceTitleSmall"
+                        android:textColor="#0F172A"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvAppStatus"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:background="@drawable/bg_chip"
+                        android:backgroundTint="@color/tint_amber_bg"
+                        android:paddingHorizontal="9dp"
+                        android:paddingVertical="4dp"
+                        android:text="Pending"
+                        android:textColor="@color/tint_amber"
+                        android:textSize="10.5sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
 
                 <TextView
                     android:id="@+id/tvAppCompany"
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
+                    android:layout_marginTop="3dp"
                     android:ellipsize="end"
                     android:maxLines="1"
                     android:textAppearance="?attr/textAppearanceBodySmall"
-                    android:textSize="12sp" />
-
-                <TextView
-                    android:id="@+id/tvAppDate"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="3dp"
                     android:textColor="@color/nav_unselected"
-                    android:textSize="11sp" />
+                    android:textSize="12sp" />
             </LinearLayout>
+        </LinearLayout>
+
+        <!-- Stage + Applied Date + Chevron Row -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="11dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
             <TextView
-                android:id="@+id/tvAppStatus"
-                android:layout_width="wrap_content"
+                android:id="@+id/tvAppStage"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:background="@drawable/bg_chip"
-                android:backgroundTint="@color/tint_amber_bg"
-                android:paddingHorizontal="10dp"
-                android:paddingVertical="5dp"
-                android:text="Pending"
-                android:textColor="@color/tint_amber"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="Stage 1/5 • Applied"
+                android:textColor="@color/nav_unselected"
                 android:textSize="11sp"
                 android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvAppDate"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:textColor="#94A3B8"
+                android:textSize="11sp" />
+
+            <ImageView
+                android:layout_width="14dp"
+                android:layout_height="14dp"
+                android:layout_marginStart="2dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_chevron_right"
+                app:tint="#CBD5E1" />
         </LinearLayout>
 
         <!-- Mini 5-Step Progress Bar -->
@@ -105,7 +148,7 @@
             android:id="@+id/miniProgressRow"
             android:layout_width="match_parent"
             android:layout_height="4dp"
-            android:layout_marginTop="10dp"
+            android:layout_marginTop="6dp"
             android:orientation="horizontal">
 
             <View
@@ -154,4 +197,3 @@
         </LinearLayout>
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>
-

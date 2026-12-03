@@ -426,8 +426,12 @@ public class ApplicationDetailActivity extends AppCompatActivity {
         com.google.android.material.textfield.TextInputEditText etReason = view.findViewById(R.id.etRescheduleReason);
         MaterialButton btnPickDateTime = view.findViewById(R.id.btnPickRescheduleDateTime);
         MaterialButton btnClearDateTime = view.findViewById(R.id.btnClearRescheduleDateTime);
-        MaterialButton btnCancel = view.findViewById(R.id.btnCancelReschedule);
+        View btnCancel = view.findViewById(R.id.btnCancelReschedule);
         MaterialButton btnSubmit = view.findViewById(R.id.btnSubmitReschedule);
+        View btnClose = view.findViewById(R.id.btnCloseReschedule);
+        if (btnClose != null) {
+            btnClose.setOnClickListener(v -> sheet.dismiss());
+        }
 
         java.util.List<String> presets = java.util.Arrays.asList(
                 "Class / Exam Conflict", "Schedule Overlap", "Personal Reason");
@@ -439,13 +443,14 @@ public class ApplicationDetailActivity extends AppCompatActivity {
                     com.google.android.material.chip.Chip chip = (com.google.android.material.chip.Chip) child;
                     boolean checked = chip.isChecked();
                     chip.setChipBackgroundColor(ColorStateList.valueOf(
-                            Color.parseColor(checked ? "#ECFDF5" : "#FFFFFF")));
+                            Color.parseColor(checked ? "#ECFDF5" : "#F8FAFC")));
                     chip.setChipStrokeColor(ColorStateList.valueOf(
-                            Color.parseColor(checked ? "#10B981" : "#CBD5E1")));
-                    chip.setTextColor(Color.parseColor(checked ? "#047857" : "#1E293B"));
+                            Color.parseColor(checked ? "#10B981" : "#E2E8F0")));
+                    chip.setTextColor(Color.parseColor(checked ? "#059669" : "#334155"));
                 }
             }
         };
+        refreshChipStyles.run();
 
         for (int i = 0; i < chipGroup.getChildCount(); i++) {
             View child = chipGroup.getChildAt(i);
@@ -485,10 +490,11 @@ public class ApplicationDetailActivity extends AppCompatActivity {
                             "EEE, MMM dd, yyyy 'at' h:mm a", Locale.US).format(picked.getTime());
                     pickedSlot[0] = formatted;
                     tilReason.setError(null);
-                    btnPickDateTime.setText("📅 Preferred: " + formatted);
+                    btnPickDateTime.setText("Preferred: " + formatted);
                     btnPickDateTime.setBackgroundTintList(ColorStateList.valueOf(Color.parseColor("#ECFDF5")));
                     btnPickDateTime.setStrokeColor(ColorStateList.valueOf(Color.parseColor("#10B981")));
-                    btnPickDateTime.setTextColor(Color.parseColor("#047857"));
+                    btnPickDateTime.setTextColor(Color.parseColor("#059669"));
+                    btnPickDateTime.setIconTint(ColorStateList.valueOf(Color.parseColor("#059669")));
                     btnClearDateTime.setVisibility(View.VISIBLE);
                 }, 9, 0, false).show();
             }, cal.get(java.util.Calendar.YEAR), cal.get(java.util.Calendar.MONTH),
@@ -499,10 +505,11 @@ public class ApplicationDetailActivity extends AppCompatActivity {
 
         btnClearDateTime.setOnClickListener(v -> {
             pickedSlot[0] = "";
-            btnPickDateTime.setText("📅 Pick Preferred Date & Time");
+            btnPickDateTime.setText("Pick Preferred Date & Time");
             btnPickDateTime.setBackgroundTintList(ColorStateList.valueOf(Color.parseColor("#F8FAFC")));
-            btnPickDateTime.setStrokeColor(ColorStateList.valueOf(Color.parseColor("#CBD5E1")));
+            btnPickDateTime.setStrokeColor(ColorStateList.valueOf(Color.parseColor("#E2E8F0")));
             btnPickDateTime.setTextColor(Color.parseColor("#334155"));
+            btnPickDateTime.setIconTint(ColorStateList.valueOf(ContextCompat.getColor(context, R.color.tint_indigo)));
             btnClearDateTime.setVisibility(View.GONE);
         });
 

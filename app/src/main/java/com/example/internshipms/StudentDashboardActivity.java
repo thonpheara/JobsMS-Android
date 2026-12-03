@@ -2,6 +2,7 @@ package com.example.internshipms;
 
 import android.content.Intent;
 import android.content.res.ColorStateList;
+import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
 import android.text.Editable;
@@ -87,13 +88,20 @@ public class StudentDashboardActivity extends AppCompatActivity {
         // Stat cards matching StudentApiController@dashboard:
         // total_applications, pending, shortlisted, accepted
         bindStat(R.id.statApps, "TOTAL APPS", "–", "Submitted positions",
-                R.drawable.ic_send, R.color.tint_green_bg, 0, false);
+                R.drawable.ic_send, Color.parseColor("#EFF6FF"), Color.parseColor("#2563EB"),
+                false, StudentApplicationsActivity.KEY_ALL);
         bindStat(R.id.statReview, "PENDING", "–", "Awaiting review",
-                R.drawable.ic_hourglass, R.color.tint_amber_bg, R.color.tint_amber, false);
-        bindStat(R.id.statInterviews, "SHORTLISTED", "–", "Shortlisted roles",
-                R.drawable.ic_event, R.color.tint_indigo_bg, R.color.tint_indigo, false);
-        bindStat(R.id.statOffers, "ACCEPTED", "–", "Confirmed place",
-                R.drawable.ic_check_circle, R.color.tint_green_bg, 0, true);
+                R.drawable.ic_hourglass, ContextCompat.getColor(this, R.color.tint_amber_bg),
+                ContextCompat.getColor(this, R.color.tint_amber),
+                false, StudentApplicationsActivity.KEY_IN_REVIEW);
+        bindStat(R.id.statInterviews, "SHORTLISTED", "–", "Selected by HR",
+                R.drawable.ic_star, ContextCompat.getColor(this, R.color.tint_indigo_bg),
+                ContextCompat.getColor(this, R.color.tint_indigo),
+                false, StudentApplicationsActivity.KEY_INTERVIEWS);
+        bindStat(R.id.statOffers, "ACCEPTED", "–", "Confirmed offers",
+                R.drawable.ic_check_circle, ContextCompat.getColor(this, R.color.tint_green_bg),
+                ContextCompat.getColor(this, R.color.tint_green),
+                true, StudentApplicationsActivity.KEY_ACCEPTED);
 
         EditText etSearch = findViewById(R.id.etSearch);
         com.example.internshipms.view.SearchBarHelper.attach(etSearch, false);
@@ -320,10 +328,29 @@ public class StudentDashboardActivity extends AppCompatActivity {
         // ---- Stats (exact keys from StudentApiController@dashboard) ----
         JsonObject stats = Json.obj(data, "stats");
         if (stats == null) stats = data;
-        setStatValue(R.id.statApps, Json.integer(stats, 0, "total_applications", "total"));
-        setStatValue(R.id.statReview, Json.integer(stats, 0, "pending"));
-        setStatValue(R.id.statInterviews, Json.integer(stats, 0, "shortlisted"));
-        setStatValue(R.id.statOffers, Json.integer(stats, 0, "accepted"));
+        int totalApps = Json.integer(stats, 0, "total_applications", "total");
+        int pendingCount = Json.integer(stats, 0, "pending");
+        int shortlistedCount = Json.integer(stats, 0, "shortlisted");
+        int acceptedCount = Json.integer(stats, 0, "accepted");
+
+        setStatValue(R.id.statApps, totalApps, false);
+        setStatValue(R.id.statReview, pendingCount, false);
+        setStatValue(R.id.statInterviews, shortlistedCount, false);
+        setStatValue(R.id.statOffers, acceptedCount, true);
+
+        View offersCard = findViewById(R.id.statOffers);
+        if (offersCard != null) {
+            TextView tvSub = offersCard.findViewById(R.id.tvSub);
+            if (acceptedCount <= 0) {
+                tvSub.setText("No offers yet");
+                tvSub.setTextColor(ContextCompat.getColor(this, R.color.nav_unselected));
+                tvSub.setTypeface(null, android.graphics.Typeface.NORMAL);
+            } else {
+                tvSub.setText(acceptedCount == 1 ? "1 confirmed offer" : acceptedCount + " confirmed offers");
+                tvSub.setTextColor(ContextCompat.getColor(this, R.color.tint_green));
+                tvSub.setTypeface(null, android.graphics.Typeface.BOLD);
+            }
+        }
 
         // ---- Recent Applications & Upcoming Interview Invitations ----
         appliedPostIds.clear();
@@ -424,6 +451,7 @@ public class StudentDashboardActivity extends AppCompatActivity {
     private void bindUpcomingInterviews(@NonNull JsonArray apps) {
         View section = findViewById(R.id.sectionUpcomingInterviews);
         LinearLayout container = findViewById(R.id.containerUpcomingInterviews);
+        TextView tvCountBadge = findViewById(R.id.tvUpcomingInterviewCount);
         if (section == null || container == null) return;
         container.removeAllViews();
 
@@ -443,171 +471,188 @@ public class StudentDashboardActivity extends AppCompatActivity {
             String title = post != null ? Json.str(post, "Position", "title") : "Position";
             String company = companyName(post, app);
             String appStatusLabel = statusLabel(Json.str(app, "interviewed", "status").toLowerCase(Locale.ROOT));
-            String schedAt = formatDateTime(Json.str(interview, "", "scheduled_at"));
+            String rawSchedAt = Json.str(interview, "", "scheduled_at");
+            Date parsedDate = parseDate(rawSchedAt);
             String mode = Json.str(interview, "in_person", "meeting_type");
+            boolean isOnline = "online".equalsIgnoreCase(mode);
             String locOrLink = Json.str(interview, "", "location_or_link");
             boolean confirmed = interview.has("confirmed_by_student")
                     && !interview.get("confirmed_by_student").isJsonNull()
                     && interview.get("confirmed_by_student").getAsBoolean();
+            boolean isConfirmed = confirmed || "confirmed".equalsIgnoreCase(intStatus);
+            boolean isRescheduleRequested = "reschedule_requested".equalsIgnoreCase(intStatus)
+                    || (interview.has("reschedule_requested")
+                    && !interview.get("reschedule_requested").isJsonNull()
+                    && interview.get("reschedule_requested").getAsBoolean());
 
-            MaterialCardView card = new MaterialCardView(this);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT);
-            lp.bottomMargin = Math.round(10 * getResources().getDisplayMetrics().density);
-            card.setLayoutParams(lp);
-            card.setRadius(Math.round(18 * getResources().getDisplayMetrics().density));
-            card.setCardElevation(0f);
-            card.setStrokeWidth(Math.round(1 * getResources().getDisplayMetrics().density));
-            card.setStrokeColor(ContextCompat.getColor(this, R.color.tint_indigo_bg));
-            card.setCardBackgroundColor(ContextCompat.getColor(this, R.color.bg_card));
+            View card = LayoutInflater.from(this)
+                    .inflate(R.layout.item_upcoming_interview, container, false);
 
-            LinearLayout inner = new LinearLayout(this);
-            inner.setOrientation(LinearLayout.VERTICAL);
-            int pad = Math.round(14 * getResources().getDisplayMetrics().density);
-            inner.setPadding(pad, pad, pad, pad);
-
-            TextView tvTop = new TextView(this);
-            tvTop.setText(title + " • " + company);
-            tvTop.setTextSize(13.5f);
-            tvTop.setTypeface(null, android.graphics.Typeface.BOLD);
-            tvTop.setTextColor(MaterialColors.getColor(card, com.google.android.material.R.attr.colorOnSurface));
-            inner.addView(tvTop);
-
-            TextView tvWhen = new TextView(this);
-            String modeLbl = "online".equalsIgnoreCase(mode) ? "Online Video" : "In-Person";
-            tvWhen.setText("🕒 " + schedAt + " • " + modeLbl);
-            tvWhen.setTextSize(12f);
-            tvWhen.setTextColor(ContextCompat.getColor(this, R.color.tint_indigo));
-            tvWhen.setPadding(0, Math.round(4 * getResources().getDisplayMetrics().density), 0, 0);
-            inner.addView(tvWhen);
-
-            if (!locOrLink.isEmpty() && !locOrLink.startsWith("http")) {
-                TextView tvLoc = new TextView(this);
-                tvLoc.setText("📍 " + locOrLink);
-                tvLoc.setTextSize(11.5f);
-                tvLoc.setTextColor(ContextCompat.getColor(this, R.color.nav_unselected));
-                tvLoc.setPadding(0, Math.round(2 * getResources().getDisplayMetrics().density), 0, 0);
-                inner.addView(tvLoc);
+            // Date Badge (Month + Day from API scheduled_at)
+            TextView tvMonth = card.findViewById(R.id.tvDateMonth);
+            TextView tvDay = card.findViewById(R.id.tvDateDay);
+            if (parsedDate != null) {
+                tvMonth.setText(new SimpleDateFormat("MMM", Locale.US).format(parsedDate).toUpperCase(Locale.US));
+                tvDay.setText(new SimpleDateFormat("dd", Locale.US).format(parsedDate));
+            } else {
+                tvMonth.setText("TBD");
+                tvDay.setText("--");
             }
 
-            LinearLayout actions = new LinearLayout(this);
-            actions.setOrientation(LinearLayout.HORIZONTAL);
-            actions.setGravity(android.view.Gravity.CENTER_VERTICAL);
-            actions.setPadding(0, Math.round(10 * getResources().getDisplayMetrics().density), 0, 0);
+            ((TextView) card.findViewById(R.id.tvInterviewTitle)).setText(title);
+            ((TextView) card.findViewById(R.id.tvInterviewCompany)).setText(company);
 
-            float density = getResources().getDisplayMetrics().density;
-            if (!confirmed && !"confirmed".equalsIgnoreCase(intStatus) && interviewId > 0) {
-                MaterialButton btnConfirm = new MaterialButton(this);
-                btnConfirm.setText("Confirm Attendance");
-                btnConfirm.setTextSize(11.5f);
-                btnConfirm.setCornerRadius(Math.round(10 * density));
-                btnConfirm.setBackgroundTintList(ColorStateList.valueOf(
-                        MaterialColors.getColor(card, androidx.appcompat.R.attr.colorPrimary)));
-                LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
-                        0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-                btnConfirm.setLayoutParams(clp);
-                btnConfirm.setOnClickListener(v -> {
-                    btnConfirm.setEnabled(false);
-                    btnConfirm.setText("Confirming…");
-                    repository.confirmInterview(interviewId, new StudentRepository.JsonResult() {
-                        @Override
-                        public void onSuccess(@NonNull JsonObject body) {
-                            Toast.makeText(StudentDashboardActivity.this,
-                                    "Attendance confirmed! ✓", Toast.LENGTH_SHORT).show();
-                            loadDashboard();
-                        }
+            // Formatted Time + Mode Pill
+            String whenLabel = parsedDate != null
+                    ? new SimpleDateFormat("EEE, MMM dd • h:mm a", Locale.US).format(parsedDate)
+                    : formatDateTime(rawSchedAt);
+            ((TextView) card.findViewById(R.id.tvInterviewWhen)).setText(whenLabel);
+            ((TextView) card.findViewById(R.id.tvInterviewMode)).setText(isOnline ? "Online" : "In-Person");
 
-                        @Override
-                        public void onError(@NonNull ApiError error) {
-                            btnConfirm.setEnabled(true);
-                            btnConfirm.setText("Confirm Attendance");
-                            Toast.makeText(StudentDashboardActivity.this, error.message, Toast.LENGTH_SHORT).show();
+            // Location / Online Meeting Row
+            View rowLoc = card.findViewById(R.id.rowInterviewLocation);
+            ImageView ivLoc = card.findViewById(R.id.ivLocationIcon);
+            TextView tvLoc = card.findViewById(R.id.tvInterviewLocation);
+            boolean hasHttpLink = locOrLink.startsWith("http://") || locOrLink.startsWith("https://");
+            if (isOnline) {
+                rowLoc.setVisibility(View.VISIBLE);
+                ivLoc.setImageResource(R.drawable.ic_videocam);
+                tvLoc.setText(hasHttpLink ? "Online Video Interview" : (!locOrLink.isEmpty() ? locOrLink : "Online Video"));
+            } else if (!locOrLink.isEmpty()) {
+                rowLoc.setVisibility(View.VISIBLE);
+                ivLoc.setImageResource(R.drawable.ic_location);
+                tvLoc.setText(locOrLink);
+            } else {
+                rowLoc.setVisibility(View.GONE);
+            }
+
+            // Footer: Status Badge & Compact Actions
+            TextView tvStatus = card.findViewById(R.id.tvInterviewStatus);
+            TextView btnReschedule = card.findViewById(R.id.btnInterviewReschedule);
+            MaterialButton btnConfirm = card.findViewById(R.id.btnInterviewConfirm);
+            TextView btnJoin = card.findViewById(R.id.btnInterviewJoin);
+            TextView btnDetails = card.findViewById(R.id.btnInterviewDetails);
+
+            if (isConfirmed) {
+                tvStatus.setText("✓ Confirmed");
+                tvStatus.setTextColor(ContextCompat.getColor(this, R.color.tint_green));
+                tvStatus.setBackgroundTintList(ColorStateList.valueOf(Color.parseColor("#ECFDF5")));
+            } else if (isRescheduleRequested) {
+                tvStatus.setText("↺ Requested");
+                tvStatus.setTextColor(ContextCompat.getColor(this, R.color.tint_amber));
+                tvStatus.setBackgroundTintList(ColorStateList.valueOf(ContextCompat.getColor(this, R.color.tint_amber_bg)));
+            } else {
+                tvStatus.setText("● Pending");
+                tvStatus.setTextColor(ContextCompat.getColor(this, R.color.tint_indigo));
+                tvStatus.setBackgroundTintList(ColorStateList.valueOf(Color.parseColor("#EEF2FF")));
+            }
+
+            if (!isConfirmed && !isRescheduleRequested && interviewId > 0) {
+                btnReschedule.setVisibility(View.VISIBLE);
+                btnConfirm.setVisibility(View.VISIBLE);
+                btnReschedule.setOnClickListener(v ->
+                        ApplicationDetailActivity.showRescheduleSheet(this, interviewId, this::loadDashboard));
+                btnConfirm.setOnClickListener(v ->
+                        ApplicationDetailActivity.showConfirmDialog(this, interviewId, btnConfirm, this::loadDashboard));
+            } else {
+                if (isOnline && hasHttpLink) {
+                    btnJoin.setVisibility(View.VISIBLE);
+                    btnJoin.setOnClickListener(v -> {
+                        try {
+                            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(locOrLink)));
+                        } catch (Exception ignored) {
                         }
                     });
-                });
-                actions.addView(btnConfirm);
-            } else {
-                TextView tvConf = new TextView(this);
-                tvConf.setText("✓ Confirmed");
-                tvConf.setTextSize(11.5f);
-                tvConf.setTypeface(null, android.graphics.Typeface.BOLD);
-                tvConf.setTextColor(ContextCompat.getColor(this, R.color.tint_green));
-                tvConf.setPadding(0, 0, Math.round(12 * density), 0);
-                actions.addView(tvConf);
+                }
+                if (appId > 0) {
+                    btnDetails.setVisibility(View.VISIBLE);
+                    btnDetails.setOnClickListener(v ->
+                            ApplicationDetailActivity.launch(this, appId, title, company, appStatusLabel));
+                }
             }
 
-            if ("online".equalsIgnoreCase(mode)
-                    && (locOrLink.startsWith("http://") || locOrLink.startsWith("https://"))) {
-                MaterialButton btnJoin = new MaterialButton(this, null,
-                        com.google.android.material.R.attr.materialButtonOutlinedStyle);
-                btnJoin.setText("Join Call");
-                btnJoin.setTextSize(11.5f);
-                btnJoin.setCornerRadius(Math.round(10 * density));
-                LinearLayout.LayoutParams jlp = new LinearLayout.LayoutParams(
-                        0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-                jlp.leftMargin = Math.round(8 * density);
-                btnJoin.setLayoutParams(jlp);
-                btnJoin.setOnClickListener(v -> {
-                    try {
-                        startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(locOrLink)));
-                    } catch (Exception ignored) {
-                    }
-                });
-                actions.addView(btnJoin);
-            } else if (appId > 0) {
-                MaterialButton btnDetails = new MaterialButton(this, null,
-                        com.google.android.material.R.attr.materialButtonOutlinedStyle);
-                btnDetails.setText("View Details");
-                btnDetails.setTextSize(11.5f);
-                btnDetails.setCornerRadius(Math.round(10 * density));
-                LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(
-                        0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-                dlp.leftMargin = Math.round(8 * density);
-                btnDetails.setLayoutParams(dlp);
-                btnDetails.setOnClickListener(v ->
+            if (appId > 0) {
+                card.setOnClickListener(v ->
                         ApplicationDetailActivity.launch(this, appId, title, company, appStatusLabel));
-                actions.addView(btnDetails);
             }
 
-            inner.addView(actions);
-            card.addView(inner);
             container.addView(card);
             shown++;
+        }
+
+        if (tvCountBadge != null) {
+            tvCountBadge.setText(String.valueOf(shown));
         }
         section.setVisibility(shown > 0 ? View.VISIBLE : View.GONE);
     }
 
     private void bindMiniProgress(View item, String status) {
         int[] stepIds = {R.id.miniStep1, R.id.miniStep2, R.id.miniStep3, R.id.miniStep4, R.id.miniStep5};
-        boolean isRejected = "rejected".equals(status) || "withdrawn".equals(status);
+        boolean isRejected = "rejected".equals(status);
+        boolean isWithdrawn = "withdrawn".equals(status);
         int reached;
+        String stageText;
         switch (status) {
             case "accepted":
             case "approved":
                 reached = 5;
+                stageText = "Stage 5/5 • Offer Accepted";
                 break;
             case "interview":
             case "interviewed":
             case "interviewing":
             case "interview_scheduled":
                 reached = 4;
+                stageText = "Stage 4/5 • Interview";
                 break;
             case "shortlisted":
                 reached = 3;
+                stageText = "Stage 3/5 • Shortlisted";
                 break;
             case "reviewed":
             case "reviewing":
             case "under_review":
                 reached = 2;
+                stageText = "Stage 2/5 • Under Review";
+                break;
+            case "rejected":
+                reached = 1;
+                stageText = "Not Selected";
+                break;
+            case "withdrawn":
+                reached = 1;
+                stageText = "Application Withdrawn";
                 break;
             default:
                 reached = 1;
+                stageText = "Stage 1/5 • Applied";
                 break;
         }
-        int activeColor = isRejected
-                ? ContextCompat.getColor(this, R.color.tint_red)
-                : MaterialColors.getColor(item, androidx.appcompat.R.attr.colorPrimary);
+        int activeColor;
+        if (isRejected) {
+            activeColor = ContextCompat.getColor(this, R.color.tint_red);
+        } else if (isWithdrawn) {
+            activeColor = Color.parseColor("#94A3B8");
+        } else {
+            activeColor = ContextCompat.getColor(this, R.color.tint_green);
+        }
+
+        TextView tvStage = item.findViewById(R.id.tvAppStage);
+        if (tvStage != null) {
+            tvStage.setText(stageText);
+            if (isRejected) {
+                tvStage.setTextColor(ContextCompat.getColor(this, R.color.tint_red));
+            } else if (isWithdrawn) {
+                tvStage.setTextColor(ContextCompat.getColor(this, R.color.nav_unselected));
+            } else if (reached == 5) {
+                tvStage.setTextColor(ContextCompat.getColor(this, R.color.tint_green));
+            } else if (reached >= 3) {
+                tvStage.setTextColor(ContextCompat.getColor(this, R.color.tint_indigo));
+            } else {
+                tvStage.setTextColor(ContextCompat.getColor(this, R.color.nav_unselected));
+            }
+        }
+
         int inactiveColor = ContextCompat.getColor(this, R.color.stroke_soft);
         for (int i = 0; i < stepIds.length; i++) {
             View seg = item.findViewById(stepIds[i]);
@@ -619,33 +664,36 @@ public class StudentDashboardActivity extends AppCompatActivity {
     }
 
     private void styleStatusPill(TextView pill, String status) {
-        int bgRes;
+        int bgColor;
         int textColor;
         switch (status) {
             case "accepted":
             case "approved":
-                bgRes = R.color.tint_green_bg;
-                textColor = MaterialColors.getColor(pill, androidx.appcompat.R.attr.colorPrimary);
+                bgColor = ContextCompat.getColor(this, R.color.tint_green_bg);
+                textColor = ContextCompat.getColor(this, R.color.tint_green);
                 break;
             case "shortlisted":
             case "interview":
             case "interviewed":
             case "interviewing":
             case "interview_scheduled":
-                bgRes = R.color.tint_indigo_bg;
+                bgColor = ContextCompat.getColor(this, R.color.tint_indigo_bg);
                 textColor = ContextCompat.getColor(this, R.color.tint_indigo);
                 break;
             case "rejected":
-            case "withdrawn":
-                bgRes = R.color.tint_red_bg;
+                bgColor = ContextCompat.getColor(this, R.color.tint_red_bg);
                 textColor = ContextCompat.getColor(this, R.color.tint_red);
                 break;
+            case "withdrawn":
+                bgColor = Color.parseColor("#F1F5F9");
+                textColor = ContextCompat.getColor(this, R.color.nav_unselected);
+                break;
             default:
-                bgRes = R.color.tint_amber_bg;
+                bgColor = ContextCompat.getColor(this, R.color.tint_amber_bg);
                 textColor = ContextCompat.getColor(this, R.color.tint_amber);
                 break;
         }
-        pill.setBackgroundTintList(ColorStateList.valueOf(ContextCompat.getColor(this, bgRes)));
+        pill.setBackgroundTintList(ColorStateList.valueOf(bgColor));
         pill.setTextColor(textColor);
     }
 
@@ -833,8 +881,16 @@ public class StudentDashboardActivity extends AppCompatActivity {
         ((TextView) findViewById(R.id.tvGreeting)).setText("Hello, " + first + " 👋");
     }
 
-    private void setStatValue(int includeId, int value) {
-        ((TextView) findViewById(includeId).findViewById(R.id.tvValue)).setText(String.valueOf(value));
+    private void setStatValue(int includeId, int value, boolean highlightPositiveGreen) {
+        TextView tv = findViewById(includeId).findViewById(R.id.tvValue);
+        tv.setText(String.valueOf(value));
+        if (value <= 0) {
+            tv.setTextColor(Color.parseColor("#94A3B8"));
+        } else if (highlightPositiveGreen) {
+            tv.setTextColor(ContextCompat.getColor(this, R.color.tint_green));
+        } else {
+            tv.setTextColor(Color.parseColor("#0F172A"));
+        }
     }
 
     public static String companyName(@Nullable JsonObject post, @Nullable JsonObject fallback) {
@@ -1048,25 +1104,27 @@ public class StudentDashboardActivity extends AppCompatActivity {
     }
 
     private void bindStat(int includeId, String label, String value, String sub,
-                          @DrawableRes int icon, @ColorRes int boxColor,
-                          @ColorRes int iconColor, boolean highlightSubGreen) {
+                          @DrawableRes int icon, int boxColor,
+                          int iconColor, boolean highlightSubGreen, String filterKey) {
         View root = findViewById(includeId);
         ((TextView) root.findViewById(R.id.tvLabel)).setText(label);
         ((TextView) root.findViewById(R.id.tvValue)).setText(value);
         TextView tvSub = root.findViewById(R.id.tvSub);
         tvSub.setText(sub);
-        int primaryGreen = MaterialColors.getColor(root, androidx.appcompat.R.attr.colorPrimary);
         if (highlightSubGreen) {
-            tvSub.setTextColor(primaryGreen);
-            tvSub.setTypeface(tvSub.getTypeface(), android.graphics.Typeface.BOLD);
+            tvSub.setTextColor(ContextCompat.getColor(this, R.color.tint_green));
+            tvSub.setTypeface(null, android.graphics.Typeface.BOLD);
         }
         ImageView iv = root.findViewById(R.id.icon);
         iv.setImageResource(icon);
-        iv.setColorFilter(iconColor == 0 ? primaryGreen : ContextCompat.getColor(this, iconColor));
+        iv.setColorFilter(iconColor);
         ((MaterialCardView) root.findViewById(R.id.iconBox))
-                .setCardBackgroundColor(ContextCompat.getColor(this, boxColor));
-        root.setOnClickListener(v ->
-                Navigator.switchTab(this, StudentApplicationsActivity.class, false));
+                .setCardBackgroundColor(boxColor);
+        root.setOnClickListener(v -> {
+            Intent intent = new Intent(this, StudentApplicationsActivity.class);
+            intent.putExtra(StudentApplicationsActivity.EXTRA_FILTER, filterKey);
+            startActivity(intent);
+        });
     }
 
     @Override

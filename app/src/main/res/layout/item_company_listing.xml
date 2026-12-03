@@ -7,72 +7,35 @@
     android:layout_marginBottom="12dp"
     android:clickable="true"
     android:focusable="true"
-    app:cardCornerRadius="20dp">
+    app:cardCornerRadius="18dp"
+    app:cardElevation="0dp">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="16dp">
+        android:padding="15dp">
 
-        <!-- Row 1: Title + Status Badge -->
+        <!-- Row 1: Title + Compact Status Badge -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="top"
             android:orientation="horizontal">
 
-            <LinearLayout
+            <TextView
+                android:id="@+id/tvTitle"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:orientation="vertical">
-
-                <TextView
-                    android:id="@+id/tvTitle"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:ellipsize="end"
-                    android:lineSpacingExtra="2dp"
-                    android:maxLines="2"
-                    android:text="Android Mobile App Developer Intern"
-                    android:textAppearance="?attr/textAppearanceTitleMedium"
-                    android:textSize="15.5sp"
-                    android:textStyle="bold" />
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
-
-                    <TextView
-                        android:id="@+id/tvOpportunityTypeBadge"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:background="@drawable/bg_chip"
-                        android:backgroundTint="@color/tint_green_bg"
-                        android:paddingHorizontal="7dp"
-                        android:paddingVertical="1.5dp"
-                        android:text="🎓 Internship"
-                        android:textColor="?attr/colorPrimary"
-                        android:textSize="10sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:id="@+id/tvCategoryLocation"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="6dp"
-                        android:layout_weight="1"
-                        android:ellipsize="end"
-                        android:maxLines="1"
-                        android:text="Software &amp; IT • Phnom Penh • 12 wks"
-                        android:textColor="@color/nav_unselected"
-                        android:textSize="11.5sp" />
-                </LinearLayout>
-            </LinearLayout>
+                android:ellipsize="end"
+                android:lineSpacingExtra="1dp"
+                android:maxLines="2"
+                android:text="Android Mobile App Developer Intern"
+                android:textAppearance="?attr/textAppearanceTitleMedium"
+                android:textColor="#0F172A"
+                android:textSize="15sp"
+                android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/tvStatusBadge"
@@ -81,12 +44,46 @@
                 android:layout_marginStart="10dp"
                 android:background="@drawable/bg_chip"
                 android:backgroundTint="@color/tint_green_bg"
-                android:paddingHorizontal="10dp"
-                android:paddingVertical="4dp"
-                android:text="Published &amp; Active"
-                android:textColor="?attr/colorPrimary"
+                android:paddingHorizontal="9dp"
+                android:paddingVertical="3.5dp"
+                android:text="● Active"
+                android:textColor="@color/tint_green"
                 android:textSize="10.5sp"
                 android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- Row 2: Type Pill + Full-Width Category & Location -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/tvOpportunityTypeBadge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_chip"
+                android:backgroundTint="@color/tint_green_bg"
+                android:paddingHorizontal="8dp"
+                android:paddingVertical="2dp"
+                android:text="Internship"
+                android:textColor="@color/tint_green"
+                android:textSize="10.5sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvCategoryLocation"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="Software &amp; IT • Phnom Penh • 12 wks"
+                android:textColor="@color/nav_unselected"
+                android:textSize="11.5sp" />
         </LinearLayout>
 
         <!-- Optional Admin Rejection Reason Banner -->
@@ -112,15 +109,16 @@
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <!-- Row 2: Grey Info Pill Box (Slots + Stipend + Work Mode Tag) -->
+        <!-- Row 3: Soft Info Pill Box (Slots + Stipend + Work Mode Tag) -->
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            app:cardBackgroundColor="@color/bg_page"
+            android:layout_marginTop="11dp"
+            app:cardBackgroundColor="#F8FAFC"
             app:cardCornerRadius="12dp"
             app:cardElevation="0dp"
-            app:strokeWidth="0dp">
+            app:strokeColor="@color/stroke_soft"
+            app:strokeWidth="1dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -128,12 +126,12 @@
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
                 android:paddingHorizontal="12dp"
-                android:paddingVertical="9dp">
+                android:paddingVertical="8dp">
 
                 <ImageView
                     android:id="@+id/ivSlotsIcon"
-                    android:layout_width="16dp"
-                    android:layout_height="16dp"
+                    android:layout_width="15dp"
+                    android:layout_height="15dp"
                     android:importantForAccessibility="no"
                     android:src="@drawable/ic_group"
                     app:tint="@color/nav_unselected" />
@@ -142,15 +140,15 @@
                     android:id="@+id/tvSlots"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="6dp"
+                    android:layout_marginStart="5dp"
                     android:text="1 / 2 Accepted"
                     android:textColor="@color/nav_unselected"
                     android:textSize="12sp" />
 
                 <ImageView
                     android:id="@+id/ivStipendIcon"
-                    android:layout_width="16dp"
-                    android:layout_height="16dp"
+                    android:layout_width="15dp"
+                    android:layout_height="15dp"
                     android:layout_marginStart="14dp"
                     android:importantForAccessibility="no"
                     android:src="@drawable/ic_payments"
@@ -160,13 +158,14 @@
                     android:id="@+id/tvStipend"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="6dp"
+                    android:layout_marginStart="5dp"
                     android:layout_weight="1"
                     android:ellipsize="end"
                     android:maxLines="1"
                     android:text="$150 / mo"
-                    android:textColor="@color/nav_unselected"
-                    android:textSize="12sp" />
+                    android:textColor="#334155"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
 
                 <TextView
                     android:id="@+id/tvWorkModeBadge"
@@ -184,11 +183,18 @@
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
-        <!-- Row 3: Applicants Received + Deadline + More Menu -->
+        <!-- Thin Divider before Footer -->
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginTop="12dp"
+            android:background="@color/stroke_soft" />
+
+        <!-- Row 4: Applicants Received + Deadline + More Menu -->
         <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp">
+            android:layout_marginTop="9dp">
 
             <LinearLayout
                 android:layout_width="wrap_content"
@@ -209,19 +215,20 @@
                     android:paddingVertical="2dp">
 
                     <ImageView
-                        android:layout_width="16dp"
-                        android:layout_height="16dp"
+                        android:id="@+id/ivApplicantsIcon"
+                        android:layout_width="15dp"
+                        android:layout_height="15dp"
                         android:importantForAccessibility="no"
                         android:src="@drawable/ic_person_check"
-                        app:tint="?attr/colorPrimary" />
+                        app:tint="@color/tint_green" />
 
                     <TextView
                         android:id="@+id/tvApplicantsCount"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="6dp"
-                        android:text="18 Applicants received"
-                        android:textColor="?attr/colorOnSurface"
+                        android:layout_marginStart="5dp"
+                        android:text="4 Candidates ›"
+                        android:textColor="@color/tint_green"
                         android:textSize="12sp"
                         android:textStyle="bold" />
                 </LinearLayout>
@@ -229,9 +236,9 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginHorizontal="6dp"
+                    android:layout_marginHorizontal="7dp"
                     android:text="•"
-                    android:textColor="@color/nav_unselected"
+                    android:textColor="#CBD5E1"
                     android:textSize="12sp" />
 
                 <ImageView
@@ -246,7 +253,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="5dp"
-                    android:text="Nov 30, 2026"
+                    android:text="Due Dec 31, 2026"
                     android:textColor="@color/nav_unselected"
                     android:textSize="12sp" />
             </LinearLayout>
@@ -269,8 +276,8 @@
                     android:focusable="true"
                     android:paddingHorizontal="10dp"
                     android:paddingVertical="4dp"
-                    android:text="✈ Submit"
-                    android:textColor="?attr/colorPrimary"
+                    android:text="Submit"
+                    android:textColor="@color/tint_green"
                     android:textSize="11sp"
                     android:textStyle="bold"
                     android:visibility="gone" />
@@ -295,4 +302,3 @@
         </FrameLayout>
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>
-

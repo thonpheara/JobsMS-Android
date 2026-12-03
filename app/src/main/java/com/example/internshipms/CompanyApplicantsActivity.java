@@ -466,26 +466,27 @@ public class CompanyApplicantsActivity extends AppCompatActivity {
     private void updateActiveFilterBadgeStyle() {
         View rowActiveBadge = findViewById(R.id.rowActiveRoleBadge);
         View dotActive = findViewById(R.id.dotRoleFilterActive);
-        ImageView ivFilter = findViewById(R.id.btnSortFilter);
 
         List<String> activeParts = new ArrayList<>();
         if (selectedPostId > 0) activeParts.add(selectedPostTitle);
-        if ("internship".equals(oppTypeFilter)) activeParts.add("🎓 Internships");
-        else if ("job".equals(oppTypeFilter)) activeParts.add("💼 Jobs");
-        if ("gpa_desc".equals(sortBy)) activeParts.add("★ Highest GPA");
-        if (rescheduleOnly) activeParts.add("⚠ Reschedule Req.");
+        if ("internship".equals(oppTypeFilter)) activeParts.add("Internships");
+        else if ("job".equals(oppTypeFilter)) activeParts.add("Jobs");
+        if ("gpa_desc".equals(sortBy)) activeParts.add("Highest GPA");
+        if (rescheduleOnly) activeParts.add("Reschedule Req.");
 
         boolean hasActiveFilter = !activeParts.isEmpty();
         if (hasActiveFilter) {
             if (rowActiveBadge != null) rowActiveBadge.setVisibility(View.VISIBLE);
-            if (dotActive != null) dotActive.setVisibility(View.VISIBLE);
-            if (ivFilter != null) {
-                ivFilter.setColorFilter(MaterialColors.getColor(ivFilter, androidx.appcompat.R.attr.colorPrimary));
+            if (dotActive != null) {
+                dotActive.setVisibility(View.VISIBLE);
+                if (dotActive instanceof TextView) {
+                    ((TextView) dotActive).setText(String.valueOf(activeParts.size()));
+                }
             }
             if (tvRoleFilterLabel != null) {
                 StringBuilder sb = new StringBuilder();
                 for (int i = 0; i < activeParts.size(); i++) {
-                    if (i > 0) sb.append("  •  ");
+                    if (i > 0) sb.append(" • ");
                     sb.append(activeParts.get(i));
                 }
                 tvRoleFilterLabel.setText(sb.toString());
@@ -493,9 +494,6 @@ public class CompanyApplicantsActivity extends AppCompatActivity {
         } else {
             if (rowActiveBadge != null) rowActiveBadge.setVisibility(View.GONE);
             if (dotActive != null) dotActive.setVisibility(View.GONE);
-            if (ivFilter != null) {
-                ivFilter.setColorFilter(ContextCompat.getColor(this, R.color.nav_unselected));
-            }
         }
     }
 

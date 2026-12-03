@@ -51,8 +51,19 @@ public class ApplyInternshipBottomSheet extends BottomSheetDialogFragment {
     @Nullable
     private Runnable onAppliedListener;
 
-    private final ActivityResultLauncher<String> pdfPicker =
-            registerForActivityResult(new ActivityResultContracts.GetContent(), this::onPdfPicked);
+    private final ActivityResultLauncher<String[]> resumePicker =
+            registerForActivityResult(new ActivityResultContracts.OpenDocument(), this::onResumePicked);
+
+    @Override
+    public void onStart() {
+        super.onStart();
+        if (getDialog() != null) {
+            View sheet = getDialog().findViewById(com.google.android.material.R.id.design_bottom_sheet);
+            if (sheet != null) {
+                sheet.setBackgroundColor(android.graphics.Color.TRANSPARENT);
+            }
+        }
+    }
 
     public static void show(FragmentManager fm, String title, String company, String location) {
         show(fm, 0, title, company, location, null);
@@ -158,9 +169,19 @@ public class ApplyInternshipBottomSheet extends BottomSheetDialogFragment {
             @Override
             public void onTextChanged(CharSequence s, int start, int before, int count) {
                 int len = s == null ? 0 : s.toString().trim().length();
-                tvCharCounter.setText(len + " / " + MIN_CHARS + " chars min");
                 if (len >= MIN_CHARS) {
                     tilCoverLetter.setError(null);
+                    tvCharCounter.setText("✓ " + len + " chars");
+                    tvCharCounter.setTextColor(androidx.core.content.ContextCompat.getColor(
+                            requireContext(), R.color.tint_green));
+                    tvCharCounter.setBackgroundTintList(android.content.res.ColorStateList.valueOf(
+                            android.graphics.Color.parseColor("#ECFDF5")));
+                } else {
+                    tvCharCounter.setText(len + " / " + MIN_CHARS + " chars min");
+                    tvCharCounter.setTextColor(androidx.core.content.ContextCompat.getColor(
+                            requireContext(), R.color.nav_unselected));
+                    tvCharCounter.setBackgroundTintList(android.content.res.ColorStateList.valueOf(
+                            android.graphics.Color.parseColor("#F1F5F9")));
                 }
             }
 
@@ -169,7 +190,11 @@ public class ApplyInternshipBottomSheet extends BottomSheetDialogFragment {
             }
         });
 
-        view.findViewById(R.id.btnAttachCv).setOnClickListener(v -> pdfPicker.launch("application/pdf"));
+        view.findViewById(R.id.btnAttachCv).setOnClickListener(v -> resumePicker.launch(new String[]{
+                "application/pdf",
+                "application/msword",
+                "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+        }));
         view.findViewById(R.id.btnClose).setOnClickListener(v -> dismiss());
         view.findViewById(R.id.btnCancel).setOnClickListener(v -> dismiss());
 
@@ -212,7 +237,7 @@ public class ApplyInternshipBottomSheet extends BottomSheetDialogFragment {
         });
     }
 
-    private void onPdfPicked(@Nullable Uri uri) {
+    private void onResumePicked(@Nullable Uri uri) {
         if (uri == null || !isAdded()) return;
         String displayName = "Custom_Resume.pdf";
         long sizeBytes = -1;
@@ -232,6 +257,13 @@ public class ApplyInternshipBottomSheet extends BottomSheetDialogFragment {
         } catch (Exception ignored) {
         }
 
+        if (sizeBytes > 5L * 1024L * 1024L) {
+            Toast.makeText(requireContext(),
+                    "File exceeds 5MB limit. Please choose a smaller PDF or DOCX.",
+                    Toast.LENGTH_LONG).show();
+            return;
+        }
+
         try (InputStream in = requireContext().getContentResolver().openInputStream(uri)) {
             if (in != null) {
                 ByteArrayOutputStream buffer = new ByteArrayOutputStream();
@@ -240,7 +272,14 @@ public class ApplyInternshipBottomSheet extends BottomSheetDialogFragment {
                 while ((n = in.read(chunk)) != -1) {
                     buffer.write(chunk, 0, n);
                 }
-                attachedPdfBytes = buffer.toByteArray();
+                byte[] bytes = buffer.toByteArray();
+                if (bytes.length > 5 * 1024 * 1024) {
+                    Toast.makeText(requireContext(),
+                            "File exceeds 5MB limit. Please choose a smaller PDF or DOCX.",
+                            Toast.LENGTH_LONG).show();
+                    return;
+                }
+                attachedPdfBytes = bytes;
                 attachedPdfName = displayName;
             }
         } catch (Exception ignored) {
@@ -248,9 +287,14 @@ public class ApplyInternshipBottomSheet extends BottomSheetDialogFragment {
 
         tvCvFilename.setText(displayName);
         tvCvBadge.setText("✓ Custom attached");
+        String ext = "PDF";
+        int dot = displayName.lastIndexOf('.');
+        if (dot >= 0 && dot < displayName.length() - 1) {
+            ext = displayName.substring(dot + 1).toUpperCase(Locale.US);
+        }
         String sizeText = sizeBytes > 0
-                ? String.format(Locale.US, "%.1f MB • Just attached", sizeBytes / (1024f * 1024f))
-                : "PDF • Just attached";
+                ? String.format(Locale.US, "%s • %.1f MB • Just attached", ext, sizeBytes / (1024f * 1024f))
+                : ext + " • Just attached";
         tvCvMeta.setText(sizeText);
     }
 

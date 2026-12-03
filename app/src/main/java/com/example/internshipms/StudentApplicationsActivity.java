@@ -51,12 +51,13 @@ import retrofit2.Call;
 
 public class StudentApplicationsActivity extends AppCompatActivity {
 
-    private static final String KEY_ALL = "all";
-    private static final String KEY_IN_REVIEW = "in_review";
-    private static final String KEY_INTERVIEWS = "interviews";
-    private static final String KEY_ACTION_NEEDED = "action_needed";
-    private static final String KEY_ACCEPTED = "accepted";
-    private static final String KEY_REJECTED = "rejected";
+    public static final String EXTRA_FILTER = "filter";
+    public static final String KEY_ALL = "all";
+    public static final String KEY_IN_REVIEW = "in_review";
+    public static final String KEY_INTERVIEWS = "interviews";
+    public static final String KEY_ACTION_NEEDED = "action_needed";
+    public static final String KEY_ACCEPTED = "accepted";
+    public static final String KEY_REJECTED = "rejected";
 
     private StudentRepository repository;
     private Call<JsonObject> appsCall;
@@ -115,6 +116,11 @@ public class StudentApplicationsActivity extends AppCompatActivity {
         }
         if (btnClearSearch != null && etSearch != null) {
             btnClearSearch.setOnClickListener(v -> etSearch.setText(""));
+        }
+
+        String incomingFilter = getIntent().getStringExtra(EXTRA_FILTER);
+        if (incomingFilter != null && !incomingFilter.isEmpty()) {
+            selectedKey = incomingFilter;
         }
 
         rebuildFilterChips();

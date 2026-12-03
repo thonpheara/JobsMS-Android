@@ -1,6 +1,9 @@
 package com.example.internshipms;
 
+import android.graphics.Color;
 import android.os.Bundle;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -9,10 +12,13 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.FragmentManager;
 
+import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
+import com.google.android.material.button.MaterialButton;
 import com.google.android.material.chip.ChipGroup;
 import com.google.android.material.materialswitch.MaterialSwitch;
 import com.google.android.material.textfield.TextInputEditText;
+import com.google.android.material.textfield.TextInputLayout;
 
 public class FilterCohortsBottomSheet extends BottomSheetDialogFragment {
 
@@ -99,6 +105,20 @@ public class FilterCohortsBottomSheet extends BottomSheetDialogFragment {
         sheet.show(fm, "filter_cohorts_sheet");
     }
 
+    @Override
+    public void onStart() {
+        super.onStart();
+        if (getDialog() != null) {
+            View sheet = getDialog().findViewById(com.google.android.material.R.id.design_bottom_sheet);
+            if (sheet != null) {
+                sheet.setBackgroundColor(Color.TRANSPARENT);
+                BottomSheetBehavior<View> behavior = BottomSheetBehavior.from(sheet);
+                behavior.setState(BottomSheetBehavior.STATE_EXPANDED);
+                behavior.setSkipCollapsed(true);
+            }
+        }
+    }
+
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater,
@@ -114,14 +134,22 @@ public class FilterCohortsBottomSheet extends BottomSheetDialogFragment {
         ChipGroup stipendGroup = view.findViewById(R.id.chipGroupStipend);
         ChipGroup expGroup = view.findViewById(R.id.chipGroupExp);
         ChipGroup dateGroup = view.findViewById(R.id.chipGroupDatePosted);
+        TextInputLayout tilSalaryMax = view.findViewById(R.id.tilSalaryMax);
         TextInputEditText etSalaryMin = view.findViewById(R.id.etSalaryMin);
         TextInputEditText etSalaryMax = view.findViewById(R.id.etSalaryMax);
         MaterialSwitch switchVerified = view.findViewById(R.id.switchVerifiedOnly);
+        MaterialButton btnApply = view.findViewById(R.id.btnApplyFilters);
+        View btnClose = view.findViewById(R.id.btnCloseFilter);
+        if (btnClose != null) {
+            btnClose.setOnClickListener(v -> dismiss());
+        }
 
         if ("deadline".equals(initialSort)) {
             sortGroup.check(R.id.chipSortDeadline);
-        } else if ("stipend".equals(initialSort)) {
+        } else if ("stipend".equals(initialSort) || "salary_high".equals(initialSort)) {
             sortGroup.check(R.id.chipSortStipend);
+        } else if ("salary_low".equals(initialSort)) {
+            sortGroup.check(R.id.chipSortSalaryLow);
         } else {
             sortGroup.check(R.id.chipSortNewest);
         }
@@ -169,6 +197,41 @@ public class FilterCohortsBottomSheet extends BottomSheetDialogFragment {
             switchVerified.setChecked(initialVerifiedOnly);
         }
 
+        Runnable updateApplyLabel = () -> {
+            int active = 0;
+            if (sortGroup.getCheckedChipId() != R.id.chipSortNewest) active++;
+            if (deadlineGroup.getCheckedChipId() == R.id.chipDeadlineSoon) active++;
+            if (stipendGroup.getCheckedChipId() != R.id.chipStipendAll) active++;
+            if (expGroup != null && expGroup.getCheckedChipId() != R.id.chipExpAny) active++;
+            if (dateGroup != null && dateGroup.getCheckedChipId() != R.id.chipDateAny) active++;
+            Integer sMin = parseIntOrNull(etSalaryMin);
+            Integer sMax = parseIntOrNull(etSalaryMax);
+            if (sMin != null && sMin > 0) active++;
+            if (sMax != null && sMax > 0) active++;
+            if (switchVerified != null && switchVerified.isChecked()) active++;
+            btnApply.setText(active > 0 ? "Apply Filters (" + active + ")" : "Apply Filters");
+        };
+
+        sortGroup.setOnCheckedStateChangeListener((g, ids) -> updateApplyLabel.run());
+        deadlineGroup.setOnCheckedStateChangeListener((g, ids) -> updateApplyLabel.run());
+        stipendGroup.setOnCheckedStateChangeListener((g, ids) -> updateApplyLabel.run());
+        if (expGroup != null) expGroup.setOnCheckedStateChangeListener((g, ids) -> updateApplyLabel.run());
+        if (dateGroup != null) dateGroup.setOnCheckedStateChangeListener((g, ids) -> updateApplyLabel.run());
+        if (switchVerified != null) {
+            switchVerified.setOnCheckedChangeListener((b, isChecked) -> updateApplyLabel.run());
+        }
+        TextWatcher salaryWatcher = new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
+                if (tilSalaryMax != null) tilSalaryMax.setError(null);
+                updateApplyLabel.run();
+            }
+            @Override public void afterTextChanged(Editable s) {}
+        };
+        if (etSalaryMin != null) etSalaryMin.addTextChangedListener(salaryWatcher);
+        if (etSalaryMax != null) etSalaryMax.addTextChangedListener(salaryWatcher);
+        updateApplyLabel.run();
+
         view.findViewById(R.id.btnResetFilters).setOnClickListener(v -> {
             sortGroup.check(R.id.chipSortNewest);
             deadlineGroup.check(R.id.chipDeadlineOpen);
@@ -177,6 +240,7 @@ public class FilterCohortsBottomSheet extends BottomSheetDialogFragment {
             if (dateGroup != null) dateGroup.check(R.id.chipDateAny);
             if (etSalaryMin != null) etSalaryMin.setText("");
             if (etSalaryMax != null) etSalaryMax.setText("");
+            if (tilSalaryMax != null) tilSalaryMax.setError(null);
             if (switchVerified != null) switchVerified.setChecked(false);
 
             if (listener != null) listener.onFilterApplied(0);
@@ -187,11 +251,21 @@ public class FilterCohortsBottomSheet extends BottomSheetDialogFragment {
             dismiss();
         });
 
-        view.findViewById(R.id.btnApplyFilters).setOnClickListener(v -> {
+        btnApply.setOnClickListener(v -> {
+            Integer salMin = parseIntOrNull(etSalaryMin);
+            Integer salMax = parseIntOrNull(etSalaryMax);
+            if (salMin != null && salMax != null && salMin > 0 && salMax > 0 && salMin > salMax) {
+                if (tilSalaryMax != null) {
+                    tilSalaryMax.setError("Must be ≥ Min");
+                }
+                return;
+            }
+
             String sort = "newest";
             int checkedSort = sortGroup.getCheckedChipId();
             if (checkedSort == R.id.chipSortDeadline) sort = "deadline";
             else if (checkedSort == R.id.chipSortStipend) sort = "stipend";
+            else if (checkedSort == R.id.chipSortSalaryLow) sort = "salary_low";
 
             String deadline = deadlineGroup.getCheckedChipId() == R.id.chipDeadlineSoon
                     ? "soon" : "open";
@@ -228,8 +302,6 @@ public class FilterCohortsBottomSheet extends BottomSheetDialogFragment {
                 else if (checkedDate == R.id.chipDate30d) datePosted = "30d";
             }
 
-            Integer salMin = parseIntOrNull(etSalaryMin);
-            Integer salMax = parseIntOrNull(etSalaryMax);
             boolean verifiedOnly = switchVerified != null && switchVerified.isChecked();
 
             if (listener != null) listener.onFilterApplied(minStipend);

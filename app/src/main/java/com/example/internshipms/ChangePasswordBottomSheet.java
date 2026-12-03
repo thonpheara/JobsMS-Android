@@ -39,6 +39,17 @@ public class ChangePasswordBottomSheet extends BottomSheetDialogFragment {
     }
 
     @Override
+    public void onStart() {
+        super.onStart();
+        if (getDialog() != null) {
+            View sheetContainer = getDialog().findViewById(com.google.android.material.R.id.design_bottom_sheet);
+            if (sheetContainer != null) {
+                sheetContainer.setBackgroundColor(android.graphics.Color.TRANSPARENT);
+            }
+        }
+    }
+
+    @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
@@ -81,6 +92,13 @@ public class ChangePasswordBottomSheet extends BottomSheetDialogFragment {
         }));
 
         etConfirm.addTextChangedListener(new SimpleWatcher(syncConfirmMatch));
+        etConfirm.setOnEditorActionListener((v, actionId, event) -> {
+            if (actionId == android.view.inputmethod.EditorInfo.IME_ACTION_DONE) {
+                btnUpdate.performClick();
+                return true;
+            }
+            return false;
+        });
 
         view.findViewById(R.id.btnClose).setOnClickListener(v -> dismiss());
         view.findViewById(R.id.btnCancel).setOnClickListener(v -> dismiss());

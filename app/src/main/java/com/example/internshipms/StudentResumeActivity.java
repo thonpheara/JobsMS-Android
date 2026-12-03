@@ -52,6 +52,8 @@ public class StudentResumeActivity extends AppCompatActivity {
     private View cardCurrentResume;
     private TextView tvResumeName;
     private TextView tvResumeMeta;
+    @Nullable
+    private String currentResumePath;
 
     private final ActivityResultLauncher<String[]> documentPicker =
             registerForActivityResult(new ActivityResultContracts.OpenDocument(), this::onDocumentPicked);
@@ -81,7 +83,7 @@ public class StudentResumeActivity extends AppCompatActivity {
                 "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
         });
 
-        findViewById(R.id.btnUpdateResume).setOnClickListener(launchPicker);
+        findViewById(R.id.btnUpdateResume).setOnClickListener(v -> viewCurrentResume());
         findViewById(R.id.cardUploadDropzone).setOnClickListener(launchPicker);
         findViewById(R.id.btnBrowseFiles).setOnClickListener(launchPicker);
 
@@ -102,10 +104,13 @@ public class StudentResumeActivity extends AppCompatActivity {
 
                 String resumePath = Json.str(student, null, "resume_path");
                 String updatedAt = Json.str(student, null, "updated_at");
+                currentResumePath = resumePath;
                 if (resumePath != null && !resumePath.isEmpty()) {
                     cardCurrentResume.setVisibility(View.VISIBLE);
-                    tvResumeName.setText(extractFileName(resumePath));
-                    tvResumeMeta.setText("PDF • Updated " + StudentDashboardActivity.formatDeadlineDate(updatedAt));
+                    String fileName = extractFileName(resumePath);
+                    tvResumeName.setText(fileName);
+                    tvResumeMeta.setText(fileTypeLabel(fileName) + " • Updated "
+                            + StudentDashboardActivity.formatDeadlineDate(updatedAt));
                 } else {
                     cardCurrentResume.setVisibility(View.GONE);
                 }
@@ -115,6 +120,41 @@ public class StudentResumeActivity extends AppCompatActivity {
             public void onError(@NonNull ApiError error) {
             }
         });
+    }
+
+    private void viewCurrentResume() {
+        String url = com.example.internshipms.network.AvatarLoader.normalizeUrl(currentResumePath);
+        if (url != null) {
+            try {
+                startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW, Uri.parse(url)));
+                return;
+            } catch (Exception ignored) {
+            }
+        }
+        downloadCurrentResume();
+    }
+
+    private static String fileTypeLabel(String fileName) {
+        if (fileName == null) return "FILE";
+        String lower = fileName.toLowerCase(Locale.ROOT);
+        if (lower.endsWith(".docx")) return "DOCX";
+        if (lower.endsWith(".doc")) return "DOC";
+        if (lower.endsWith(".pdf")) return "PDF";
+        int dot = lower.lastIndexOf('.');
+        return dot >= 0 && dot < lower.length() - 1
+                ? lower.substring(dot + 1).toUpperCase(Locale.ROOT)
+                : "FILE";
+    }
+
+    private static String mimeForFileName(String fileName) {
+        String lower = fileName == null ? "" : fileName.toLowerCase(Locale.ROOT);
+        if (lower.endsWith(".docx")) {
+            return "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+        }
+        if (lower.endsWith(".doc")) {
+            return "application/msword";
+        }
+        return "application/pdf";
     }
 
     private void onDocumentPicked(@Nullable Uri uri) {
@@ -163,8 +203,9 @@ public class StudentResumeActivity extends AppCompatActivity {
                 String dateStr = new SimpleDateFormat("MMM dd, yyyy", Locale.US).format(new Date());
                 String sizeStr = finalSize > 0
                         ? String.format(Locale.US, "%.1f MB", finalSize / (1024f * 1024f))
-                        : "PDF";
-                tvResumeMeta.setText(sizeStr + " • Uploaded " + dateStr);
+                        : fileTypeLabel(finalName);
+                tvResumeMeta.setText(fileTypeLabel(finalName) + " • " + sizeStr + " • Uploaded " + dateStr);
+                loadResumeFromProfile();
                 Toast.makeText(StudentResumeActivity.this,
                         "Resume uploaded successfully!", Toast.LENGTH_SHORT).show();
             }
@@ -212,7 +253,7 @@ public class StudentResumeActivity extends AppCompatActivity {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 ContentValues values = new ContentValues();
                 values.put(MediaStore.Downloads.DISPLAY_NAME, fileName);
-                values.put(MediaStore.Downloads.MIME_TYPE, "application/pdf");
+                values.put(MediaStore.Downloads.MIME_TYPE, mimeForFileName(fileName));
                 values.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
                 Uri uri = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
                 if (uri == null) return false;
@@ -239,7 +280,7 @@ public class StudentResumeActivity extends AppCompatActivity {
     }
 
     private void confirmDelete() {
-        new MaterialAlertDialogBuilder(this)
+        androidx.appcompat.app.AlertDialog dialog = new MaterialAlertDialogBuilder(this)
                 .setTitle("Delete Resume")
                 .setMessage("Remove " + tvResumeName.getText() + " from your active employer profile?")
                 .setPositiveButton("Delete", (d, w) -> {
@@ -247,6 +288,7 @@ public class StudentResumeActivity extends AppCompatActivity {
                     actionCall = repository.deleteResume(new StudentRepository.JsonResult() {
                         @Override
                         public void onSuccess(@NonNull JsonObject body) {
+                            currentResumePath = null;
                             cardCurrentResume.setVisibility(View.GONE);
                             Toast.makeText(StudentResumeActivity.this,
                                     "Resume removed successfully.", Toast.LENGTH_SHORT).show();
@@ -261,6 +303,10 @@ public class StudentResumeActivity extends AppCompatActivity {
                 })
                 .setNegativeButton(android.R.string.cancel, null)
                 .show();
+        android.widget.Button pos = dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE);
+        if (pos != null) pos.setTextColor(androidx.core.content.ContextCompat.getColor(this, R.color.tint_red));
+        android.widget.Button neg = dialog.getButton(android.content.DialogInterface.BUTTON_NEGATIVE);
+        if (neg != null) neg.setTextColor(androidx.core.content.ContextCompat.getColor(this, R.color.nav_unselected));
     }
 
     private static String extractFileName(String path) {

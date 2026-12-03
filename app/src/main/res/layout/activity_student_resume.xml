@@ -131,7 +131,7 @@
                                     android:layout_weight="1"
                                     android:ellipsize="end"
                                     android:maxLines="1"
-                                    android:text="Sophea_Chan_Resume.pdf"
+                                    android:text=""
                                     android:textAppearance="?attr/textAppearanceTitleSmall"
                                     android:textStyle="bold" />
 
@@ -143,7 +143,7 @@
                                     android:backgroundTint="@color/tint_green_bg"
                                     android:paddingHorizontal="8dp"
                                     android:paddingVertical="3dp"
-                                    android:text="Active for Employers"
+                                    android:text="Active ✓"
                                     android:textColor="?attr/colorPrimary"
                                     android:textSize="10sp"
                                     android:textStyle="bold" />
@@ -156,7 +156,7 @@
                                 android:layout_marginTop="4dp"
                                 android:ellipsize="end"
                                 android:maxLines="1"
-                                android:text="1.2 MB • Uploaded Oct 18, 2026"
+                                android:text=""
                                 android:textAppearance="?attr/textAppearanceBodySmall"
                                 android:textSize="12sp" />
                         </LinearLayout>
@@ -170,14 +170,14 @@
                         android:gravity="center_vertical"
                         android:orientation="horizontal">
 
-                        <!-- Update (Dark Navy) -->
+                        <!-- View (Brand Emerald) -->
                         <LinearLayout
                             android:id="@+id/btnUpdateResume"
                             android:layout_width="0dp"
                             android:layout_height="42dp"
                             android:layout_weight="1"
                             android:background="@drawable/bg_chip"
-                            android:backgroundTint="#FF0F172A"
+                            android:backgroundTint="?attr/colorPrimary"
                             android:clickable="true"
                             android:focusable="true"
                             android:gravity="center"
@@ -194,7 +194,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginStart="6dp"
-                                android:text="Update"
+                                android:text="View"
                                 android:textColor="@color/white"
                                 android:textSize="12sp"
                                 android:textStyle="bold" />
@@ -272,7 +272,7 @@
                 android:layout_marginTop="14dp"
                 android:clickable="true"
                 android:focusable="true"
-                app:cardBackgroundColor="@color/tint_indigo_bg"
+                app:cardBackgroundColor="#F0FDF4"
                 app:cardCornerRadius="20dp"
                 app:cardElevation="0dp"
                 app:strokeWidth="0dp">
@@ -280,6 +280,7 @@
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:background="@drawable/bg_dashed_border"
                     android:gravity="center_horizontal"
                     android:orientation="vertical"
                     android:paddingHorizontal="20dp"
@@ -288,10 +289,11 @@
                     <com.google.android.material.card.MaterialCardView
                         android:layout_width="56dp"
                         android:layout_height="56dp"
-                        app:cardBackgroundColor="@color/bg_card"
+                        app:cardBackgroundColor="@color/white"
                         app:cardCornerRadius="28dp"
                         app:cardElevation="0dp"
-                        app:strokeWidth="0dp">
+                        app:strokeColor="#BBF7D0"
+                        app:strokeWidth="1dp">
 
                         <ImageView
                             android:layout_width="26dp"
@@ -299,7 +301,7 @@
                             android:layout_gravity="center"
                             android:importantForAccessibility="no"
                             android:src="@drawable/ic_cloud_upload"
-                            app:tint="?attr/colorOnSurface" />
+                            app:tint="?attr/colorPrimary" />
                     </com.google.android.material.card.MaterialCardView>
 
                     <TextView
@@ -331,7 +333,7 @@
                         android:text="Browse Files"
                         android:textColor="@color/white"
                         android:textSize="12sp"
-                        app:backgroundTint="#FF0F172A"
+                        app:backgroundTint="?attr/colorPrimary"
                         app:cornerRadius="21dp"
                         app:icon="@drawable/ic_folder"
                         app:iconGravity="textStart"

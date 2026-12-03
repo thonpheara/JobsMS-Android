@@ -147,6 +147,10 @@ public class CompanyListingsActivity extends AppCompatActivity {
         findViewById(R.id.btnEmptyCreate).setOnClickListener(createAction);
 
         // ── Search & Sort ────────────────────────────────────────────────────
+        View btnClearSearch = findViewById(R.id.btnClearSearch);
+        if (btnClearSearch != null) {
+            btnClearSearch.setOnClickListener(v -> etSearch.setText(""));
+        }
         etSearch.addTextChangedListener(new TextWatcher() {
             @Override
             public void beforeTextChanged(CharSequence s, int start, int count, int after) {
@@ -155,6 +159,9 @@ public class CompanyListingsActivity extends AppCompatActivity {
             @Override
             public void onTextChanged(CharSequence s, int start, int before, int count) {
                 searchQuery = s == null ? "" : s.toString().trim();
+                if (btnClearSearch != null) {
+                    btnClearSearch.setVisibility(searchQuery.isEmpty() ? View.GONE : View.VISIBLE);
+                }
                 applyFilterAndRender();
             }
 
@@ -289,17 +296,22 @@ public class CompanyListingsActivity extends AppCompatActivity {
     }
 
     private void updateActiveFilterBadge() {
-        boolean hasFilter = selectedOpportunityType != null || selectedWorkMode != null || currentSort != SORT_NEWEST;
-        ImageView ivFilter = findViewById(R.id.btnSortFilter);
-        if (hasFilter) {
+        int activeCount = 0;
+        if (selectedOpportunityType != null) activeCount++;
+        if (selectedWorkMode != null) activeCount++;
+        if (currentSort != SORT_NEWEST) activeCount++;
+
+        if (activeCount > 0) {
             if (rowActiveModeBadge != null) rowActiveModeBadge.setVisibility(View.VISIBLE);
-            if (dotModeFilterActive != null) dotModeFilterActive.setVisibility(View.VISIBLE);
-            if (ivFilter != null) {
-                ivFilter.setColorFilter(MaterialColors.getColor(ivFilter, androidx.appcompat.R.attr.colorPrimary));
+            if (dotModeFilterActive != null) {
+                dotModeFilterActive.setVisibility(View.VISIBLE);
+                if (dotModeFilterActive instanceof TextView) {
+                    ((TextView) dotModeFilterActive).setText(String.valueOf(activeCount));
+                }
             }
             StringBuilder label = new StringBuilder();
-            if ("internship".equals(selectedOpportunityType)) label.append("🎓 Internships");
-            else if ("job".equals(selectedOpportunityType)) label.append("💼 Jobs");
+            if ("internship".equals(selectedOpportunityType)) label.append("Internships");
+            else if ("job".equals(selectedOpportunityType)) label.append("Jobs");
 
             if ("remote".equals(selectedWorkMode)) {
                 if (label.length() > 0) label.append(" • ");
@@ -325,9 +337,6 @@ public class CompanyListingsActivity extends AppCompatActivity {
         } else {
             if (rowActiveModeBadge != null) rowActiveModeBadge.setVisibility(View.GONE);
             if (dotModeFilterActive != null) dotModeFilterActive.setVisibility(View.GONE);
-            if (ivFilter != null) {
-                ivFilter.setColorFilter(ContextCompat.getColor(this, R.color.nav_unselected));
-            }
         }
     }
 
@@ -546,19 +555,20 @@ public class CompanyListingsActivity extends AppCompatActivity {
         boolean isInternship = "internship".equalsIgnoreCase(oppType);
         if (tvOpportunityTypeBadge != null) {
             if (isInternship) {
-                tvOpportunityTypeBadge.setText("🎓 Internship");
+                tvOpportunityTypeBadge.setText("Internship");
                 tvOpportunityTypeBadge.setBackgroundTintList(ColorStateList.valueOf(
                         ContextCompat.getColor(this, R.color.tint_green_bg)));
                 tvOpportunityTypeBadge.setTextColor(ContextCompat.getColor(this, R.color.tint_green));
             } else {
-                String oppLabel = Json.str(post, null, "opportunity_type_label");
-                if (oppLabel == null || oppLabel.isEmpty()) {
-                    if ("full_time".equalsIgnoreCase(oppType)) oppLabel = "💼 Full-Time";
-                    else if ("part_time".equalsIgnoreCase(oppType)) oppLabel = "🕒 Part-Time";
-                    else if ("contract".equalsIgnoreCase(oppType)) oppLabel = "📄 Contract";
-                    else oppLabel = "💼 Job";
-                } else if (!oppLabel.startsWith("💼") && !oppLabel.startsWith("🕒") && !oppLabel.startsWith("📄")) {
-                    oppLabel = "💼 " + oppLabel;
+                String oppLabel;
+                if ("full_time".equalsIgnoreCase(oppType)) oppLabel = "Full-Time";
+                else if ("part_time".equalsIgnoreCase(oppType)) oppLabel = "Part-Time";
+                else if ("contract".equalsIgnoreCase(oppType)) oppLabel = "Contract";
+                else {
+                    String rawOpp = Json.str(post, "Job", "opportunity_type_label");
+                    oppLabel = rawOpp.replace("💼", "").replace("🕒", "").replace("📄", "")
+                            .replace("🎓", "").replace(" Job", "").trim();
+                    if (oppLabel.isEmpty()) oppLabel = "Job";
                 }
                 tvOpportunityTypeBadge.setText(oppLabel);
                 tvOpportunityTypeBadge.setBackgroundTintList(ColorStateList.valueOf(
@@ -661,8 +671,18 @@ public class CompanyListingsActivity extends AppCompatActivity {
         }
 
         // Applicants count + Deadline with Expired / Expiring Soon coloring
-        tvApplicantsCount.setText(appsCount + (appsCount == 1
-                ? " Candidate" : " Candidates"));
+        ImageView ivApplicantsIcon = card.findViewById(R.id.ivApplicantsIcon);
+        if (appsCount > 0) {
+            tvApplicantsCount.setText(appsCount + (appsCount == 1 ? " Candidate ›" : " Candidates ›"));
+            int green = ContextCompat.getColor(this, R.color.tint_green);
+            tvApplicantsCount.setTextColor(green);
+            if (ivApplicantsIcon != null) ivApplicantsIcon.setColorFilter(green);
+        } else {
+            tvApplicantsCount.setText("0 Candidates");
+            int muted = ContextCompat.getColor(this, R.color.nav_unselected);
+            tvApplicantsCount.setTextColor(muted);
+            if (ivApplicantsIcon != null) ivApplicantsIcon.setColorFilter(muted);
+        }
         if (btnViewApplicants != null) {
             btnViewApplicants.setOnClickListener(v ->
                     CompanyApplicantsActivity.launchForPost(this, postId, title));
@@ -757,29 +777,29 @@ public class CompanyListingsActivity extends AppCompatActivity {
         switch (s) {
             case "approved":
             case "active":
-                label = "Published & Active";
+                label = "● Active";
                 bgColor = ContextCompat.getColor(this, R.color.tint_green_bg);
-                textColor = MaterialColors.getColor(badge, androidx.appcompat.R.attr.colorPrimary);
+                textColor = ContextCompat.getColor(this, R.color.tint_green);
                 break;
             case "draft":
-                label = "Draft";
+                label = "● Draft";
                 bgColor = ContextCompat.getColor(this, R.color.tint_indigo_bg);
                 textColor = ContextCompat.getColor(this, R.color.tint_indigo);
                 break;
             case "closed":
-                label = "Closed";
-                bgColor = ContextCompat.getColor(this, R.color.tint_red_bg);
-                textColor = ContextCompat.getColor(this, R.color.tint_red);
+                label = "● Closed";
+                bgColor = android.graphics.Color.parseColor("#F1F5F9");
+                textColor = ContextCompat.getColor(this, R.color.nav_unselected);
                 break;
             case "rejected":
-                label = "Rejected";
+                label = "● Rejected";
                 bgColor = ContextCompat.getColor(this, R.color.tint_red_bg);
                 textColor = ContextCompat.getColor(this, R.color.tint_red);
                 break;
             case "pending":
             case "pending_approval":
             default:
-                label = "Pending Admin Review";
+                label = "● Pending";
                 bgColor = ContextCompat.getColor(this, R.color.tint_amber_bg);
                 textColor = ContextCompat.getColor(this, R.color.tint_amber);
                 break;

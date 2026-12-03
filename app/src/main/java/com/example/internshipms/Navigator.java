@@ -40,7 +40,7 @@ public final class Navigator {
     }
 
     public static void confirmLogout(Activity from) {
-        new MaterialAlertDialogBuilder(from)
+        androidx.appcompat.app.AlertDialog dialog = new MaterialAlertDialogBuilder(from)
                 .setTitle(R.string.logout)
                 .setMessage(R.string.logout_confirm)
                 .setPositiveButton(R.string.logout, (d, w) -> {
@@ -60,5 +60,13 @@ public final class Navigator {
                 })
                 .setNegativeButton(android.R.string.cancel, null)
                 .show();
+        android.widget.Button positive = dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE);
+        if (positive != null) {
+            positive.setTextColor(androidx.core.content.ContextCompat.getColor(from, R.color.tint_red));
+        }
+        android.widget.Button negative = dialog.getButton(android.content.DialogInterface.BUTTON_NEGATIVE);
+        if (negative != null) {
+            negative.setTextColor(androidx.core.content.ContextCompat.getColor(from, R.color.nav_unselected));
+        }
     }
 }

@@ -50,6 +50,8 @@ public final class NotificationBadgeHelper {
             }
             card.setMinimumWidth(minSize);
             card.setRadius(minSize / 2f);
+            card.setCardBackgroundColor(androidx.core.content.ContextCompat.getColor(
+                    card.getContext(), com.example.internshipms.R.color.tint_red));
 
             TextView tv = card.findViewWithTag(TAG_BADGE_TEXT);
             if (tv == null) {

@@ -618,6 +618,7 @@
                         </LinearLayout>
 
                         <TextView
+                            android:id="@+id/tvVerifiedIdBadge"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_gravity="end|center_vertical"
@@ -628,7 +629,8 @@
                             android:text="✓ Verified ID"
                             android:textColor="@color/tint_indigo"
                             android:textSize="10sp"
-                            android:textStyle="bold" />
+                            android:textStyle="bold"
+                            android:visibility="gone" />
                     </FrameLayout>
 
                     <LinearLayout
@@ -636,6 +638,52 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:orientation="vertical" />
+
+                    <!-- Full-width Bio Box -->
+                    <LinearLayout
+                        android:id="@+id/boxBio"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:background="@drawable/bg_chip"
+                        android:backgroundTint="@color/bg_page"
+                        android:orientation="vertical"
+                        android:padding="12dp"
+                        android:visibility="gone">
+
+                        <LinearLayout
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <ImageView
+                                android:layout_width="14dp"
+                                android:layout_height="14dp"
+                                android:importantForAccessibility="no"
+                                android:src="@drawable/ic_description"
+                                app:tint="@color/nav_unselected" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="6dp"
+                                android:letterSpacing="0.05"
+                                android:text="BIO / ABOUT"
+                                android:textColor="@color/nav_unselected"
+                                android:textSize="10sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+
+                        <TextView
+                            android:id="@+id/tvBioBody"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="6dp"
+                            android:lineSpacingMultiplier="1.25"
+                            android:textColor="?attr/colorOnSurface"
+                            android:textSize="13sp" />
+                    </LinearLayout>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
@@ -653,37 +701,59 @@
                     android:orientation="vertical"
                     android:padding="16dp">
 
-                    <LinearLayout
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
+                    <FrameLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content">
 
-                        <com.google.android.material.card.MaterialCardView
-                            android:layout_width="32dp"
-                            android:layout_height="32dp"
-                            app:cardBackgroundColor="@color/tint_indigo_bg"
-                            app:cardCornerRadius="8dp"
-                            app:cardElevation="0dp"
-                            app:strokeWidth="0dp">
-
-                            <ImageView
-                                android:layout_width="18dp"
-                                android:layout_height="18dp"
-                                android:layout_gravity="center"
-                                android:importantForAccessibility="no"
-                                android:src="@drawable/ic_lightbulb"
-                                app:tint="@color/tint_indigo" />
-                        </com.google.android.material.card.MaterialCardView>
-
-                        <TextView
+                        <LinearLayout
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginStart="10dp"
-                            android:text="Skills &amp; Proficiencies"
-                            android:textAppearance="?attr/textAppearanceTitleSmall"
+                            android:layout_gravity="start|center_vertical"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <com.google.android.material.card.MaterialCardView
+                                android:layout_width="32dp"
+                                android:layout_height="32dp"
+                                app:cardBackgroundColor="@color/tint_indigo_bg"
+                                app:cardCornerRadius="8dp"
+                                app:cardElevation="0dp"
+                                app:strokeWidth="0dp">
+
+                                <ImageView
+                                    android:layout_width="18dp"
+                                    android:layout_height="18dp"
+                                    android:layout_gravity="center"
+                                    android:importantForAccessibility="no"
+                                    android:src="@drawable/ic_lightbulb"
+                                    app:tint="@color/tint_indigo" />
+                            </com.google.android.material.card.MaterialCardView>
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="10dp"
+                                android:text="Skills &amp; Proficiencies"
+                                android:textAppearance="?attr/textAppearanceTitleSmall"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+
+                        <TextView
+                            android:id="@+id/tvSkillsCountBadge"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_gravity="end|center_vertical"
+                            android:background="@drawable/bg_chip"
+                            android:backgroundTint="@color/tint_green_bg"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:paddingHorizontal="9dp"
+                            android:paddingVertical="3dp"
+                            android:text="+ Edit"
+                            android:textColor="?attr/colorPrimary"
+                            android:textSize="10sp"
                             android:textStyle="bold" />
-                    </LinearLayout>
+                    </FrameLayout>
 
                     <TextView
                         android:id="@+id/tvSkillsLanguagesLabel"
@@ -775,6 +845,20 @@
                                 android:textAppearance="?attr/textAppearanceTitleSmall"
                                 android:textStyle="bold" />
                         </LinearLayout>
+
+                        <TextView
+                            android:id="@+id/tvDocumentsStatusBadge"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_gravity="end|center_vertical"
+                            android:background="@drawable/bg_chip"
+                            android:backgroundTint="@color/tint_green_bg"
+                            android:paddingHorizontal="8dp"
+                            android:paddingVertical="2dp"
+                            android:text="Uploaded"
+                            android:textColor="?attr/colorPrimary"
+                            android:textSize="10sp"
+                            android:textStyle="bold" />
                     </FrameLayout>
 
                     <!-- Document 1: Official Resume / CV -->
@@ -862,7 +946,7 @@
                             app:tint="?attr/colorPrimary" />
                     </LinearLayout>
 
-                    <!-- Document 2: USEA Official Transcript -->
+                    <!-- Document 2: USEA Official Transcript (hidden until backend API supports transcripts) -->
                     <LinearLayout
                         android:id="@+id/cardTranscript"
                         android:layout_width="match_parent"
@@ -874,7 +958,8 @@
                         android:focusable="true"
                         android:gravity="center_vertical"
                         android:orientation="horizontal"
-                        android:padding="12dp">
+                        android:padding="12dp"
+                        android:visibility="gone">
 
                         <com.google.android.material.card.MaterialCardView
                             android:layout_width="38dp"
@@ -1050,7 +1135,7 @@
                                 android:layout_height="wrap_content"
                                 android:ellipsize="end"
                                 android:maxLines="1"
-                                android:text="Update your portal account password"
+                                android:text="Keep your account secure"
                                 android:textAppearance="?attr/textAppearanceBodySmall"
                                 android:textSize="11sp" />
                         </LinearLayout>
@@ -1061,10 +1146,11 @@
                             android:layout_height="36dp"
                             android:insetTop="0dp"
                             android:insetBottom="0dp"
-                            android:paddingHorizontal="12dp"
-                            android:text="🔑 Change"
+                            android:minWidth="0dp"
+                            android:paddingHorizontal="16dp"
+                            android:text="Change"
                             android:textColor="@color/white"
-                            android:textSize="11sp"
+                            android:textSize="11.5sp"
                             app:backgroundTint="#FF0F172A"
                             app:cornerRadius="18dp" />
                     </LinearLayout>

@@ -1,7 +1,9 @@
 package com.example.internshipms;
 
 import android.content.Context;
+import android.content.DialogInterface;
 import android.content.Intent;
+import android.graphics.Color;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -11,9 +13,9 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
-import androidx.annotation.ColorRes;
 import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
@@ -28,7 +30,6 @@ import com.example.internshipms.view.PullRefreshScrollView;
 import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.chip.Chip;
 import com.google.android.material.chip.ChipGroup;
-import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.snackbar.Snackbar;
 import com.google.gson.JsonArray;
@@ -52,9 +53,9 @@ public class NotificationsActivity extends AppCompatActivity {
     private final List<JsonObject> allNotifications = new ArrayList<>();
     private String selectedFilter = KEY_ALL;
 
-    private TextView tvUnreadBadge;
-    private View progress;
     private View layoutEmpty;
+    private TextView tvEmptyTitle;
+    private TextView tvEmptySubtitle;
     private ViewGroup container;
     private ChipGroup chipGroupFilter;
 
@@ -79,15 +80,16 @@ public class NotificationsActivity extends AppCompatActivity {
         });
 
         repository = new StudentRepository(this);
-        tvUnreadBadge = findViewById(R.id.tvUnreadBadge);
-        progress = findViewById(R.id.progressNotifications);
         layoutEmpty = findViewById(R.id.layoutEmpty);
+        tvEmptyTitle = findViewById(R.id.tvEmptyTitle);
+        tvEmptySubtitle = findViewById(R.id.tvEmptySubtitle);
         container = findViewById(R.id.containerNotifications);
         chipGroupFilter = findViewById(R.id.chipGroupFilter);
 
         findViewById(R.id.btnBack).setOnClickListener(v -> finish());
         findViewById(R.id.btnMarkAllRead).setOnClickListener(v -> markAllRead());
         findViewById(R.id.btnClearAll).setOnClickListener(v -> confirmClearAll());
+        updateActions(0);
 
         PullRefreshScrollView scrollRefresh = findViewById(R.id.scrollRefresh);
         if (scrollRefresh != null) {
@@ -128,7 +130,7 @@ public class NotificationsActivity extends AppCompatActivity {
                     if (el.isJsonObject()) allNotifications.add(el.getAsJsonObject());
                 }
 
-                updateBadge(unread);
+                updateActions(unread);
                 rebuildFilterChips(unread);
                 render();
             }
@@ -143,8 +145,7 @@ public class NotificationsActivity extends AppCompatActivity {
         });
     }
 
-    private void updateBadge(int unread) {
-        tvUnreadBadge.setText(unread > 0 ? unread + " Unread" : "All Read");
+    private void updateActions(int unread) {
         findViewById(R.id.btnMarkAllRead).setVisibility(unread > 0 ? View.VISIBLE : View.GONE);
         findViewById(R.id.btnClearAll).setVisibility(
                 allNotifications.isEmpty() ? View.GONE : View.VISIBLE);
@@ -179,7 +180,19 @@ public class NotificationsActivity extends AppCompatActivity {
             addNotificationCard(notif, isUnread);
             shown++;
         }
-        layoutEmpty.setVisibility(shown == 0 ? View.VISIBLE : View.GONE);
+
+        if (shown == 0) {
+            if (KEY_UNREAD.equals(selectedFilter) && !allNotifications.isEmpty()) {
+                tvEmptyTitle.setText("No unread notifications");
+                tvEmptySubtitle.setText("You've read all your recent updates.");
+            } else {
+                tvEmptyTitle.setText("You're all caught up!");
+                tvEmptySubtitle.setText("Updates on your internship applications and recruiter messages will appear here.");
+            }
+            layoutEmpty.setVisibility(View.VISIBLE);
+        } else {
+            layoutEmpty.setVisibility(View.GONE);
+        }
     }
 
     private void addNotificationCard(JsonObject notif, boolean isUnread) {
@@ -192,26 +205,39 @@ public class NotificationsActivity extends AppCompatActivity {
         JsonObject payload = Json.obj(notif, "data");
         if (payload == null) payload = notif;
 
-        String title = Json.str(payload, "Notification", "title", "subject");
+        String rawTitle = Json.str(payload, "Notification", "title", "subject");
+        String title = cleanTitle(rawTitle);
         String message = Json.str(payload, "", "message", "body", "description");
         String color = Json.str(payload, "green", "color").toLowerCase(Locale.ROOT);
         String actionUrl = Json.str(payload, "", "action_url", "actionUrl", "url");
 
         MaterialCardView card = item.findViewById(R.id.cardNotification);
+        TextView tvTitle = item.findViewById(R.id.tvNotifTitle);
+        TextView tvBody = item.findViewById(R.id.tvNotifBody);
+        TextView tvTime = item.findViewById(R.id.tvNotifTime);
+        View dotUnread = item.findViewById(R.id.dotUnreadItem);
+
+        int strokePx = Math.round(1f * getResources().getDisplayMetrics().density);
         if (isUnread) {
-            int green = MaterialColors.getColor(card, androidx.appcompat.R.attr.colorPrimary);
-            card.setStrokeColor(green);
-            card.setStrokeWidth(Math.round(1.5f * getResources().getDisplayMetrics().density));
+            card.setCardBackgroundColor(Color.parseColor("#F0FDF4"));
+            card.setStrokeColor(Color.parseColor("#BBF7D0"));
+            card.setStrokeWidth(strokePx);
+            tvTitle.setTextColor(Color.parseColor("#0F172A"));
+            dotUnread.setVisibility(View.VISIBLE);
+        } else {
+            card.setCardBackgroundColor(ContextCompat.getColor(this, R.color.bg_card));
+            card.setStrokeColor(ContextCompat.getColor(this, R.color.stroke_soft));
+            card.setStrokeWidth(strokePx);
+            tvTitle.setTextColor(Color.parseColor("#334155"));
+            dotUnread.setVisibility(View.GONE);
         }
 
-        ((TextView) item.findViewById(R.id.tvNotifTitle)).setText(title);
-        ((TextView) item.findViewById(R.id.tvNotifBody)).setText(message);
-        ((TextView) item.findViewById(R.id.tvNotifTime)).setText(
-                ConversationsActivity.shortRelativeTime(createdAt));
-        item.findViewById(R.id.dotUnreadItem)
-                .setVisibility(isUnread ? View.VISIBLE : View.GONE);
+        tvTitle.setText(title);
+        tvBody.setText(message);
+        tvBody.setVisibility(message.isEmpty() ? View.GONE : View.VISIBLE);
+        tvTime.setText(StudentDashboardActivity.relativeTime(createdAt));
 
-        styleIcon(item, color, title);
+        styleIcon(item, color, rawTitle);
 
         item.setOnClickListener(v -> {
             if (isUnread && !id.isEmpty()) {
@@ -225,7 +251,7 @@ public class NotificationsActivity extends AppCompatActivity {
                     }
                 });
             }
-            openDestination(actionUrl, title);
+            openDestination(actionUrl, rawTitle);
         });
 
         item.findViewById(R.id.btnDeleteItem).setOnClickListener(v -> {
@@ -235,56 +261,108 @@ public class NotificationsActivity extends AppCompatActivity {
         container.addView(item);
     }
 
+    private static String cleanTitle(String raw) {
+        if (raw == null || raw.isEmpty()) return "Notification";
+        String cleaned = raw
+                .replace("📅", "")
+                .replace("🗓️", "")
+                .replace("🗓", "")
+                .replace("✅", "")
+                .replace("🎉", "")
+                .replace("💬", "")
+                .replace("🔔", "")
+                .replace("❌", "")
+                .replace("⭐", "")
+                .trim();
+        return cleaned.isEmpty() ? raw.trim() : cleaned;
+    }
+
     private void styleIcon(View item, String color, String title) {
         MaterialCardView iconBox = item.findViewById(R.id.iconBox);
         ImageView ivIcon = item.findViewById(R.id.ivIcon);
-        String lowerTitle = title.toLowerCase(Locale.ROOT);
+        String lowerTitle = title == null ? "" : title.toLowerCase(Locale.ROOT);
 
-        @ColorRes int bgRes;
+        int bgColor;
         int tintColor;
         @DrawableRes int iconRes;
-        int primaryGreen = MaterialColors.getColor(item, androidx.appcompat.R.attr.colorPrimary);
 
-        if (color.contains("blue") || color.contains("indigo")
-                || lowerTitle.contains("interview") || lowerTitle.contains("shortlist")
-                || lowerTitle.contains("message")) {
-            bgRes = R.color.tint_indigo_bg;
+        if (lowerTitle.contains("message") || lowerTitle.contains("chat") || lowerTitle.contains("replied")) {
+            bgColor = Color.parseColor("#E0F2FE");
+            tintColor = Color.parseColor("#0284C7");
+            iconRes = R.drawable.ic_messages;
+        } else if (lowerTitle.contains("interview")) {
+            bgColor = ContextCompat.getColor(this, R.color.tint_indigo_bg);
             tintColor = ContextCompat.getColor(this, R.color.tint_indigo);
-            iconRes = lowerTitle.contains("message") ? R.drawable.ic_messages : R.drawable.ic_event;
-        } else if (color.contains("amber") || color.contains("yellow")
-                || lowerTitle.contains("review") || lowerTitle.contains("pending")) {
-            bgRes = R.color.tint_amber_bg;
+            iconRes = R.drawable.ic_event;
+        } else if (lowerTitle.contains("shortlist")) {
+            bgColor = ContextCompat.getColor(this, R.color.tint_amber_bg);
+            tintColor = ContextCompat.getColor(this, R.color.tint_amber);
+            iconRes = R.drawable.ic_star;
+        } else if (lowerTitle.contains("review") || lowerTitle.contains("pending")) {
+            bgColor = Color.parseColor("#EFF6FF");
+            tintColor = Color.parseColor("#2563EB");
+            iconRes = R.drawable.ic_schedule;
+        } else if (lowerTitle.contains("reject") || lowerTitle.contains("declin")
+                || lowerTitle.contains("cancel") || lowerTitle.contains("withdraw")) {
+            bgColor = ContextCompat.getColor(this, R.color.tint_red_bg);
+            tintColor = ContextCompat.getColor(this, R.color.tint_red);
+            iconRes = R.drawable.ic_cancel;
+        } else if (lowerTitle.contains("accept") || lowerTitle.contains("approv")
+                || lowerTitle.contains("confirm") || lowerTitle.contains("hired")) {
+            bgColor = ContextCompat.getColor(this, R.color.tint_green_bg);
+            tintColor = ContextCompat.getColor(this, R.color.tint_green);
+            iconRes = R.drawable.ic_check_circle;
+        } else if (color.contains("red")) {
+            bgColor = ContextCompat.getColor(this, R.color.tint_red_bg);
+            tintColor = ContextCompat.getColor(this, R.color.tint_red);
+            iconRes = R.drawable.ic_cancel;
+        } else if (color.contains("amber") || color.contains("yellow")) {
+            bgColor = ContextCompat.getColor(this, R.color.tint_amber_bg);
             tintColor = ContextCompat.getColor(this, R.color.tint_amber);
             iconRes = R.drawable.ic_schedule;
-        } else if (color.contains("red") || lowerTitle.contains("reject")) {
-            bgRes = R.color.tint_red_bg;
-            tintColor = ContextCompat.getColor(this, R.color.tint_red);
+        } else if (color.contains("blue") || color.contains("indigo")) {
+            bgColor = ContextCompat.getColor(this, R.color.tint_indigo_bg);
+            tintColor = ContextCompat.getColor(this, R.color.tint_indigo);
             iconRes = R.drawable.ic_notifications;
         } else {
-            bgRes = R.color.tint_green_bg;
-            tintColor = primaryGreen;
+            bgColor = ContextCompat.getColor(this, R.color.tint_green_bg);
+            tintColor = ContextCompat.getColor(this, R.color.tint_green);
             iconRes = R.drawable.ic_check_circle;
         }
 
-        iconBox.setCardBackgroundColor(ContextCompat.getColor(this, bgRes));
+        iconBox.setCardBackgroundColor(bgColor);
         ivIcon.setImageResource(iconRes);
         ivIcon.setColorFilter(tintColor);
     }
 
     private void openDestination(String actionUrl, String title) {
         String lower = (actionUrl + " " + title).toLowerCase(Locale.ROOT);
-        if (lower.contains("application") || lower.contains("interview")
-                || lower.contains("shortlist") || lower.contains("accept")
-                || lower.contains("reject") || lower.contains("status")) {
-            startActivity(new Intent(this, StudentApplicationsActivity.class));
-        } else if (lower.contains("message") || lower.contains("conversation") || lower.contains("chat")) {
+        boolean isCompany = "company".equalsIgnoreCase(SessionManager.get(this).getRole());
+
+        if (lower.contains("message") || lower.contains("conversation") || lower.contains("chat")) {
             startActivity(new Intent(this, ConversationsActivity.class));
-        } else if (lower.contains("profile") || lower.contains("resume")) {
-            startActivity(new Intent(this, StudentProfileActivity.class));
-        } else if (lower.contains("post") || lower.contains("explore")) {
-            startActivity(new Intent(this, StudentExploreActivity.class));
+        } else if (isCompany) {
+            if (lower.contains("interview")) {
+                startActivity(new Intent(this, CompanyInterviewsActivity.class));
+            } else if (lower.contains("post") || lower.contains("listing") || lower.contains("job")) {
+                startActivity(new Intent(this, CompanyListingsActivity.class));
+            } else if (lower.contains("profile")) {
+                startActivity(new Intent(this, CompanyProfileActivity.class));
+            } else {
+                startActivity(new Intent(this, CompanyApplicantsActivity.class));
+            }
         } else {
-            startActivity(new Intent(this, StudentApplicationsActivity.class));
+            if (lower.contains("application") || lower.contains("interview")
+                    || lower.contains("shortlist") || lower.contains("accept")
+                    || lower.contains("reject") || lower.contains("status")) {
+                startActivity(new Intent(this, StudentApplicationsActivity.class));
+            } else if (lower.contains("profile") || lower.contains("resume")) {
+                startActivity(new Intent(this, StudentProfileActivity.class));
+            } else if (lower.contains("post") || lower.contains("explore")) {
+                startActivity(new Intent(this, StudentExploreActivity.class));
+            } else {
+                startActivity(new Intent(this, StudentApplicationsActivity.class));
+            }
         }
         finish();
     }
@@ -324,16 +402,16 @@ public class NotificationsActivity extends AppCompatActivity {
     }
 
     private void confirmClearAll() {
-        new MaterialAlertDialogBuilder(this)
-                .setTitle("Clear Notifications")
-                .setMessage("Are you sure you want to clear all notifications?")
+        AlertDialog dialog = new MaterialAlertDialogBuilder(this)
+                .setTitle("Clear All Notifications")
+                .setMessage("Are you sure you want to delete all notifications? This cannot be undone.")
                 .setPositiveButton("Clear All", (d, w) -> {
                     if (actionCall != null) actionCall.cancel();
                     actionCall = repository.clearAllNotifications(new StudentRepository.JsonResult() {
                         @Override
                         public void onSuccess(@NonNull JsonObject body) {
                             allNotifications.clear();
-                            updateBadge(0);
+                            updateActions(0);
                             rebuildFilterChips(0);
                             render();
                             Toast.makeText(NotificationsActivity.this,
@@ -349,6 +427,10 @@ public class NotificationsActivity extends AppCompatActivity {
                 })
                 .setNegativeButton(android.R.string.cancel, null)
                 .show();
+        dialog.getButton(DialogInterface.BUTTON_POSITIVE)
+                .setTextColor(ContextCompat.getColor(this, R.color.tint_red));
+        dialog.getButton(DialogInterface.BUTTON_NEGATIVE)
+                .setTextColor(ContextCompat.getColor(this, R.color.nav_unselected));
     }
 
     @Override

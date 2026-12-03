@@ -12,12 +12,12 @@
         android:layout_width="match_parent"
         android:layout_height="60dp"
         android:background="@color/bg_card"
-        android:paddingHorizontal="12dp">
+        android:paddingHorizontal="8dp">
 
         <ImageButton
             android:id="@+id/btnBack"
-            android:layout_width="44dp"
-            android:layout_height="44dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
             android:layout_gravity="start|center_vertical"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="Back"
@@ -51,7 +51,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="end|center_vertical"
-            android:layout_marginEnd="4dp"
+            android:layout_marginEnd="8dp"
             android:background="@drawable/bg_chip"
             android:backgroundTint="@color/tint_green_bg"
             android:clickable="true"
@@ -74,8 +74,7 @@
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:clipToPadding="false"
-        android:scrollbars="none">
+        android:clipToPadding="false">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -83,7 +82,7 @@
             android:orientation="vertical"
             android:padding="16dp">
 
-            <!-- Card 1: Profile Photo & Academic Identity -->
+            <!-- Card 1: Profile Photo & Academic Details -->
             <com.google.android.material.card.MaterialCardView
                 style="@style/Widget.App.Card"
                 android:layout_width="match_parent"
@@ -96,7 +95,7 @@
                     android:orientation="vertical"
                     android:padding="16dp">
 
-                    <!-- Photo Studio Banner -->
+                    <!-- Photo Row -->
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -104,72 +103,66 @@
                         android:backgroundTint="@color/bg_page"
                         android:gravity="center_vertical"
                         android:orientation="horizontal"
-                        android:padding="14dp">
+                        android:padding="12dp">
 
                         <FrameLayout
-                            android:id="@+id/btnChangePhoto"
-                            android:layout_width="76dp"
-                            android:layout_height="76dp"
-                            android:clickable="true"
-                            android:focusable="true">
+                            android:layout_width="68dp"
+                            android:layout_height="68dp">
 
                             <com.google.android.material.card.MaterialCardView
-                                android:layout_width="76dp"
-                                android:layout_height="76dp"
+                                android:layout_width="64dp"
+                                android:layout_height="64dp"
                                 app:cardBackgroundColor="@color/tint_green_bg"
-                                app:cardCornerRadius="38dp"
+                                app:cardCornerRadius="32dp"
                                 app:cardElevation="0dp"
                                 app:strokeWidth="0dp">
 
                                 <com.google.android.material.card.MaterialCardView
-                                    android:layout_width="64dp"
-                                    android:layout_height="64dp"
+                                    android:layout_width="56dp"
+                                    android:layout_height="56dp"
                                     android:layout_gravity="center"
                                     app:cardBackgroundColor="@color/tint_indigo_bg"
-                                    app:cardCornerRadius="32dp"
+                                    app:cardCornerRadius="28dp"
                                     app:cardElevation="0dp"
                                     app:strokeColor="@color/bg_card"
                                     app:strokeWidth="2dp">
 
-                                    <FrameLayout
+                                    <TextView
+                                        android:id="@+id/tvAvatarInitials"
                                         android:layout_width="match_parent"
-                                        android:layout_height="match_parent">
+                                        android:layout_height="match_parent"
+                                        android:gravity="center"
+                                        android:text="ST"
+                                        android:textColor="@color/tint_indigo"
+                                        android:textSize="17sp"
+                                        android:textStyle="bold" />
 
-                                        <TextView
-                                            android:id="@+id/tvAvatarInitials"
-                                            android:layout_width="match_parent"
-                                            android:layout_height="match_parent"
-                                            android:gravity="center"
-                                            android:text="TT"
-                                            android:textColor="@color/tint_indigo"
-                                            android:textSize="20sp"
-                                            android:textStyle="bold" />
-
-                                        <ImageView
-                                            android:id="@+id/ivAvatarPreview"
-                                            android:layout_width="match_parent"
-                                            android:layout_height="match_parent"
-                                            android:layout_gravity="center"
-                                            android:importantForAccessibility="no"
-                                            android:scaleType="centerCrop"
-                                            android:visibility="gone" />
-                                    </FrameLayout>
+                                    <ImageView
+                                        android:id="@+id/ivAvatarPreview"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="match_parent"
+                                        android:importantForAccessibility="no"
+                                        android:scaleType="centerCrop"
+                                        android:visibility="gone" />
                                 </com.google.android.material.card.MaterialCardView>
                             </com.google.android.material.card.MaterialCardView>
 
                             <com.google.android.material.card.MaterialCardView
-                                android:layout_width="26dp"
-                                android:layout_height="26dp"
+                                android:id="@+id/btnChangePhoto"
+                                android:layout_width="24dp"
+                                android:layout_height="24dp"
                                 android:layout_gravity="bottom|end"
+                                android:clickable="true"
+                                android:focusable="true"
                                 app:cardBackgroundColor="?attr/colorPrimary"
-                                app:cardCornerRadius="13dp"
+                                app:cardCornerRadius="12dp"
                                 app:cardElevation="0dp"
                                 app:strokeColor="@color/bg_card"
                                 app:strokeWidth="2dp">
 
                                 <ImageView
-                                    android:layout_width="13dp"
-                                    android:layout_height="13dp"
+                                    android:layout_width="12dp"
+                                    android:layout_height="12dp"
                                     android:layout_gravity="center"
                                     android:importantForAccessibility="no"
                                     android:src="@drawable/ic_camera"
@@ -199,33 +192,50 @@
                                 android:textColor="@color/nav_unselected"
                                 android:textSize="11sp" />
 
-                            <TextView
+                            <LinearLayout
                                 android:id="@+id/btnUploadPhotoPill"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="8dp"
                                 android:background="@drawable/bg_chip"
                                 android:backgroundTint="@color/tint_green_bg"
-                                android:paddingHorizontal="12dp"
-                                android:paddingVertical="5dp"
-                                android:text="📷  Upload New Photo"
-                                android:textColor="?attr/colorPrimary"
-                                android:textSize="11sp"
-                                android:textStyle="bold" />
+                                android:clickable="true"
+                                android:focusable="true"
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal"
+                                android:paddingHorizontal="10dp"
+                                android:paddingVertical="5dp">
+
+                                <ImageView
+                                    android:layout_width="13dp"
+                                    android:layout_height="13dp"
+                                    android:importantForAccessibility="no"
+                                    android:src="@drawable/ic_camera"
+                                    app:tint="?attr/colorPrimary" />
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginStart="6dp"
+                                    android:text="Upload New Photo"
+                                    android:textColor="?attr/colorPrimary"
+                                    android:textSize="11sp"
+                                    android:textStyle="bold" />
+                            </LinearLayout>
                         </LinearLayout>
                     </LinearLayout>
 
-                    <!-- Section Header: Academic & Role -->
+                    <!-- Section Header: Academic Details -->
                     <LinearLayout
-                        android:layout_width="match_parent"
+                        android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="16dp"
                         android:gravity="center_vertical"
                         android:orientation="horizontal">
 
                         <com.google.android.material.card.MaterialCardView
-                            android:layout_width="30dp"
-                            android:layout_height="30dp"
+                            android:layout_width="28dp"
+                            android:layout_height="28dp"
                             app:cardBackgroundColor="@color/tint_indigo_bg"
                             app:cardCornerRadius="8dp"
                             app:cardElevation="0dp"
@@ -244,43 +254,82 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginStart="10dp"
-                            android:text="Academic &amp; Role Headline"
+                            android:text="Academic Details"
                             android:textAppearance="?attr/textAppearanceTitleSmall"
                             android:textStyle="bold" />
                     </LinearLayout>
 
-                    <!-- Role Headline -->
+                    <!-- Major -->
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="14dp"
                         android:letterSpacing="0.05"
-                        android:text="INTERNSHIP ROLE HEADLINE"
+                        android:text="MAJOR"
                         android:textColor="@color/nav_unselected"
-                        android:textSize="10sp"
+                        android:textSize="10.5sp"
                         android:textStyle="bold" />
 
                     <com.google.android.material.textfield.TextInputLayout
-                        android:id="@+id/tilHeadline"
                         style="@style/Widget.App.TextInputLayout"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="5dp"
+                        app:boxBackgroundColor="#F8FAFC"
+                        app:boxStrokeColor="@color/selector_input_stroke"
+                        app:boxStrokeWidth="1dp"
+                        app:boxStrokeWidthFocused="1.5dp"
                         app:hintEnabled="false"
-                        app:startIconDrawable="@drawable/ic_work"
+                        app:startIconDrawable="@drawable/ic_logo_cap"
                         app:startIconTint="@color/nav_unselected">
 
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/etHeadline"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:hint="e.g. Full Stack Developer Intern"
+                            android:hint="e.g. Software Engineering"
+                            android:imeOptions="actionNext"
                             android:inputType="textCapWords"
-                            android:text="Full Stack Developer Intern"
+                            android:maxLines="1"
                             android:textSize="13.5sp" />
                     </com.google.android.material.textfield.TextInputLayout>
 
-                    <!-- University + GPA Row -->
+                    <!-- Department -->
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:letterSpacing="0.05"
+                        android:text="DEPARTMENT / FACULTY"
+                        android:textColor="@color/nav_unselected"
+                        android:textSize="10.5sp"
+                        android:textStyle="bold" />
+
+                    <com.google.android.material.textfield.TextInputLayout
+                        style="@style/Widget.App.TextInputLayout"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="5dp"
+                        app:boxBackgroundColor="#F8FAFC"
+                        app:boxStrokeColor="@color/selector_input_stroke"
+                        app:boxStrokeWidth="1dp"
+                        app:boxStrokeWidthFocused="1.5dp"
+                        app:hintEnabled="false"
+                        app:startIconDrawable="@drawable/ic_work"
+                        app:startIconTint="@color/nav_unselected">
+
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/etUniversity"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:hint="e.g. Computer Science &amp; IT"
+                            android:imeOptions="actionNext"
+                            android:inputType="textCapWords"
+                            android:maxLines="1"
+                            android:textSize="13.5sp" />
+                    </com.google.android.material.textfield.TextInputLayout>
+
+                    <!-- Cohort Year + GPA Side-by-side -->
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -290,33 +339,42 @@
                         <LinearLayout
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:layout_weight="1.75"
+                            android:layout_marginEnd="6dp"
+                            android:layout_weight="1"
                             android:orientation="vertical">
 
                             <TextView
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:letterSpacing="0.05"
-                                android:text="UNIVERSITY / INSTITUTION"
+                                android:text="COHORT YEAR"
                                 android:textColor="@color/nav_unselected"
-                                android:textSize="10sp"
+                                android:textSize="10.5sp"
                                 android:textStyle="bold" />
 
                             <com.google.android.material.textfield.TextInputLayout
-                                android:id="@+id/tilUniversity"
+                                android:id="@+id/tilCohortYear"
                                 style="@style/Widget.App.TextInputLayout"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="5dp"
-                                app:hintEnabled="false">
+                                app:boxBackgroundColor="#F8FAFC"
+                                app:boxStrokeColor="@color/selector_input_stroke"
+                                app:boxStrokeWidth="1dp"
+                                app:boxStrokeWidthFocused="1.5dp"
+                                app:hintEnabled="false"
+                                app:startIconDrawable="@drawable/ic_event"
+                                app:startIconTint="@color/nav_unselected">
 
                                 <com.google.android.material.textfield.TextInputEditText
-                                    android:id="@+id/etUniversity"
+                                    android:id="@+id/etCohortYear"
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
-                                    android:hint="University name"
-                                    android:inputType="textCapWords"
-                                    android:text="University of South-East Asia (USEA)"
+                                    android:hint="2026"
+                                    android:imeOptions="actionNext"
+                                    android:inputType="number"
+                                    android:maxLength="4"
+                                    android:maxLines="1"
                                     android:textSize="13.5sp" />
                             </com.google.android.material.textfield.TextInputLayout>
                         </LinearLayout>
@@ -324,7 +382,7 @@
                         <LinearLayout
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:layout_marginStart="10dp"
+                            android:layout_marginStart="6dp"
                             android:layout_weight="1"
                             android:orientation="vertical">
 
@@ -334,7 +392,7 @@
                                 android:letterSpacing="0.05"
                                 android:text="GPA (MAX 4.0)"
                                 android:textColor="@color/nav_unselected"
-                                android:textSize="10sp"
+                                android:textSize="10.5sp"
                                 android:textStyle="bold" />
 
                             <com.google.android.material.textfield.TextInputLayout
@@ -343,6 +401,10 @@
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="5dp"
+                                app:boxBackgroundColor="#F8FAFC"
+                                app:boxStrokeColor="@color/selector_input_stroke"
+                                app:boxStrokeWidth="1dp"
+                                app:boxStrokeWidthFocused="1.5dp"
                                 app:hintEnabled="false">
 
                                 <com.google.android.material.textfield.TextInputEditText
@@ -350,10 +412,11 @@
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
                                     android:hint="3.85"
+                                    android:imeOptions="actionNext"
                                     android:inputType="numberDecimal"
-                                    android:text="3.85"
+                                    android:maxLines="1"
                                     android:textColor="?attr/colorPrimary"
-                                    android:textSize="13.5sp"
+                                    android:textSize="14sp"
                                     android:textStyle="bold" />
                             </com.google.android.material.textfield.TextInputLayout>
                         </LinearLayout>
@@ -361,7 +424,251 @@
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- Card 2: Personal & Contact Information -->
+            <!-- Card 2: Personal & Contact Info -->
+            <com.google.android.material.card.MaterialCardView
+                style="@style/Widget.App.Card"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                app:cardCornerRadius="22dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <LinearLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <com.google.android.material.card.MaterialCardView
+                            android:layout_width="28dp"
+                            android:layout_height="28dp"
+                            app:cardBackgroundColor="@color/tint_indigo_bg"
+                            app:cardCornerRadius="8dp"
+                            app:cardElevation="0dp"
+                            app:strokeWidth="0dp">
+
+                            <ImageView
+                                android:layout_width="16dp"
+                                android:layout_height="16dp"
+                                android:layout_gravity="center"
+                                android:importantForAccessibility="no"
+                                android:src="@drawable/ic_profile"
+                                app:tint="@color/tint_indigo" />
+                        </com.google.android.material.card.MaterialCardView>
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="10dp"
+                            android:text="Personal &amp; Contact Info"
+                            android:textAppearance="?attr/textAppearanceTitleSmall"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <!-- Full Name -->
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:letterSpacing="0.05"
+                        android:text="FULL NAME *"
+                        android:textColor="@color/nav_unselected"
+                        android:textSize="10.5sp"
+                        android:textStyle="bold" />
+
+                    <com.google.android.material.textfield.TextInputLayout
+                        android:id="@+id/tilFullName"
+                        style="@style/Widget.App.TextInputLayout"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="5dp"
+                        app:boxBackgroundColor="#F8FAFC"
+                        app:boxStrokeColor="@color/selector_input_stroke"
+                        app:boxStrokeWidth="1dp"
+                        app:boxStrokeWidthFocused="1.5dp"
+                        app:hintEnabled="false"
+                        app:startIconDrawable="@drawable/ic_person"
+                        app:startIconTint="@color/nav_unselected">
+
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/etFullName"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:hint="Enter your full name"
+                            android:imeOptions="actionNext"
+                            android:inputType="textPersonName"
+                            android:maxLines="1"
+                            android:textSize="13.5sp" />
+                    </com.google.android.material.textfield.TextInputLayout>
+
+                    <!-- Student ID Number + Phone Side-by-side -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:orientation="horizontal">
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginEnd="6dp"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:letterSpacing="0.05"
+                                android:text="STUDENT ID NUMBER"
+                                android:textColor="@color/nav_unselected"
+                                android:textSize="10.5sp"
+                                android:textStyle="bold" />
+
+                            <com.google.android.material.textfield.TextInputLayout
+                                style="@style/Widget.App.TextInputLayout"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="5dp"
+                                app:boxBackgroundColor="#F8FAFC"
+                                app:boxStrokeColor="@color/selector_input_stroke"
+                                app:boxStrokeWidth="1dp"
+                                app:boxStrokeWidthFocused="1.5dp"
+                                app:hintEnabled="false"
+                                app:startIconDrawable="@drawable/ic_person_check"
+                                app:startIconTint="@color/nav_unselected">
+
+                                <com.google.android.material.textfield.TextInputEditText
+                                    android:id="@+id/etStudentId"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:hint="e.g. BSR-2030"
+                                    android:imeOptions="actionNext"
+                                    android:inputType="textCapCharacters"
+                                    android:maxLines="1"
+                                    android:textSize="13.5sp" />
+                            </com.google.android.material.textfield.TextInputLayout>
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="6dp"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:letterSpacing="0.05"
+                                android:text="PHONE NUMBER"
+                                android:textColor="@color/nav_unselected"
+                                android:textSize="10.5sp"
+                                android:textStyle="bold" />
+
+                            <com.google.android.material.textfield.TextInputLayout
+                                style="@style/Widget.App.TextInputLayout"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="5dp"
+                                app:boxBackgroundColor="#F8FAFC"
+                                app:boxStrokeColor="@color/selector_input_stroke"
+                                app:boxStrokeWidth="1dp"
+                                app:boxStrokeWidthFocused="1.5dp"
+                                app:hintEnabled="false"
+                                app:startIconDrawable="@drawable/ic_phone"
+                                app:startIconTint="@color/nav_unselected">
+
+                                <com.google.android.material.textfield.TextInputEditText
+                                    android:id="@+id/etPhone"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:hint="012 345 678"
+                                    android:imeOptions="actionNext"
+                                    android:inputType="phone"
+                                    android:maxLines="1"
+                                    android:textSize="13.5sp" />
+                            </com.google.android.material.textfield.TextInputLayout>
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <!-- Email Address (Read-only) -->
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:letterSpacing="0.05"
+                        android:text="EMAIL ADDRESS (READ-ONLY)"
+                        android:textColor="@color/nav_unselected"
+                        android:textSize="10.5sp"
+                        android:textStyle="bold" />
+
+                    <com.google.android.material.textfield.TextInputLayout
+                        android:id="@+id/tilEmail"
+                        style="@style/Widget.App.TextInputLayout"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="5dp"
+                        app:boxBackgroundColor="@color/bg_page"
+                        app:boxStrokeColor="@color/stroke_soft"
+                        app:boxStrokeWidth="1dp"
+                        app:hintEnabled="false"
+                        app:startIconDrawable="@drawable/ic_mail"
+                        app:startIconTint="@color/nav_unselected">
+
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/etEmail"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:enabled="false"
+                            android:focusable="false"
+                            android:inputType="textEmailAddress"
+                            android:maxLines="1"
+                            android:textColor="@color/nav_unselected"
+                            android:textSize="13.5sp" />
+                    </com.google.android.material.textfield.TextInputLayout>
+
+                    <!-- Bio / About -->
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:letterSpacing="0.05"
+                        android:text="BIO / ABOUT"
+                        android:textColor="@color/nav_unselected"
+                        android:textSize="10.5sp"
+                        android:textStyle="bold" />
+
+                    <com.google.android.material.textfield.TextInputLayout
+                        style="@style/Widget.App.TextInputLayout"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="5dp"
+                        app:boxBackgroundColor="#F8FAFC"
+                        app:boxStrokeColor="@color/selector_input_stroke"
+                        app:boxStrokeWidth="1dp"
+                        app:boxStrokeWidthFocused="1.5dp"
+                        app:hintEnabled="false">
+
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/etAddress"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="top|start"
+                            android:hint="Tell employers about yourself, your goals, or address..."
+                            android:inputType="textMultiLine|textCapSentences"
+                            android:maxLines="5"
+                            android:minLines="3"
+                            android:textSize="13.5sp" />
+                    </com.google.android.material.textfield.TextInputLayout>
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- Card 3: Technical & Design Skills -->
             <com.google.android.material.card.MaterialCardView
                 style="@style/Widget.App.Card"
                 android:layout_width="match_parent"
@@ -387,9 +694,9 @@
                             android:orientation="horizontal">
 
                             <com.google.android.material.card.MaterialCardView
-                                android:layout_width="30dp"
-                                android:layout_height="30dp"
-                                app:cardBackgroundColor="@color/tint_indigo_bg"
+                                android:layout_width="28dp"
+                                android:layout_height="28dp"
+                                app:cardBackgroundColor="@color/tint_green_bg"
                                 app:cardCornerRadius="8dp"
                                 app:cardElevation="0dp"
                                 app:strokeWidth="0dp">
@@ -399,413 +706,106 @@
                                     android:layout_height="16dp"
                                     android:layout_gravity="center"
                                     android:importantForAccessibility="no"
-                                    android:src="@drawable/ic_profile"
-                                    app:tint="@color/tint_indigo" />
+                                    android:src="@drawable/ic_lightbulb"
+                                    app:tint="?attr/colorPrimary" />
                             </com.google.android.material.card.MaterialCardView>
 
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginStart="10dp"
-                                android:text="Personal &amp; Contact Info"
+                                android:text="Skills &amp; Proficiencies"
                                 android:textAppearance="?attr/textAppearanceTitleSmall"
                                 android:textStyle="bold" />
                         </LinearLayout>
 
                         <TextView
+                            android:id="@+id/tvEditSkillsCountBadge"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_gravity="end|center_vertical"
                             android:background="@drawable/bg_chip"
-                            android:backgroundTint="@color/tint_indigo_bg"
+                            android:backgroundTint="@color/tint_green_bg"
                             android:paddingHorizontal="8dp"
-                            android:paddingVertical="2dp"
-                            android:text="✓ Verified ID"
-                            android:textColor="@color/tint_indigo"
+                            android:paddingVertical="3dp"
+                            android:text="0 Skills"
+                            android:textColor="?attr/colorPrimary"
                             android:textSize="10sp"
                             android:textStyle="bold" />
                     </FrameLayout>
 
-                    <!-- Full Name -->
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="14dp"
                         android:letterSpacing="0.05"
-                        android:text="FULL NAME *"
+                        android:text="&lt;/&gt;  ADD A SKILL"
                         android:textColor="@color/nav_unselected"
                         android:textSize="10sp"
                         android:textStyle="bold" />
 
-                    <com.google.android.material.textfield.TextInputLayout
-                        android:id="@+id/tilFullName"
-                        style="@style/Widget.App.TextInputLayout"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="5dp"
-                        app:hintEnabled="false"
-                        app:startIconDrawable="@drawable/ic_profile"
-                        app:startIconTint="@color/nav_unselected">
-
-                        <com.google.android.material.textfield.TextInputEditText
-                            android:id="@+id/etFullName"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:hint="Enter full name"
-                            android:inputType="textPersonName"
-                            android:text="Tep Tida"
-                            android:textSize="13.5sp" />
-                    </com.google.android.material.textfield.TextInputLayout>
-
-                    <!-- DOB + Gender Row -->
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:orientation="horizontal">
-
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1.25"
-                            android:orientation="vertical">
-
-                            <TextView
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:letterSpacing="0.05"
-                                android:text="DATE OF BIRTH"
-                                android:textColor="@color/nav_unselected"
-                                android:textSize="10sp"
-                                android:textStyle="bold" />
-
-                            <com.google.android.material.textfield.TextInputLayout
-                                android:id="@+id/tilDob"
-                                style="@style/Widget.App.TextInputLayout"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="5dp"
-                                app:hintEnabled="false"
-                                app:startIconDrawable="@drawable/ic_event"
-                                app:startIconTint="@color/nav_unselected">
-
-                                <com.google.android.material.textfield.TextInputEditText
-                                    android:id="@+id/etDob"
-                                    android:layout_width="match_parent"
-                                    android:layout_height="wrap_content"
-                                    android:clickable="true"
-                                    android:cursorVisible="false"
-                                    android:focusable="false"
-                                    android:inputType="none"
-                                    android:text="14 October 2004"
-                                    android:textSize="13sp" />
-                            </com.google.android.material.textfield.TextInputLayout>
-                        </LinearLayout>
-
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="10dp"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
-
-                            <TextView
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:letterSpacing="0.05"
-                                android:text="GENDER"
-                                android:textColor="@color/nav_unselected"
-                                android:textSize="10sp"
-                                android:textStyle="bold" />
-
-                            <com.google.android.material.textfield.TextInputLayout
-                                android:id="@+id/tilGender"
-                                style="@style/Widget.App.TextInputLayout"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="5dp"
-                                app:hintEnabled="false"
-                                app:startIconDrawable="@drawable/ic_group"
-                                app:startIconTint="@color/nav_unselected">
-
-                                <com.google.android.material.textfield.TextInputEditText
-                                    android:id="@+id/etGender"
-                                    android:layout_width="match_parent"
-                                    android:layout_height="wrap_content"
-                                    android:clickable="true"
-                                    android:cursorVisible="false"
-                                    android:focusable="false"
-                                    android:inputType="none"
-                                    android:text="Female"
-                                    android:textSize="13sp" />
-                            </com.google.android.material.textfield.TextInputLayout>
-                        </LinearLayout>
-                    </LinearLayout>
-
-                    <!-- Email Address -->
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:letterSpacing="0.05"
-                        android:text="EMAIL ADDRESS *"
-                        android:textColor="@color/nav_unselected"
-                        android:textSize="10sp"
-                        android:textStyle="bold" />
-
-                    <com.google.android.material.textfield.TextInputLayout
-                        android:id="@+id/tilEmail"
-                        style="@style/Widget.App.TextInputLayout"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
                         android:layout_marginTop="5dp"
-                        app:hintEnabled="false"
-                        app:startIconDrawable="@drawable/ic_mail"
-                        app:startIconTint="@color/nav_unselected">
-
-                        <com.google.android.material.textfield.TextInputEditText
-                            android:id="@+id/etEmail"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:hint="student@university.edu.kh"
-                            android:inputType="textEmailAddress"
-                            android:text="helloworld@gmail.com"
-                            android:textSize="13.5sp" />
-                    </com.google.android.material.textfield.TextInputLayout>
-
-                    <!-- GitHub URL -->
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:letterSpacing="0.05"
-                        android:text="GITHUB PORTFOLIO URL"
-                        android:textColor="@color/nav_unselected"
-                        android:textSize="10sp"
-                        android:textStyle="bold" />
-
-                    <com.google.android.material.textfield.TextInputLayout
-                        android:id="@+id/tilGithub"
-                        style="@style/Widget.App.TextInputLayout"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="5dp"
-                        app:hintEnabled="false"
-                        app:startIconDrawable="@drawable/ic_link"
-                        app:startIconTint="@color/tint_indigo">
-
-                        <com.google.android.material.textfield.TextInputEditText
-                            android:id="@+id/etGithub"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:hint="https://github.com/username"
-                            android:inputType="textUri"
-                            android:text="https://github.com"
-                            android:textColor="@color/tint_indigo"
-                            android:textSize="13.5sp" />
-                    </com.google.android.material.textfield.TextInputLayout>
-
-                    <!-- Phone + Nationality Row -->
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:orientation="horizontal">
-
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1.25"
-                            android:orientation="vertical">
-
-                            <TextView
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:letterSpacing="0.05"
-                                android:text="PHONE NUMBER"
-                                android:textColor="@color/nav_unselected"
-                                android:textSize="10sp"
-                                android:textStyle="bold" />
-
-                            <com.google.android.material.textfield.TextInputLayout
-                                android:id="@+id/tilPhone"
-                                style="@style/Widget.App.TextInputLayout"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="5dp"
-                                app:hintEnabled="false"
-                                app:startIconDrawable="@drawable/ic_phone"
-                                app:startIconTint="@color/nav_unselected">
-
-                                <com.google.android.material.textfield.TextInputEditText
-                                    android:id="@+id/etPhone"
-                                    android:layout_width="match_parent"
-                                    android:layout_height="wrap_content"
-                                    android:inputType="phone"
-                                    android:text="+855 12 890 123"
-                                    android:textSize="13sp" />
-                            </com.google.android.material.textfield.TextInputLayout>
-                        </LinearLayout>
-
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="10dp"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
-
-                            <TextView
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:letterSpacing="0.05"
-                                android:text="NATIONALITY"
-                                android:textColor="@color/nav_unselected"
-                                android:textSize="10sp"
-                                android:textStyle="bold" />
-
-                            <com.google.android.material.textfield.TextInputLayout
-                                android:id="@+id/tilNationality"
-                                style="@style/Widget.App.TextInputLayout"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="5dp"
-                                app:hintEnabled="false"
-                                app:startIconDrawable="@drawable/ic_flag"
-                                app:startIconTint="@color/nav_unselected">
-
-                                <com.google.android.material.textfield.TextInputEditText
-                                    android:id="@+id/etNationality"
-                                    android:layout_width="match_parent"
-                                    android:layout_height="wrap_content"
-                                    android:inputType="textCapWords"
-                                    android:text="Cambodian"
-                                    android:textSize="13sp" />
-                            </com.google.android.material.textfield.TextInputLayout>
-                        </LinearLayout>
-                    </LinearLayout>
-
-                    <!-- Current Address -->
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:letterSpacing="0.05"
-                        android:text="CURRENT ADDRESS"
-                        android:textColor="@color/nav_unselected"
-                        android:textSize="10sp"
-                        android:textStyle="bold" />
-
-                    <com.google.android.material.textfield.TextInputLayout
-                        android:id="@+id/tilAddress"
-                        style="@style/Widget.App.TextInputLayout"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="5dp"
-                        app:hintEnabled="false"
-                        app:startIconDrawable="@drawable/ic_location"
-                        app:startIconTint="@color/nav_unselected">
-
-                        <com.google.android.material.textfield.TextInputEditText
-                            android:id="@+id/etAddress"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:inputType="textPostalAddress|textMultiLine"
-                            android:minLines="2"
-                            android:text="Sangkat Toul Tompoung 1, Khan Chamkarmon, Phnom Penh"
-                            android:textSize="13.5sp" />
-                    </com.google.android.material.textfield.TextInputLayout>
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
-
-            <!-- Card 3: Skills & Official Documents -->
-            <com.google.android.material.card.MaterialCardView
-                style="@style/Widget.App.Card"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                app:cardCornerRadius="22dp">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="16dp">
-
-                    <LinearLayout
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
                         android:gravity="center_vertical"
                         android:orientation="horizontal">
 
-                        <com.google.android.material.card.MaterialCardView
-                            android:layout_width="30dp"
-                            android:layout_height="30dp"
-                            app:cardBackgroundColor="@color/tint_green_bg"
-                            app:cardCornerRadius="8dp"
-                            app:cardElevation="0dp"
-                            app:strokeWidth="0dp">
+                        <com.google.android.material.textfield.TextInputLayout
+                            style="@style/Widget.App.TextInputLayout"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            app:boxBackgroundColor="#F8FAFC"
+                            app:boxStrokeColor="@color/selector_input_stroke"
+                            app:boxStrokeWidth="1dp"
+                            app:boxStrokeWidthFocused="1.5dp"
+                            app:hintEnabled="false"
+                            app:startIconDrawable="@drawable/ic_code"
+                            app:startIconTint="@color/nav_unselected">
 
-                            <ImageView
-                                android:layout_width="16dp"
-                                android:layout_height="16dp"
-                                android:layout_gravity="center"
-                                android:importantForAccessibility="no"
-                                android:src="@drawable/ic_lightbulb"
-                                app:tint="?attr/colorPrimary" />
-                        </com.google.android.material.card.MaterialCardView>
+                            <com.google.android.material.textfield.TextInputEditText
+                                android:id="@+id/etLanguages"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:hint="Add a skill (e.g. Docker)..."
+                                android:imeOptions="actionDone"
+                                android:inputType="textCapWords"
+                                android:maxLines="1"
+                                android:textSize="13.5sp" />
+                        </com.google.android.material.textfield.TextInputLayout>
 
-                        <TextView
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnAddSkill"
                             android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="10dp"
-                            android:text="Skills &amp; Official Documents"
-                            android:textAppearance="?attr/textAppearanceTitleSmall"
-                            android:textStyle="bold" />
+                            android:layout_height="48dp"
+                            android:layout_marginStart="8dp"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
+                            android:minWidth="0dp"
+                            android:paddingHorizontal="14dp"
+                            android:text="+ Add"
+                            android:textAllCaps="false"
+                            android:textColor="@color/white"
+                            android:textSize="12.5sp"
+                            android:textStyle="bold"
+                            app:backgroundTint="?attr/colorPrimary"
+                            app:cornerRadius="12dp" />
                     </LinearLayout>
-
-                    <!-- Programming Languages -->
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="14dp"
-                        android:letterSpacing="0.05"
-                        android:text="&lt;/&gt;  PROGRAMMING LANGUAGES (COMMA-SEPARATED)"
-                        android:textColor="@color/nav_unselected"
-                        android:textSize="10sp"
-                        android:textStyle="bold" />
-
-                    <com.google.android.material.textfield.TextInputLayout
-                        android:id="@+id/tilLanguages"
-                        style="@style/Widget.App.TextInputLayout"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="5dp"
-                        app:hintEnabled="false"
-                        app:startIconDrawable="@drawable/ic_code"
-                        app:startIconTint="?attr/colorPrimary">
-
-                        <com.google.android.material.textfield.TextInputEditText
-                            android:id="@+id/etLanguages"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:hint="Kotlin, Java, Python..."
-                            android:inputType="text"
-                            android:text="Kotlin, Java, Python, JavaScript, TypeScript, SQL"
-                            android:textSize="13.5sp" />
-                    </com.google.android.material.textfield.TextInputLayout>
 
                     <com.google.android.material.chip.ChipGroup
                         android:id="@+id/chipGroupPreviewLanguages"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
+                        android:layout_marginTop="10dp"
                         app:chipSpacingHorizontal="6dp"
                         app:chipSpacingVertical="2dp" />
 
                     <TextView
+                        android:id="@+id/tvSuggestionsLabel"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
+                        android:layout_marginTop="12dp"
                         android:letterSpacing="0.05"
                         android:text="QUICK-ADD SKILL SUGGESTIONS"
                         android:textColor="@color/nav_unselected"
@@ -816,167 +816,59 @@
                         android:id="@+id/chipGroupSuggestedSkills"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        app:chipSpacingHorizontal="6dp"
-                        app:chipSpacingVertical="4dp" />
-
-                    <!-- Frameworks & Libraries -->
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="14dp"
-                        android:letterSpacing="0.05"
-                        android:text="⊞  FRAMEWORKS &amp; LIBRARIES (COMMA-SEPARATED)"
-                        android:textColor="@color/nav_unselected"
-                        android:textSize="10sp"
-                        android:textStyle="bold" />
-
-                    <com.google.android.material.textfield.TextInputLayout
-                        android:id="@+id/tilFrameworks"
-                        style="@style/Widget.App.TextInputLayout"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="5dp"
-                        app:hintEnabled="false"
-                        app:startIconDrawable="@drawable/ic_laptop"
-                        app:startIconTint="@color/tint_indigo">
-
-                        <com.google.android.material.textfield.TextInputEditText
-                            android:id="@+id/etFrameworks"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:hint="Jetpack Compose, Android SDK..."
-                            android:inputType="text"
-                            android:text="Jetpack Compose, Android SDK, SQLite / Room, Retrofit, Coroutines"
-                            android:textSize="13.5sp" />
-                    </com.google.android.material.textfield.TextInputLayout>
-
-                    <com.google.android.material.chip.ChipGroup
-                        android:id="@+id/chipGroupPreviewFrameworks"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
+                        android:layout_marginTop="6dp"
                         app:chipSpacingHorizontal="6dp"
                         app:chipSpacingVertical="2dp" />
-
-                    <!-- Official Transcript Upload Box -->
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="14dp"
-                        android:letterSpacing="0.05"
-                        android:text="OFFICIAL UNIVERSITY TRANSCRIPT (PDF)"
-                        android:textColor="@color/nav_unselected"
-                        android:textSize="10sp"
-                        android:textStyle="bold" />
-
-                    <LinearLayout
-                        android:id="@+id/btnUploadTranscript"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:background="@drawable/bg_dashed_border"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:padding="12dp">
-
-                        <com.google.android.material.card.MaterialCardView
-                            android:layout_width="38dp"
-                            android:layout_height="38dp"
-                            app:cardBackgroundColor="@color/tint_green_bg"
-                            app:cardCornerRadius="10dp"
-                            app:cardElevation="0dp"
-                            app:strokeWidth="0dp">
-
-                            <ImageView
-                                android:layout_width="18dp"
-                                android:layout_height="18dp"
-                                android:layout_gravity="center"
-                                android:importantForAccessibility="no"
-                                android:src="@drawable/ic_cloud_upload"
-                                app:tint="?attr/colorPrimary" />
-                        </com.google.android.material.card.MaterialCardView>
-
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="12dp"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
-
-                            <TextView
-                                android:id="@+id/tvTranscriptStatus"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="USEA_Official_Transcript.pdf (2.1 MB)"
-                                android:textAppearance="?attr/textAppearanceTitleSmall"
-                                android:textSize="12.5sp"
-                                android:textStyle="bold" />
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="2dp"
-                                android:text="Tap to replace with a newer digitally signed PDF"
-                                android:textColor="@color/nav_unselected"
-                                android:textSize="11sp" />
-                        </LinearLayout>
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:background="@drawable/bg_chip"
-                            android:backgroundTint="@color/tint_green_bg"
-                            android:paddingHorizontal="10dp"
-                            android:paddingVertical="4dp"
-                            android:text="Replace"
-                            android:textColor="?attr/colorPrimary"
-                            android:textSize="11sp"
-                            android:textStyle="bold" />
-                    </LinearLayout>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
         </LinearLayout>
     </ScrollView>
 
-    <!-- Bottom Sticky Action Bar -->
     <View
         android:layout_width="match_parent"
         android:layout_height="1dp"
         android:background="@color/stroke_soft" />
 
+    <!-- Sticky Bottom Action Bar -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="@color/bg_card"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:padding="16dp">
+        android:paddingHorizontal="16dp"
+        android:paddingVertical="12dp">
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnCancel"
-            style="@style/Widget.Material3.Button.TonalButton"
+            style="@style/Widget.Material3.Button.OutlinedButton"
             android:layout_width="wrap_content"
-            android:layout_height="52dp"
+            android:layout_height="48dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
             android:paddingHorizontal="20dp"
             android:text="Cancel"
-            android:textColor="?attr/colorOnSurface"
+            android:textAllCaps="false"
+            android:textColor="#475569"
             android:textStyle="bold"
-            app:backgroundTint="@color/bg_page"
-            app:cornerRadius="14dp" />
+            app:backgroundTint="@color/white"
+            app:cornerRadius="12dp"
+            app:strokeColor="#CBD5E1"
+            app:strokeWidth="1dp" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnSave"
             android:layout_width="0dp"
-            android:layout_height="52dp"
+            android:layout_height="48dp"
             android:layout_marginStart="10dp"
             android:layout_weight="1"
-            android:text="Save Profile Changes"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:text="✓  Save Profile Changes"
+            android:textAllCaps="false"
+            android:textColor="@color/white"
             android:textStyle="bold"
-            app:cornerRadius="14dp"
-            app:icon="@drawable/ic_check"
-            app:iconGravity="textStart" />
+            app:backgroundTint="?attr/colorPrimary"
+            app:cornerRadius="12dp" />
     </LinearLayout>
 </LinearLayout>
