@@ -1,7 +1,5 @@
 package com.example.internshipms;
 
-import android.app.DatePickerDialog;
-import android.app.TimePickerDialog;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.ContentValues;
@@ -13,14 +11,10 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
 import android.provider.MediaStore;
-import android.text.InputType;
 import android.view.LayoutInflater;
 import android.view.View;
-import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.RadioButton;
-import android.widget.RadioGroup;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -97,7 +91,6 @@ public class CompanyStudentProfileActivity extends AppCompatActivity {
     private MaterialButton btnViewResume;
     private MaterialButton btnMessageCandidate;
 
-    private TextView tvStudentIdNumber;
     private TextView tvStudentEmail;
     private TextView tvStudentPhone;
     private TextView tvStudentBio;
@@ -122,9 +115,13 @@ public class CompanyStudentProfileActivity extends AppCompatActivity {
 
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_company_student_profile);
+        View topBar = findViewById(R.id.topBarStudentProfile);
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
             Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
-            v.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+            v.setPadding(bars.left, 0, bars.right, bars.bottom);
+            if (topBar != null) {
+                topBar.setPadding(0, bars.top, 0, 0);
+            }
             return insets;
         });
 
@@ -149,7 +146,6 @@ public class CompanyStudentProfileActivity extends AppCompatActivity {
         btnViewResume = findViewById(R.id.btnViewResume);
         btnMessageCandidate = findViewById(R.id.btnMessageCandidate);
 
-        tvStudentIdNumber = findViewById(R.id.tvStudentIdNumber);
         tvStudentEmail = findViewById(R.id.tvStudentEmail);
         tvStudentPhone = findViewById(R.id.tvStudentPhone);
         tvStudentBio = findViewById(R.id.tvStudentBio);
@@ -223,7 +219,6 @@ public class CompanyStudentProfileActivity extends AppCompatActivity {
 
         String major = Json.str(student, "Major not specified", "major", "field_of_study");
         String department = Json.str(student, null, "department", "faculty");
-        String studentIdNum = Json.str(student, "Not specified", "student_id_number", "student_code");
         String gpaRaw = Json.str(student, null, "gpa", "cgpa");
         String cohortYear = Json.str(student, "N/A", "cohort_year", "cohort", "graduation_year");
         String email = Json.str(user, "N/A", "email");
@@ -238,7 +233,6 @@ public class CompanyStudentProfileActivity extends AppCompatActivity {
         String subtitle = major + (department != null && !department.isEmpty() ? " · " + department : "");
         tvStudentUniversity.setText(subtitle);
 
-        if (tvStudentIdNumber != null) tvStudentIdNumber.setText(studentIdNum);
         tvStudentEmail.setText(email);
         tvStudentPhone.setText(phone);
         tvStudentBio.setText(bio);
@@ -249,9 +243,9 @@ public class CompanyStudentProfileActivity extends AppCompatActivity {
         if (gpaRaw != null && !gpaRaw.isEmpty()) {
             try {
                 parsedGpa = Double.parseDouble(gpaRaw);
-                gpaDisplayShort = String.format(Locale.US, "★ %.2f", parsedGpa);
+                gpaDisplayShort = String.format(Locale.US, "%.2f", parsedGpa);
             } catch (Exception e) {
-                gpaDisplayShort = "★ " + gpaRaw;
+                gpaDisplayShort = gpaRaw;
             }
         }
         if (tvStatGpa != null) {
@@ -271,15 +265,6 @@ public class CompanyStudentProfileActivity extends AppCompatActivity {
         }
 
         // Copy & Contact Intents
-        View boxStudentIdCopy = findViewById(R.id.boxStudentIdCopy);
-        if (boxStudentIdCopy != null) {
-            boxStudentIdCopy.setOnClickListener(v -> {
-                if (!"Not specified".equalsIgnoreCase(studentIdNum)) {
-                    copyToClipboard("Student ID", studentIdNum);
-                }
-            });
-        }
-
         View btnCopyEmail = findViewById(R.id.btnCopyEmail);
         if (btnCopyEmail != null) {
             btnCopyEmail.setOnClickListener(v -> {
@@ -320,23 +305,34 @@ public class CompanyStudentProfileActivity extends AppCompatActivity {
             });
         }
 
-        // Parse & Render Collapsible Skills Chips
+        // Parse, clean & deduplicate Collapsible Skills Chips (case-insensitive)
         allSkillsList.clear();
+        java.util.Set<String> seenSkills = new java.util.HashSet<>();
         JsonArray skillsArr = Json.list(student, "skills", "skills_list");
+        List<String> rawSkills = new ArrayList<>();
         if (skillsArr.isEmpty() && student.has("skills") && student.get("skills").isJsonPrimitive()) {
             String raw = student.get("skills").getAsString();
             for (String s : raw.split("[,;|]")) {
-                if (!s.trim().isEmpty()) allSkillsList.add(s.trim());
+                rawSkills.add(s);
             }
         } else if (!skillsArr.isEmpty()) {
             for (JsonElement el : skillsArr) {
                 if (el.isJsonPrimitive()) {
-                    String s = el.getAsString().trim();
-                    if (!s.isEmpty()) allSkillsList.add(s);
+                    rawSkills.add(el.getAsString());
                 } else if (el.isJsonObject()) {
                     String s = Json.str(el.getAsJsonObject(), null, "name", "skill");
-                    if (s != null && !s.trim().isEmpty()) allSkillsList.add(s.trim());
+                    if (s != null) rawSkills.add(s);
                 }
+            }
+        }
+        for (String raw : rawSkills) {
+            if (raw == null) continue;
+            String cleaned = raw.trim()
+                    .replaceFirst("(?i)^(or|and)\\s+", "")
+                    .replaceAll("[.,;]+$", "")
+                    .trim();
+            if (!cleaned.isEmpty() && seenSkills.add(cleaned.toLowerCase(Locale.ROOT))) {
+                allSkillsList.add(cleaned);
             }
         }
 
@@ -377,7 +373,7 @@ public class CompanyStudentProfileActivity extends AppCompatActivity {
         boolean hasAnyResume = (primaryResumeUrl != null && !primaryResumeUrl.isEmpty());
         if (tvStatResumeStatus != null) {
             if (hasAnyResume) {
-                tvStatResumeStatus.setText("PDF ✓");
+                tvStatResumeStatus.setText("PDF");
                 tvStatResumeStatus.setTextColor(MaterialColors.getColor(tvStatResumeStatus, androidx.appcompat.R.attr.colorPrimary));
             } else {
                 tvStatResumeStatus.setText("None");
@@ -460,8 +456,6 @@ public class CompanyStudentProfileActivity extends AppCompatActivity {
         if (hasMore && !skillsExpanded) {
             int hiddenCount = total - SKILLS_PREVIEW_LIMIT;
             addSkillChip("+" + hiddenCount + " More", true);
-        } else if (hasMore) {
-            addSkillChip("Show Less ↑", true);
         }
     }
 
@@ -515,24 +509,21 @@ public class CompanyStudentProfileActivity extends AppCompatActivity {
     }
 
     private void showResumeOptionsDialog(int appId, @Nullable String directUrl, String studentName) {
-        String safeFileName = studentName.replaceAll("[^a-zA-Z0-9._-]", "_") + "_Resume.pdf";
-        if (appId > 0 && directUrl != null && !directUrl.isEmpty()) {
-            String[] options = {
-                    "🌐 Open Resume in Browser / PDF Viewer",
-                    "⬇ Download Official PDF to Device"
-            };
-            new MaterialAlertDialogBuilder(this)
-                    .setTitle(studentName + "'s Resume")
-                    .setItems(options, (d, which) -> {
-                        if (which == 0) {
-                            openExternalUrl(directUrl);
-                        } else {
-                            downloadApplicationResumeToDevice(appId, safeFileName, directUrl);
-                        }
-                    })
-                    .show();
-        } else if (appId > 0) {
-            downloadApplicationResumeToDevice(appId, safeFileName, directUrl);
+        String ext = ".pdf";
+        String mime = "application/pdf";
+        if (directUrl != null) {
+            String lower = directUrl.toLowerCase(Locale.ROOT);
+            if (lower.endsWith(".docx")) {
+                ext = ".docx";
+                mime = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+            } else if (lower.endsWith(".doc")) {
+                ext = ".doc";
+                mime = "application/msword";
+            }
+        }
+        String safeFileName = studentName.replaceAll("[^a-zA-Z0-9._-]", "_") + "_Resume" + ext;
+        if (appId > 0) {
+            downloadApplicationResumeToDevice(appId, safeFileName, mime, directUrl);
         } else if (directUrl != null && !directUrl.isEmpty()) {
             openExternalUrl(directUrl);
         } else {
@@ -540,8 +531,9 @@ public class CompanyStudentProfileActivity extends AppCompatActivity {
         }
     }
 
-    private void downloadApplicationResumeToDevice(int appId, String fileName, @Nullable String fallbackUrl) {
-        Toast.makeText(this, "Downloading " + fileName + "...", Toast.LENGTH_SHORT).show();
+    private void downloadApplicationResumeToDevice(int appId, String fileName, String mimeType,
+                                                   @Nullable String fallbackUrl) {
+        Toast.makeText(this, "Opening " + fileName + "...", Toast.LENGTH_SHORT).show();
         if (scrollRefresh != null) scrollRefresh.setRefreshing(true);
 
         repo.downloadApplicationResume(appId).enqueue(new Callback<ResponseBody>() {
@@ -553,24 +545,30 @@ public class CompanyStudentProfileActivity extends AppCompatActivity {
                         openExternalUrl(fallbackUrl);
                     } else {
                         Toast.makeText(CompanyStudentProfileActivity.this,
-                                "No resume PDF attached to this application.", Toast.LENGTH_SHORT).show();
+                                "No resume file attached to this application.", Toast.LENGTH_SHORT).show();
                     }
                     return;
                 }
-                Uri savedUri = savePdfToDownloads(response.body(), fileName);
+                Uri savedUri = saveFileToDownloads(response.body(), fileName, mimeType);
                 if (savedUri != null) {
                     Toast.makeText(CompanyStudentProfileActivity.this,
-                            "Saved to Downloads: " + fileName, Toast.LENGTH_LONG).show();
+                            "Saved to Downloads: " + fileName, Toast.LENGTH_SHORT).show();
                     try {
                         Intent viewIntent = new Intent(Intent.ACTION_VIEW);
-                        viewIntent.setDataAndType(savedUri, "application/pdf");
+                        viewIntent.setDataAndType(savedUri, mimeType);
                         viewIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
                         startActivity(viewIntent);
-                    } catch (Exception ignored) {
+                    } catch (Exception e) {
+                        if (fallbackUrl != null && !fallbackUrl.isEmpty()) {
+                            openExternalUrl(fallbackUrl);
+                        } else {
+                            Toast.makeText(CompanyStudentProfileActivity.this,
+                                    "Saved to Downloads. No viewer app found.", Toast.LENGTH_LONG).show();
+                        }
                     }
                 } else {
                     Toast.makeText(CompanyStudentProfileActivity.this,
-                            "Failed to save PDF file.", Toast.LENGTH_SHORT).show();
+                            "Failed to save resume file.", Toast.LENGTH_SHORT).show();
                 }
             }
 
@@ -588,12 +586,12 @@ public class CompanyStudentProfileActivity extends AppCompatActivity {
     }
 
     @Nullable
-    private Uri savePdfToDownloads(ResponseBody body, String fileName) {
+    private Uri saveFileToDownloads(ResponseBody body, String fileName, String mimeType) {
         try (InputStream in = body.byteStream()) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 ContentValues values = new ContentValues();
                 values.put(MediaStore.Downloads.DISPLAY_NAME, fileName);
-                values.put(MediaStore.Downloads.MIME_TYPE, "application/pdf");
+                values.put(MediaStore.Downloads.MIME_TYPE, mimeType);
                 values.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
                 Uri uri = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
                 if (uri == null) return null;
@@ -658,14 +656,14 @@ public class CompanyStudentProfileActivity extends AppCompatActivity {
 
         if (tvOppBadge != null) {
             if ("internship".equalsIgnoreCase(oppType)) {
-                tvOppBadge.setText("🎓 Intern");
+                tvOppBadge.setText("Intern");
                 tvOppBadge.setBackgroundTintList(ColorStateList.valueOf(ContextCompat.getColor(this, R.color.tint_indigo_bg)));
                 tvOppBadge.setTextColor(ContextCompat.getColor(this, R.color.tint_indigo));
             } else {
-                String lbl = "💼 Job";
-                if ("full_time".equalsIgnoreCase(oppType)) lbl = "💼 Full-Time";
-                else if ("part_time".equalsIgnoreCase(oppType)) lbl = "💼 Part-Time";
-                else if ("contract".equalsIgnoreCase(oppType)) lbl = "💼 Contract";
+                String lbl = "Job";
+                if ("full_time".equalsIgnoreCase(oppType)) lbl = "Full-Time";
+                else if ("part_time".equalsIgnoreCase(oppType)) lbl = "Part-Time";
+                else if ("contract".equalsIgnoreCase(oppType)) lbl = "Contract";
                 tvOppBadge.setText(lbl);
                 tvOppBadge.setBackgroundTintList(ColorStateList.valueOf(ContextCompat.getColor(this, R.color.tint_amber_bg)));
                 tvOppBadge.setTextColor(ContextCompat.getColor(this, R.color.tint_amber));
@@ -674,8 +672,7 @@ public class CompanyStudentProfileActivity extends AppCompatActivity {
 
         if (tvRole != null) tvRole.setText(role);
         if (tvDate != null) {
-            String formattedDate = date.length() >= 10 ? date.substring(0, 10) : date;
-            tvDate.setText("Applied " + formattedDate);
+            tvDate.setText("Applied " + formatAppliedDate(date));
         }
 
         // Cover Letter Box (Expandable on tap)
@@ -717,8 +714,8 @@ public class CompanyStudentProfileActivity extends AppCompatActivity {
             if (tvInterview != null && schedRaw != null && !schedRaw.isEmpty()) {
                 tvInterview.setVisibility(View.VISIBLE);
                 String modeLbl = "online".equalsIgnoreCase(modeRaw) ? "Online Video" : "In-Person";
-                String confLbl = confirmed ? " (Confirmed ✓)" : "";
-                tvInterview.setText("📅 Interview: " + StudentDashboardActivity.formatDateTime(schedRaw)
+                String confLbl = confirmed ? " (Confirmed)" : "";
+                tvInterview.setText("Interview: " + StudentDashboardActivity.formatDateTime(schedRaw)
                         + " • " + modeLbl + confLbl);
             }
 
@@ -726,14 +723,14 @@ public class CompanyStudentProfileActivity extends AppCompatActivity {
                 if ("reschedule_requested".equalsIgnoreCase(intStatus)) {
                     String reason = Json.str(interview, "Candidate requested a different time.", "reschedule_reason");
                     tvRescheduleAlert.setVisibility(View.VISIBLE);
-                    tvRescheduleAlert.setText("⚠ Reschedule Requested: " + reason);
+                    tvRescheduleAlert.setText("Reschedule Requested: " + reason);
                 } else {
                     tvRescheduleAlert.setVisibility(View.GONE);
                 }
             }
 
             if (btnAppSchedule != null) {
-                btnAppSchedule.setText("🔄 Reschedule");
+                btnAppSchedule.setText("Reschedule");
             }
 
             if (btnAppJoinMeeting != null) {
@@ -748,18 +745,27 @@ public class CompanyStudentProfileActivity extends AppCompatActivity {
             if (tvInterview != null) tvInterview.setVisibility(View.GONE);
             if (tvRescheduleAlert != null) tvRescheduleAlert.setVisibility(View.GONE);
             if (btnAppJoinMeeting != null) btnAppJoinMeeting.setVisibility(View.GONE);
-            if (btnAppSchedule != null) btnAppSchedule.setText("📅 Schedule");
+            if (btnAppSchedule != null) btnAppSchedule.setText("Schedule");
         }
 
         if (tvStatus != null) {
             applyStatusBadge(tvStatus, status);
         }
 
-        // Schedule / Reschedule Interview Button
+        // Schedule / Reschedule Interview Button (Unified Material 3 Bottom Sheet)
         if (btnAppSchedule != null && appId > 0) {
             final int finalInterviewId = interviewId;
+            final JsonObject finalInterview = interview;
             btnAppSchedule.setOnClickListener(v ->
-                    showScheduleOrRescheduleDialog(appId, finalInterviewId, studentName, defaultLocation));
+                    ScheduleInterviewBottomSheet.show(
+                            getSupportFragmentManager(),
+                            appId,
+                            finalInterviewId,
+                            studentName,
+                            role,
+                            defaultLocation,
+                            finalInterview,
+                            this::loadStudentProfile));
         }
 
         // CV button
@@ -794,124 +800,6 @@ public class CompanyStudentProfileActivity extends AppCompatActivity {
         row.setOnClickListener(openReview);
 
         containerStudentApplications.addView(row);
-    }
-
-    private void showScheduleOrRescheduleDialog(int appId, int existingInterviewId,
-                                                String candidateName, String defaultLocation) {
-        LocalDate tomorrow = LocalDate.now().plusDays(1);
-        DatePickerDialog dateDlg = new DatePickerDialog(
-                this,
-                (dp, year, month, day) -> {
-                    TimePickerDialog timeDlg = new TimePickerDialog(
-                            this,
-                            (tp, hour, minute) -> {
-                                String scheduledAt = String.format(Locale.US,
-                                        "%04d-%02d-%02d %02d:%02d:00",
-                                        year, month + 1, day, hour, minute);
-                                showInterviewDetailsDialog(appId, existingInterviewId,
-                                        candidateName, scheduledAt, defaultLocation);
-                            },
-                            10, 0, false);
-                    timeDlg.setTitle("Select Interview Time");
-                    timeDlg.show();
-                },
-                tomorrow.getYear(),
-                tomorrow.getMonthValue() - 1,
-                tomorrow.getDayOfMonth());
-        dateDlg.getDatePicker().setMinDate(System.currentTimeMillis() + 3_600_000L);
-        dateDlg.setTitle(existingInterviewId > 0 ? "Select New Interview Date" : "Select Interview Date");
-        dateDlg.show();
-    }
-
-    private void showInterviewDetailsDialog(int appId, int existingInterviewId,
-                                            String candidateName, String scheduledAt,
-                                            String defaultLocation) {
-        float density = getResources().getDisplayMetrics().density;
-        int pad = (int) (20 * density);
-
-        LinearLayout layout = new LinearLayout(this);
-        layout.setOrientation(LinearLayout.VERTICAL);
-        layout.setPadding(pad, (int) (12 * density), pad, 0);
-
-        RadioGroup rgMode = new RadioGroup(this);
-        rgMode.setOrientation(RadioGroup.HORIZONTAL);
-        RadioButton rbInPerson = new RadioButton(this);
-        rbInPerson.setId(View.generateViewId());
-        rbInPerson.setText("In-Person Office");
-        rbInPerson.setChecked(true);
-        RadioButton rbOnline = new RadioButton(this);
-        rbOnline.setId(View.generateViewId());
-        rbOnline.setText("Online Video");
-        rgMode.addView(rbInPerson);
-        rgMode.addView(rbOnline);
-        layout.addView(rgMode);
-
-        EditText etLocLink = new EditText(this);
-        etLocLink.setHint("Office Location or Google Meet / Zoom Link");
-        etLocLink.setText(defaultLocation);
-        etLocLink.setInputType(InputType.TYPE_CLASS_TEXT);
-        layout.addView(etLocLink);
-
-        EditText etNotes = new EditText(this);
-        etNotes.setHint("Interview instructions / notes for student...");
-        etNotes.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
-        layout.addView(etNotes);
-
-        rgMode.setOnCheckedChangeListener((g, id) -> {
-            if (id == rbOnline.getId()) {
-                etLocLink.setText("https://meet.google.com/new");
-            } else {
-                etLocLink.setText(defaultLocation);
-            }
-        });
-
-        String dialogTitle = (existingInterviewId > 0 ? "Reschedule • " : "Schedule • ")
-                + scheduledAt.substring(0, 16);
-
-        new MaterialAlertDialogBuilder(this)
-                .setTitle(dialogTitle)
-                .setView(layout)
-                .setPositiveButton(existingInterviewId > 0 ? "Update Schedule" : "Send Invitation", (d, w) -> {
-                    String mode = rgMode.getCheckedRadioButtonId() == rbOnline.getId()
-                            ? "online" : "in_person";
-                    String locOrLink = etLocLink.getText() == null ? "" : etLocLink.getText().toString().trim();
-                    if (locOrLink.isEmpty()) locOrLink = defaultLocation;
-                    String notes = etNotes.getText() == null ? "" : etNotes.getText().toString().trim();
-
-                    JsonObject payload = new JsonObject();
-                    payload.addProperty("scheduled_at", scheduledAt);
-                    payload.addProperty("meeting_type", mode);
-                    payload.addProperty("location_or_link", locOrLink);
-                    if (!notes.isEmpty()) payload.addProperty("notes", notes);
-
-                    if (scrollRefresh != null) scrollRefresh.setRefreshing(true);
-
-                    CompanyRepository.JsonResult cb = new CompanyRepository.JsonResult() {
-                        @Override
-                        public void onSuccess(@NonNull JsonObject body) {
-                            if (scrollRefresh != null) scrollRefresh.setRefreshing(false);
-                            Toast.makeText(CompanyStudentProfileActivity.this,
-                                    "Interview scheduled with " + candidateName + "! 🎉",
-                                    Toast.LENGTH_SHORT).show();
-                            loadStudentProfile();
-                        }
-
-                        @Override
-                        public void onError(@NonNull ApiError error) {
-                            if (scrollRefresh != null) scrollRefresh.setRefreshing(false);
-                            Toast.makeText(CompanyStudentProfileActivity.this,
-                                    error.message, Toast.LENGTH_LONG).show();
-                        }
-                    };
-
-                    if (existingInterviewId > 0) {
-                        repo.updateInterview(existingInterviewId, payload, cb);
-                    } else {
-                        repo.scheduleInterview(appId, payload, cb);
-                    }
-                })
-                .setNegativeButton("Cancel", null)
-                .show();
     }
 
     private void applyStatusBadge(TextView tv, String status) {
@@ -960,6 +848,20 @@ public class CompanyStudentProfileActivity extends AppCompatActivity {
         tv.setText(label);
         tv.setBackgroundTintList(ColorStateList.valueOf(bgColor));
         tv.setTextColor(textColor);
+    }
+
+    private static String formatAppliedDate(String rawDate) {
+        if (rawDate == null || rawDate.trim().isEmpty()) return "recently";
+        String trimmed = rawDate.trim();
+        if (trimmed.length() >= 10) {
+            try {
+                java.time.LocalDate d = java.time.LocalDate.parse(trimmed.substring(0, 10));
+                return d.format(java.time.format.DateTimeFormatter.ofPattern("MMM dd, yyyy", Locale.US));
+            } catch (Exception ignored) {
+            }
+            return trimmed.substring(0, 10);
+        }
+        return trimmed;
     }
 
     private static String initials(String name) {

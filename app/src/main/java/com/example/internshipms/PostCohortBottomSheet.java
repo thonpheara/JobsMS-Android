@@ -1,6 +1,5 @@
 package com.example.internshipms;
 
-import android.app.DatePickerDialog;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -113,15 +112,35 @@ public class PostCohortBottomSheet extends BottomSheetDialogFragment {
                 if (!txt.isEmpty()) current = LocalDate.parse(txt.substring(0, Math.min(10, txt.length())));
             } catch (Exception ignored) {
             }
-            DatePickerDialog dlg = new DatePickerDialog(
-                    requireContext(),
-                    (picker, y, m, d) -> etDeadline.setText(
-                            String.format(Locale.US, "%04d-%02d-%02d", y, m + 1, d)),
-                    current.getYear(),
-                    current.getMonthValue() - 1,
-                    current.getDayOfMonth());
-            dlg.getDatePicker().setMinDate(System.currentTimeMillis() + 86_400_000L);
-            dlg.show();
+            long tomorrowUtc = LocalDate.now().plusDays(1)
+                    .atStartOfDay(java.time.ZoneOffset.UTC)
+                    .toInstant()
+                    .toEpochMilli();
+            long initialMillis = current
+                    .atStartOfDay(java.time.ZoneOffset.UTC)
+                    .toInstant()
+                    .toEpochMilli();
+            com.google.android.material.datepicker.CalendarConstraints constraints =
+                    new com.google.android.material.datepicker.CalendarConstraints.Builder()
+                            .setValidator(com.google.android.material.datepicker.DateValidatorPointForward.from(tomorrowUtc))
+                            .build();
+
+            com.google.android.material.datepicker.MaterialDatePicker<Long> picker =
+                    com.google.android.material.datepicker.MaterialDatePicker.Builder.datePicker()
+                            .setTitleText("Select Application Deadline")
+                            .setSelection(Math.max(initialMillis, tomorrowUtc))
+                            .setCalendarConstraints(constraints)
+                            .build();
+
+            picker.addOnPositiveButtonClickListener(selection -> {
+                if (selection != null) {
+                    LocalDate chosen = java.time.Instant.ofEpochMilli(selection)
+                            .atZone(java.time.ZoneOffset.UTC)
+                            .toLocalDate();
+                    etDeadline.setText(chosen.toString());
+                }
+            });
+            picker.show(getChildFragmentManager(), "cohort_deadline_material_picker");
         });
 
         // Pre-populate if editing an existing listing

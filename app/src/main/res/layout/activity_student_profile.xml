@@ -8,78 +8,85 @@
     android:orientation="vertical">
 
     <!-- Top Bar -->
-    <FrameLayout
+    <LinearLayout
+        android:id="@+id/topBarStudentProfileMain"
         android:layout_width="match_parent"
-        android:layout_height="64dp"
+        android:layout_height="wrap_content"
         android:background="@color/bg_card"
-        android:paddingHorizontal="16dp">
+        android:orientation="vertical">
 
-        <LinearLayout
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="start|center_vertical"
-            android:orientation="vertical">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Student Profile"
-                android:textAppearance="?attr/textAppearanceTitleLarge"
-                android:textSize="20sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:text="Your academic record, skills &amp; resume"
-                android:textColor="@color/nav_unselected"
-                android:textSize="12sp" />
-        </LinearLayout>
-
-        <!-- Notification Bell + Unread Red Dot -->
         <FrameLayout
-            android:id="@+id/btnNotifications"
-            android:layout_width="42dp"
-            android:layout_height="42dp"
-            android:layout_gravity="end|center_vertical"
-            android:clickable="true"
-            android:focusable="true">
+            android:layout_width="match_parent"
+            android:layout_height="64dp"
+            android:paddingHorizontal="16dp">
 
-            <com.google.android.material.card.MaterialCardView
-                android:layout_width="38dp"
-                android:layout_height="38dp"
-                android:layout_gravity="center"
-                app:cardBackgroundColor="@color/bg_page"
-                app:cardCornerRadius="19dp"
-                app:cardElevation="0dp"
-                app:strokeColor="@color/stroke_soft"
-                app:strokeWidth="1dp">
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="start|center_vertical"
+                android:orientation="vertical">
 
-                <ImageView
-                    android:layout_width="19dp"
-                    android:layout_height="19dp"
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Student Profile"
+                    android:textAppearance="?attr/textAppearanceTitleLarge"
+                    android:textSize="20sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="Your academic record, skills &amp; resume"
+                    android:textColor="@color/nav_unselected"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
+            <!-- Notification Bell + Unread Red Dot -->
+            <FrameLayout
+                android:id="@+id/btnNotifications"
+                android:layout_width="42dp"
+                android:layout_height="42dp"
+                android:layout_gravity="end|center_vertical"
+                android:clickable="true"
+                android:focusable="true">
+
+                <com.google.android.material.card.MaterialCardView
+                    android:layout_width="38dp"
+                    android:layout_height="38dp"
                     android:layout_gravity="center"
-                    android:importantForAccessibility="no"
-                    android:src="@drawable/ic_notifications"
-                    app:tint="?attr/colorOnSurface" />
-            </com.google.android.material.card.MaterialCardView>
+                    app:cardBackgroundColor="@color/bg_page"
+                    app:cardCornerRadius="19dp"
+                    app:cardElevation="0dp"
+                    app:strokeColor="@color/stroke_soft"
+                    app:strokeWidth="1dp">
 
-            <com.google.android.material.card.MaterialCardView
-                android:id="@+id/dotUnread"
-                android:layout_width="10dp"
-                android:layout_height="10dp"
-                android:layout_gravity="top|end"
-                android:layout_marginTop="3dp"
-                android:layout_marginEnd="3dp"
-                android:visibility="gone"
-                app:cardBackgroundColor="@color/tint_red"
-                app:cardCornerRadius="5dp"
-                app:cardElevation="0dp"
-                app:strokeColor="@color/bg_card"
-                app:strokeWidth="1.5dp" />
+                    <ImageView
+                        android:layout_width="19dp"
+                        android:layout_height="19dp"
+                        android:layout_gravity="center"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_notifications"
+                        app:tint="?attr/colorOnSurface" />
+                </com.google.android.material.card.MaterialCardView>
+
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/dotUnread"
+                    android:layout_width="10dp"
+                    android:layout_height="10dp"
+                    android:layout_gravity="top|end"
+                    android:layout_marginTop="3dp"
+                    android:layout_marginEnd="3dp"
+                    android:visibility="gone"
+                    app:cardBackgroundColor="@color/tint_red"
+                    app:cardCornerRadius="5dp"
+                    app:cardElevation="0dp"
+                    app:strokeColor="@color/bg_card"
+                    app:strokeWidth="1.5dp" />
+            </FrameLayout>
         </FrameLayout>
-    </FrameLayout>
+    </LinearLayout>
 
     <View
         android:layout_width="match_parent"
@@ -1051,7 +1058,7 @@
                             <com.google.android.material.card.MaterialCardView
                                 android:layout_width="32dp"
                                 android:layout_height="32dp"
-                                app:cardBackgroundColor="@color/tint_indigo_bg"
+                                app:cardBackgroundColor="@color/tint_green_bg"
                                 app:cardCornerRadius="8dp"
                                 app:cardElevation="0dp"
                                 app:strokeWidth="0dp">
@@ -1062,7 +1069,7 @@
                                     android:layout_gravity="center"
                                     android:importantForAccessibility="no"
                                     android:src="@drawable/ic_shield"
-                                    app:tint="@color/tint_indigo" />
+                                    app:tint="@color/tint_green" />
                             </com.google.android.material.card.MaterialCardView>
 
                             <TextView
@@ -1190,7 +1197,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="8dp"
-                        android:text="Log Out of Portal"
+                        android:text="Sign Out"
                         android:textColor="@color/tint_red"
                         android:textSize="14sp"
                         android:textStyle="bold" />

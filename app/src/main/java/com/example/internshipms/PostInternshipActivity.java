@@ -1,6 +1,5 @@
 package com.example.internshipms;
 
-import android.app.DatePickerDialog;
 import android.content.Context;
 import android.content.Intent;
 import android.content.res.ColorStateList;
@@ -71,10 +70,10 @@ public class PostInternshipActivity extends AppCompatActivity {
     };
 
     private static final String[] OPP_TYPE_LABELS = {
-            "🎓 Internship (Student Practicum)",
-            "💼 Full-Time Job (Permanent Role)",
-            "🕒 Part-Time Job (Flexible Hours)",
-            "📄 Contract Job (Project Based)"
+            "Internship (Student Practicum)",
+            "Full-Time Job (Permanent Role)",
+            "Part-Time Job (Flexible Hours)",
+            "Contract Job (Project Based)"
     };
 
     private static final String[] EXP_LEVEL_VALUES = {
@@ -82,10 +81,10 @@ public class PostInternshipActivity extends AppCompatActivity {
     };
 
     private static final String[] EXP_LEVEL_LABELS = {
-            "🌱 No Experience (Any Student / Beginner)",
-            "🎓 Entry Level (0 - 1 yr)",
-            "⚡ Junior (1 - 2 yrs)",
-            "🚀 Mid-Level (3+ yrs)"
+            "No Experience (Any Student / Beginner)",
+            "Entry Level (0 - 1 yr)",
+            "Junior (1 - 2 yrs)",
+            "Mid-Level (3+ yrs)"
     };
 
     public static void launch(Context context) {
@@ -148,9 +147,15 @@ public class PostInternshipActivity extends AppCompatActivity {
 
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_post_internship);
+        View topBarPost = findViewById(R.id.topBarPost);
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
             Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
-            v.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+            if (topBarPost != null) {
+                topBarPost.setPadding(0, bars.top, 0, 0);
+                v.setPadding(bars.left, 0, bars.right, bars.bottom);
+            } else {
+                v.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+            }
             return insets;
         });
 
@@ -240,9 +245,14 @@ public class PostInternshipActivity extends AppCompatActivity {
         }
 
         findViewById(R.id.btnSlotsMinus).setOnClickListener(v -> {
-            if (openSlots > 1) {
+            int minSlots = editingPost != null
+                    ? Math.max(1, Json.integer(editingPost, 0, "accepted_count", "filled_slots"))
+                    : 1;
+            if (openSlots > minSlots) {
                 openSlots--;
                 tvSlotsCount.setText(String.valueOf(openSlots));
+            } else if (minSlots > 1) {
+                toast("Cannot lower slots below already accepted candidates (" + minSlots + ").");
             }
         });
 
@@ -277,12 +287,23 @@ public class PostInternshipActivity extends AppCompatActivity {
     private void populateFromExistingPost(@NonNull JsonObject post) {
         String existingStatus = Json.str(post, "", "status").toLowerCase(Locale.ROOT);
         tvHeaderTitle.setText("Edit Opportunity");
+        TextView tvSub = findViewById(R.id.tvHeaderSubtitle);
+        if (tvSub != null) tvSub.setText("Update opportunity details");
+        TextView tvCaption = findViewById(R.id.tvSubmitCaption);
         if ("rejected".equals(existingStatus) || "draft".equals(existingStatus)) {
             btnSubmitApproval.setText("Save & Submit for Approval");
+            btnSubmitApproval.setIconResource(R.drawable.ic_send);
             btnSaveDraft.setVisibility(View.VISIBLE);
+            if (tvCaption != null) {
+                tvCaption.setText("Submitting will send this posting for admin review.");
+            }
         } else {
             btnSubmitApproval.setText("Save Changes");
+            btnSubmitApproval.setIconResource(R.drawable.ic_check);
             btnSaveDraft.setVisibility(View.GONE);
+            if (tvCaption != null) {
+                tvCaption.setText("Changes will update your posting immediately.");
+            }
         }
 
         etJobTitle.setText(Json.str(post, "", "title"));
@@ -370,13 +391,8 @@ public class PostInternshipActivity extends AppCompatActivity {
                 break;
             }
         }
-        new MaterialAlertDialogBuilder(this)
-                .setTitle("Select Listing Type")
-                .setSingleChoiceItems(OPP_TYPE_LABELS, checked, (dialog, which) -> {
-                    selectOpportunityType(OPP_TYPE_VALUES[which]);
-                    dialog.dismiss();
-                })
-                .show();
+        showOptionPickerSheet("Select Listing Type", OPP_TYPE_LABELS, checked,
+                which -> selectOpportunityType(OPP_TYPE_VALUES[which]));
     }
 
     private void selectOpportunityType(String oppType) {
@@ -423,13 +439,8 @@ public class PostInternshipActivity extends AppCompatActivity {
                 break;
             }
         }
-        new MaterialAlertDialogBuilder(this)
-                .setTitle("Select Experience Level")
-                .setSingleChoiceItems(EXP_LEVEL_LABELS, checked, (dialog, which) -> {
-                    selectExperienceLevel(EXP_LEVEL_VALUES[which]);
-                    dialog.dismiss();
-                })
-                .show();
+        showOptionPickerSheet("Select Experience Level", EXP_LEVEL_LABELS, checked,
+                which -> selectExperienceLevel(EXP_LEVEL_VALUES[which]));
     }
 
     private void selectExperienceLevel(String level) {
@@ -455,14 +466,85 @@ public class PostInternshipActivity extends AppCompatActivity {
                 break;
             }
         }
-        new MaterialAlertDialogBuilder(this)
-                .setTitle("Select Position Category")
-                .setSingleChoiceItems(CATEGORIES, checked, (dialog, which) -> {
-                    selectedCategory = CATEGORIES[which];
-                    tvSelectedCategory.setText(selectedCategory);
-                    dialog.dismiss();
-                })
-                .show();
+        showOptionPickerSheet("Select Position Category", CATEGORIES, checked, which -> {
+            selectedCategory = CATEGORIES[which];
+            tvSelectedCategory.setText(selectedCategory);
+        });
+    }
+
+    private void showOptionPickerSheet(String title, String[] options, int selectedIndex,
+                                       java.util.function.IntConsumer onSelect) {
+        com.google.android.material.bottomsheet.BottomSheetDialog sheet =
+                new com.google.android.material.bottomsheet.BottomSheetDialog(this);
+        View view = LayoutInflater.from(this).inflate(R.layout.sheet_option_picker, null);
+        sheet.setContentView(view);
+        View sheetContainer = sheet.findViewById(com.google.android.material.R.id.design_bottom_sheet);
+        if (sheetContainer != null) {
+            sheetContainer.setBackgroundColor(Color.TRANSPARENT);
+        }
+
+        ((TextView) view.findViewById(R.id.tvPickerTitle)).setText(title);
+        View btnClose = view.findViewById(R.id.btnClosePicker);
+        if (btnClose != null) btnClose.setOnClickListener(v -> sheet.dismiss());
+
+        LinearLayout list = view.findViewById(R.id.containerPickerOptions);
+        float density = getResources().getDisplayMetrics().density;
+        int padH = Math.round(14 * density);
+        int padV = Math.round(13 * density);
+        int marginB = Math.round(6 * density);
+
+        for (int i = 0; i < options.length; i++) {
+            final int idx = i;
+            boolean isSelected = (i == selectedIndex);
+
+            MaterialCardView rowCard = new MaterialCardView(this);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.bottomMargin = marginB;
+            rowCard.setLayoutParams(lp);
+            rowCard.setRadius(12 * density);
+            rowCard.setCardElevation(0f);
+            rowCard.setStrokeWidth(Math.round(density));
+            rowCard.setCardBackgroundColor(isSelected ? Color.parseColor("#F0FDF4") : Color.WHITE);
+            rowCard.setStrokeColor(isSelected
+                    ? Color.parseColor("#BBF7D0")
+                    : ContextCompat.getColor(this, R.color.stroke_soft));
+            rowCard.setClickable(true);
+            rowCard.setFocusable(true);
+
+            LinearLayout inner = new LinearLayout(this);
+            inner.setOrientation(LinearLayout.HORIZONTAL);
+            inner.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            inner.setPadding(padH, padV, padH, padV);
+
+            TextView tv = new TextView(this);
+            tv.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            tv.setText(options[i]);
+            tv.setTextSize(13.5f);
+            tv.setTypeface(null, isSelected ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
+            tv.setTextColor(isSelected
+                    ? ContextCompat.getColor(this, R.color.tint_green)
+                    : Color.parseColor("#0F172A"));
+            inner.addView(tv);
+
+            if (isSelected) {
+                android.widget.ImageView check = new android.widget.ImageView(this);
+                int sz = Math.round(18 * density);
+                check.setLayoutParams(new LinearLayout.LayoutParams(sz, sz));
+                check.setImageResource(R.drawable.ic_check_circle);
+                check.setColorFilter(ContextCompat.getColor(this, R.color.tint_green));
+                inner.addView(check);
+            }
+
+            rowCard.addView(inner);
+            rowCard.setOnClickListener(v -> {
+                onSelect.accept(idx);
+                sheet.dismiss();
+            });
+            list.addView(rowCard);
+        }
+
+        sheet.show();
     }
 
     private void preloadCompanyProfile() {
@@ -491,17 +573,35 @@ public class PostInternshipActivity extends AppCompatActivity {
     }
 
     private void showDeadlinePicker() {
-        DatePickerDialog dlg = new DatePickerDialog(
-                this,
-                (picker, y, m, d) -> {
-                    selectedDeadline = LocalDate.of(y, m + 1, d);
-                    updateDeadlineLabel();
-                },
-                selectedDeadline.getYear(),
-                selectedDeadline.getMonthValue() - 1,
-                selectedDeadline.getDayOfMonth());
-        dlg.getDatePicker().setMinDate(System.currentTimeMillis() + 86_400_000L);
-        dlg.show();
+        long tomorrowUtc = LocalDate.now().plusDays(1)
+                .atStartOfDay(java.time.ZoneOffset.UTC)
+                .toInstant()
+                .toEpochMilli();
+        long initialMillis = selectedDeadline
+                .atStartOfDay(java.time.ZoneOffset.UTC)
+                .toInstant()
+                .toEpochMilli();
+        com.google.android.material.datepicker.CalendarConstraints constraints =
+                new com.google.android.material.datepicker.CalendarConstraints.Builder()
+                        .setValidator(com.google.android.material.datepicker.DateValidatorPointForward.from(tomorrowUtc))
+                        .build();
+
+        com.google.android.material.datepicker.MaterialDatePicker<Long> picker =
+                com.google.android.material.datepicker.MaterialDatePicker.Builder.datePicker()
+                        .setTitleText("Select Application Deadline")
+                        .setSelection(Math.max(initialMillis, tomorrowUtc))
+                        .setCalendarConstraints(constraints)
+                        .build();
+
+        picker.addOnPositiveButtonClickListener(selection -> {
+            if (selection != null) {
+                selectedDeadline = java.time.Instant.ofEpochMilli(selection)
+                        .atZone(java.time.ZoneOffset.UTC)
+                        .toLocalDate();
+                updateDeadlineLabel();
+            }
+        });
+        picker.show(getSupportFragmentManager(), "post_deadline_material_picker");
     }
 
     private void updateDeadlineLabel() {
@@ -535,9 +635,16 @@ public class PostInternshipActivity extends AppCompatActivity {
 
     private void renderBullets(LinearLayout container, List<String> items, String label) {
         container.removeAllViews();
+        boolean isResp = "Responsibility".equalsIgnoreCase(label);
+        TextView tvSectionLabel = findViewById(isResp ? R.id.tvResponsibilitiesLabel : R.id.tvQualificationsLabel);
+        if (tvSectionLabel != null) {
+            String base = isResp ? "Responsibilities" : "Qualifications";
+            tvSectionLabel.setText(items.isEmpty() ? base : base + " (" + items.size() + ")");
+        }
         if (items.isEmpty()) {
             TextView emptyView = new TextView(this);
-            emptyView.setText("No " + label.toLowerCase(Locale.ROOT) + "s added yet. Tap '+ Add " + label + "' above.");
+            String plural = isResp ? "responsibilities" : "qualifications";
+            emptyView.setText("No " + plural + " added yet. Tap '+ Add " + label + "' above.");
             emptyView.setTextColor(ContextCompat.getColor(this, R.color.nav_unselected));
             emptyView.setTextSize(12f);
             int padV = (int) (6 * getResources().getDisplayMetrics().density);
@@ -564,63 +671,78 @@ public class PostInternshipActivity extends AppCompatActivity {
     }
 
     private void showAddBulletDialog(String title, List<String> items, LinearLayout container) {
-        EditText input = createDialogInput("");
-        FrameLayout wrapper = wrapDialogInput(input);
-
-        new MaterialAlertDialogBuilder(this)
-                .setTitle(title)
-                .setView(wrapper)
-                .setPositiveButton("Add", (d, w) -> {
-                    String val = input.getText() == null ? "" : input.getText().toString().trim();
-                    if (!val.isEmpty()) {
-                        items.add(val);
-                        renderBullets(container, items, title.replace("Add ", ""));
-                    }
-                })
-                .setNegativeButton("Cancel", null)
-                .show();
+        String label = title.replace("Add ", "");
+        showBulletBottomSheet(title, "", "Add", label, val -> {
+            items.add(val);
+            renderBullets(container, items, label);
+        });
     }
 
     private void showEditBulletDialog(String title, List<String> items, int index,
                                       LinearLayout container, String label) {
-        EditText input = createDialogInput(items.get(index));
-        FrameLayout wrapper = wrapDialogInput(input);
-
-        new MaterialAlertDialogBuilder(this)
-                .setTitle(title)
-                .setView(wrapper)
-                .setPositiveButton("Save", (d, w) -> {
-                    String val = input.getText() == null ? "" : input.getText().toString().trim();
-                    if (!val.isEmpty()) {
-                        items.set(index, val);
-                        renderBullets(container, items, label);
-                    }
-                })
-                .setNegativeButton("Cancel", null)
-                .show();
+        showBulletBottomSheet(title, items.get(index), "Save Changes", label, val -> {
+            items.set(index, val);
+            renderBullets(container, items, label);
+        });
     }
 
-    private EditText createDialogInput(String initialText) {
-        EditText input = new EditText(this);
-        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
-                | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
-        input.setMinLines(2);
-        input.setText(initialText);
-        input.setSelection(initialText.length());
-        input.setHint("Enter details...");
-        return input;
-    }
+    private void showBulletBottomSheet(String title, String initialText, String confirmText,
+                                       String label, java.util.function.Consumer<String> onSave) {
+        com.google.android.material.bottomsheet.BottomSheetDialog sheet =
+                new com.google.android.material.bottomsheet.BottomSheetDialog(this);
+        View view = LayoutInflater.from(this).inflate(R.layout.sheet_bullet_input, null);
+        sheet.setContentView(view);
+        View sheetContainer = sheet.findViewById(com.google.android.material.R.id.design_bottom_sheet);
+        if (sheetContainer != null) {
+            sheetContainer.setBackgroundColor(Color.TRANSPARENT);
+        }
 
-    private FrameLayout wrapDialogInput(EditText input) {
-        FrameLayout container = new FrameLayout(this);
-        int pad = (int) (20 * getResources().getDisplayMetrics().density);
-        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.setMargins(pad, pad / 2, pad, 0);
-        input.setLayoutParams(lp);
-        container.addView(input);
-        return container;
+        boolean isResp = "Responsibility".equalsIgnoreCase(label);
+        ((TextView) view.findViewById(R.id.tvBulletSheetTitle)).setText(title);
+        ((TextView) view.findViewById(R.id.tvBulletSheetSubtitle)).setText(
+                isResp ? "Describe a key day-to-day duty for this role"
+                        : "Specify a skill, tool, or academic requirement");
+
+        android.widget.ImageView ivIcon = view.findViewById(R.id.ivBulletIcon);
+        if (ivIcon != null) {
+            ivIcon.setImageResource(isResp ? R.drawable.ic_checklist : R.drawable.ic_check_circle);
+        }
+
+        com.google.android.material.textfield.TextInputLayout til = view.findViewById(R.id.tilBulletInput);
+        com.google.android.material.textfield.TextInputEditText et = view.findViewById(R.id.etBulletInput);
+        et.setHint(isResp
+                ? "e.g. Build REST APIs and collaborate with the mobile team..."
+                : "e.g. Basic experience with Java, Kotlin, or Laravel...");
+        if (initialText != null && !initialText.isEmpty()) {
+            et.setText(initialText);
+            et.setSelection(initialText.length());
+        }
+        et.addTextChangedListener(new android.text.TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
+                if (til.getError() != null) til.setError(null);
+            }
+            @Override public void afterTextChanged(android.text.Editable s) {}
+        });
+
+        View btnClose = view.findViewById(R.id.btnCloseBulletSheet);
+        if (btnClose != null) btnClose.setOnClickListener(v -> sheet.dismiss());
+        view.findViewById(R.id.btnCancelBullet).setOnClickListener(v -> sheet.dismiss());
+
+        MaterialButton btnSave = view.findViewById(R.id.btnSaveBullet);
+        btnSave.setText(confirmText);
+        btnSave.setOnClickListener(v -> {
+            String val = et.getText() == null ? "" : et.getText().toString().trim();
+            if (val.isEmpty()) {
+                til.setError("Please enter details first.");
+                et.requestFocus();
+                return;
+            }
+            onSave.accept(val);
+            sheet.dismiss();
+        });
+
+        sheet.show();
     }
 
     // ── Submit to CompanyApiController@storePost / updatePost ────────────────
@@ -642,8 +764,8 @@ public class PostInternshipActivity extends AppCompatActivity {
                 etLocation.requestFocus();
                 return;
             }
-            if (description.length() < 10) {
-                etDescription.setError("Please enter a job description");
+            if (description.length() < 30) {
+                etDescription.setError("Description must be at least 30 characters");
                 etDescription.requestFocus();
                 return;
             }
@@ -685,27 +807,54 @@ public class PostInternshipActivity extends AppCompatActivity {
         boolean disclosed = switchDiscloseStipend == null || switchDiscloseStipend.isChecked();
         payload.addProperty("is_stipend_disclosed", disclosed);
 
+        String salaryMaxRaw = etSalaryMax != null ? textOf(etSalaryMax).replaceAll("[^0-9.]", "") : "";
+        Double stipendNum = null;
+        Double salaryMaxNum = null;
         if (!stipendRaw.isEmpty()) {
             try {
-                payload.addProperty("stipend", Double.parseDouble(stipendRaw));
+                stipendNum = Double.parseDouble(stipendRaw);
             } catch (Exception ignored) {
             }
         }
-
-        String salaryMaxRaw = etSalaryMax != null ? textOf(etSalaryMax).replaceAll("[^0-9.]", "") : "";
         if (!salaryMaxRaw.isEmpty()) {
             try {
-                payload.addProperty("salary_max", Double.parseDouble(salaryMaxRaw));
+                salaryMaxNum = Double.parseDouble(salaryMaxRaw);
             } catch (Exception ignored) {
             }
+        }
+        if (stipendNum != null && salaryMaxNum != null && salaryMaxNum > 0 && stipendNum > salaryMaxNum) {
+            if (etSalaryMax != null) {
+                etSalaryMax.setError("Max salary must be ≥ Min salary");
+                etSalaryMax.requestFocus();
+            } else {
+                toast("Max salary must be greater than or equal to Min salary");
+            }
+            return;
+        }
+
+        if (stipendNum != null) {
+            payload.addProperty("stipend", stipendNum);
+        } else if (editingPost != null) {
+            payload.add("stipend", com.google.gson.JsonNull.INSTANCE);
+        }
+        if (salaryMaxNum != null) {
+            payload.addProperty("salary_max", salaryMaxNum);
+        } else if (editingPost != null) {
+            payload.add("salary_max", com.google.gson.JsonNull.INSTANCE);
         }
 
         if (editingPost == null) {
             payload.addProperty("status", asDraft ? "draft" : "pending_approval");
         } else if (asDraft) {
             payload.addProperty("status", "draft");
+        } else {
+            String prevStatus = Json.str(editingPost, "", "status").toLowerCase(Locale.ROOT);
+            if ("draft".equals(prevStatus) || "rejected".equals(prevStatus)) {
+                payload.addProperty("status", "pending_approval");
+            }
         }
 
+        final CharSequence previousSubmitLabel = btnSubmitApproval.getText();
         btnSubmitApproval.setEnabled(false);
         btnSaveDraft.setEnabled(false);
         btnSubmitApproval.setText(editingPost != null
@@ -716,8 +865,8 @@ public class PostInternshipActivity extends AppCompatActivity {
             @Override
             public void onSuccess(@NonNull JsonObject body) {
                 String msg = editingPost != null
-                        ? "Internship listing updated!"
-                        : (asDraft ? "Saved as draft!" : "Submitted for admin approval! 🎉");
+                        ? "Opportunity updated!"
+                        : (asDraft ? "Saved as draft!" : "Submitted for admin approval!");
                 toast(msg);
                 setResult(RESULT_OK);
                 finish();
@@ -727,8 +876,7 @@ public class PostInternshipActivity extends AppCompatActivity {
             public void onError(@NonNull ApiError error) {
                 btnSubmitApproval.setEnabled(true);
                 btnSaveDraft.setEnabled(true);
-                btnSubmitApproval.setText(editingPost != null
-                        ? "Save Changes" : "Submit for Admin Approval");
+                btnSubmitApproval.setText(previousSubmitLabel);
                 toast(error.message);
             }
         };

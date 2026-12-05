@@ -1,7 +1,5 @@
 package com.example.internshipms;
 
-import android.app.DatePickerDialog;
-import android.app.TimePickerDialog;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.os.Bundle;
@@ -90,6 +88,17 @@ public class ReviewApplicantBottomSheet extends BottomSheetDialogFragment {
     }
 
     @Override
+    public void onStart() {
+        super.onStart();
+        if (getDialog() != null) {
+            View sheet = getDialog().findViewById(com.google.android.material.R.id.design_bottom_sheet);
+            if (sheet != null) {
+                sheet.setBackgroundColor(Color.TRANSPARENT);
+            }
+        }
+    }
+
+    @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         Bundle args = getArguments();
         if (args != null && args.containsKey(ARG_APP_JSON)) {
@@ -115,8 +124,15 @@ public class ReviewApplicantBottomSheet extends BottomSheetDialogFragment {
         if (role == null && args != null) role = args.getString(ARG_ROLE, "Android Developer Intern");
         if (role == null || role.isEmpty()) role = "Android Developer Intern";
 
-        String university = Json.str(student, "USEA", "university", "school", "institution");
-        String uniShort = shortenUniversity(university);
+        String university = Json.str(student, null, "university", "school", "institution");
+        String cohortYear = Json.str(student, null, "cohort_year", "year_of_study", "year");
+        String uniBadgeText = "";
+        if (university != null && !university.trim().isEmpty()) {
+            uniBadgeText = shortenUniversity(university.trim());
+        } else if (cohortYear != null && !cohortYear.trim().isEmpty()) {
+            String cy = cohortYear.trim();
+            uniBadgeText = cy.length() == 4 ? "Cohort " + cy : "Year " + cy;
+        }
 
         String status = appJson != null ? Json.str(appJson, "pending", "status") : "pending";
         String avatarUrl = AvatarLoader.extractUrl(studentUser, student);
@@ -139,7 +155,12 @@ public class ReviewApplicantBottomSheet extends BottomSheetDialogFragment {
         tvInitials.setText(initials(name));
         AvatarLoader.bind(avatarUrl, ivAvatar, tvInitials);
         tvName.setText(name);
-        tvUni.setText(uniShort);
+        if (!uniBadgeText.isEmpty()) {
+            tvUni.setText(uniBadgeText);
+            tvUni.setVisibility(View.VISIBLE);
+        } else {
+            tvUni.setVisibility(View.GONE);
+        }
         tvRole.setText("Applied for " + role);
 
         // Candidate Major + GPA metadata line
@@ -150,7 +171,7 @@ public class ReviewApplicantBottomSheet extends BottomSheetDialogFragment {
             if (major != null && !major.isEmpty()) sb.append(major);
             if (gpa != null && !gpa.isEmpty()) {
                 if (sb.length() > 0) sb.append(" • ");
-                sb.append("★ GPA ").append(gpa);
+                sb.append("GPA ").append(gpa);
             }
             if (sb.length() > 0) {
                 tvMeta.setText(sb.toString());
@@ -307,19 +328,19 @@ public class ReviewApplicantBottomSheet extends BottomSheetDialogFragment {
     }
 
     private void styleOptionCard(MaterialCardView card, MaterialCardView radio, View check, boolean selected) {
-        int primaryGreen = MaterialColors.getColor(card, androidx.appcompat.R.attr.colorPrimary);
+        int primaryGreen = ContextCompat.getColor(requireContext(), R.color.tint_green);
         if (selected) {
-            card.setCardBackgroundColor(Color.parseColor("#FFECFDF5"));
-            card.setStrokeColor(ColorStateList.valueOf(Color.parseColor("#FFA7F3D0")));
+            card.setCardBackgroundColor(ColorStateList.valueOf(Color.parseColor("#FFECFDF5")));
+            card.setStrokeColor(ColorStateList.valueOf(primaryGreen));
             card.setStrokeWidth(dp(1.5f));
-            radio.setCardBackgroundColor(primaryGreen);
+            radio.setCardBackgroundColor(ColorStateList.valueOf(primaryGreen));
             radio.setStrokeColor(ColorStateList.valueOf(primaryGreen));
             check.setVisibility(View.VISIBLE);
         } else {
-            card.setCardBackgroundColor(ContextCompat.getColor(requireContext(), R.color.bg_card));
-            card.setStrokeColor(ColorStateList.valueOf(ContextCompat.getColor(requireContext(), R.color.stroke_soft)));
+            card.setCardBackgroundColor(ColorStateList.valueOf(Color.WHITE));
+            card.setStrokeColor(ColorStateList.valueOf(Color.parseColor("#FFE2E8F0")));
             card.setStrokeWidth(dp(1f));
-            radio.setCardBackgroundColor(ContextCompat.getColor(requireContext(), R.color.bg_card));
+            radio.setCardBackgroundColor(ColorStateList.valueOf(Color.WHITE));
             radio.setStrokeColor(ColorStateList.valueOf(Color.parseColor("#FFCBD5E1")));
             check.setVisibility(View.GONE);
         }
@@ -355,35 +376,62 @@ public class ReviewApplicantBottomSheet extends BottomSheetDialogFragment {
             public void onError(@NonNull ApiError error) {
                 if (!isAdded()) return;
                 btnSaveStatus.setEnabled(true);
-                btnSaveStatus.setText("Save Status Change  →");
-                Toast.makeText(requireContext(), error.message, Toast.LENGTH_LONG).show();
+                btnSaveStatus.setText("Save Status Change");
+                if (error.message != null && error.message.toLowerCase(Locale.ROOT).contains("slots")) {
+                    new com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
+                            .setTitle("Posting Slots Full")
+                            .setMessage(error.message)
+                            .setPositiveButton("OK", null)
+                            .show();
+                } else {
+                    Toast.makeText(requireContext(), error.message, Toast.LENGTH_LONG).show();
+                }
             }
         });
     }
 
     private void showScheduleInterviewDialog(int appId, String candidateName, String defaultLocation) {
         LocalDate tomorrow = LocalDate.now().plusDays(1);
-        DatePickerDialog dateDlg = new DatePickerDialog(
-                requireContext(),
-                (dp, year, month, day) -> {
-                    TimePickerDialog timeDlg = new TimePickerDialog(
-                            requireContext(),
-                            (tp, hour, minute) -> {
-                                String scheduledAt = String.format(Locale.US,
-                                        "%04d-%02d-%02d %02d:%02d:00",
-                                        year, month + 1, day, hour, minute);
-                                showInterviewDetailsDialog(appId, candidateName, scheduledAt, defaultLocation);
-                            },
-                            10, 0, false);
-                    timeDlg.setTitle("Select Interview Time");
-                    timeDlg.show();
-                },
-                tomorrow.getYear(),
-                tomorrow.getMonthValue() - 1,
-                tomorrow.getDayOfMonth());
-        dateDlg.getDatePicker().setMinDate(System.currentTimeMillis() + 3_600_000L);
-        dateDlg.setTitle("Select Interview Date");
-        dateDlg.show();
+        long initialMillis = tomorrow
+                .atStartOfDay(java.time.ZoneOffset.UTC)
+                .toInstant()
+                .toEpochMilli();
+        com.google.android.material.datepicker.CalendarConstraints constraints =
+                new com.google.android.material.datepicker.CalendarConstraints.Builder()
+                        .setValidator(com.google.android.material.datepicker.DateValidatorPointForward.now())
+                        .build();
+
+        com.google.android.material.datepicker.MaterialDatePicker<Long> datePicker =
+                com.google.android.material.datepicker.MaterialDatePicker.Builder.datePicker()
+                        .setTitleText("Select Interview Date")
+                        .setSelection(initialMillis)
+                        .setCalendarConstraints(constraints)
+                        .build();
+
+        datePicker.addOnPositiveButtonClickListener(selection -> {
+            if (selection == null) return;
+            LocalDate chosenDate = java.time.Instant.ofEpochMilli(selection)
+                    .atZone(java.time.ZoneOffset.UTC)
+                    .toLocalDate();
+
+            com.google.android.material.timepicker.MaterialTimePicker timePicker =
+                    new com.google.android.material.timepicker.MaterialTimePicker.Builder()
+                            .setTimeFormat(com.google.android.material.timepicker.TimeFormat.CLOCK_12H)
+                            .setHour(10)
+                            .setMinute(0)
+                            .setTitleText("Select Interview Time")
+                            .build();
+
+            timePicker.addOnPositiveButtonClickListener(v -> {
+                String scheduledAt = String.format(Locale.US,
+                        "%04d-%02d-%02d %02d:%02d:00",
+                        chosenDate.getYear(), chosenDate.getMonthValue(), chosenDate.getDayOfMonth(),
+                        timePicker.getHour(), timePicker.getMinute());
+                showInterviewDetailsDialog(appId, candidateName, scheduledAt, defaultLocation);
+            });
+            timePicker.show(getChildFragmentManager(), "review_interview_material_time");
+        });
+        datePicker.show(getChildFragmentManager(), "review_interview_material_date");
     }
 
     private void showInterviewDetailsDialog(int appId, String candidateName,

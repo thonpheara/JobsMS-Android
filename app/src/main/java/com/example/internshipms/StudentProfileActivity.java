@@ -57,9 +57,13 @@ public class StudentProfileActivity extends AppCompatActivity {
 
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_student_profile);
+        View topBar = findViewById(R.id.topBarStudentProfileMain);
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
             Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
-            v.setPadding(bars.left, bars.top, bars.right, 0);
+            v.setPadding(bars.left, 0, bars.right, 0);
+            if (topBar != null) {
+                topBar.setPadding(0, bars.top, 0, 0);
+            }
             return insets;
         });
 

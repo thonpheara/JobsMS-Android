@@ -480,14 +480,53 @@ public class ApplicationDetailActivity extends AppCompatActivity {
         });
 
         final String[] pickedSlot = {""};
+        final java.time.LocalDate[] lastPickedDate = {java.time.LocalDate.now()};
+        final int[] lastPickedHour = {9};
+        final int[] lastPickedMinute = {0};
+
         btnPickDateTime.setOnClickListener(v -> {
-            java.util.Calendar cal = java.util.Calendar.getInstance();
-            android.app.DatePickerDialog datePicker = new android.app.DatePickerDialog(context, (dp, y, m, d) -> {
-                new android.app.TimePickerDialog(context, (tp, h, min) -> {
-                    java.util.Calendar picked = java.util.Calendar.getInstance();
-                    picked.set(y, m, d, h, min);
-                    String formatted = new java.text.SimpleDateFormat(
-                            "EEE, MMM dd, yyyy 'at' h:mm a", Locale.US).format(picked.getTime());
+            if (!(context instanceof androidx.fragment.app.FragmentActivity)) return;
+            androidx.fragment.app.FragmentManager fm =
+                    ((androidx.fragment.app.FragmentActivity) context).getSupportFragmentManager();
+
+            long initialMillis = lastPickedDate[0]
+                    .atStartOfDay(java.time.ZoneOffset.UTC)
+                    .toInstant()
+                    .toEpochMilli();
+            com.google.android.material.datepicker.CalendarConstraints constraints =
+                    new com.google.android.material.datepicker.CalendarConstraints.Builder()
+                            .setValidator(com.google.android.material.datepicker.DateValidatorPointForward.now())
+                            .build();
+
+            com.google.android.material.datepicker.MaterialDatePicker<Long> datePicker =
+                    com.google.android.material.datepicker.MaterialDatePicker.Builder.datePicker()
+                            .setTitleText("Select Preferred Date")
+                            .setSelection(initialMillis)
+                            .setCalendarConstraints(constraints)
+                            .build();
+
+            datePicker.addOnPositiveButtonClickListener(selection -> {
+                if (selection == null) return;
+                java.time.LocalDate chosenDate = java.time.Instant.ofEpochMilli(selection)
+                        .atZone(java.time.ZoneOffset.UTC)
+                        .toLocalDate();
+                lastPickedDate[0] = chosenDate;
+
+                com.google.android.material.timepicker.MaterialTimePicker timePicker =
+                        new com.google.android.material.timepicker.MaterialTimePicker.Builder()
+                                .setTimeFormat(com.google.android.material.timepicker.TimeFormat.CLOCK_12H)
+                                .setHour(lastPickedHour[0])
+                                .setMinute(lastPickedMinute[0])
+                                .setTitleText("Select Preferred Time")
+                                .build();
+
+                timePicker.addOnPositiveButtonClickListener(tv -> {
+                    lastPickedHour[0] = timePicker.getHour();
+                    lastPickedMinute[0] = timePicker.getMinute();
+                    java.time.LocalDateTime dt = java.time.LocalDateTime.of(
+                            chosenDate, java.time.LocalTime.of(lastPickedHour[0], lastPickedMinute[0]));
+                    String formatted = dt.format(
+                            java.time.format.DateTimeFormatter.ofPattern("EEE, MMM dd, yyyy 'at' h:mm a", Locale.US));
                     pickedSlot[0] = formatted;
                     tilReason.setError(null);
                     btnPickDateTime.setText("Preferred: " + formatted);
@@ -496,11 +535,10 @@ public class ApplicationDetailActivity extends AppCompatActivity {
                     btnPickDateTime.setTextColor(Color.parseColor("#059669"));
                     btnPickDateTime.setIconTint(ColorStateList.valueOf(Color.parseColor("#059669")));
                     btnClearDateTime.setVisibility(View.VISIBLE);
-                }, 9, 0, false).show();
-            }, cal.get(java.util.Calendar.YEAR), cal.get(java.util.Calendar.MONTH),
-                    cal.get(java.util.Calendar.DAY_OF_MONTH));
-            datePicker.getDatePicker().setMinDate(System.currentTimeMillis() - 1000);
-            datePicker.show();
+                });
+                timePicker.show(fm, "reschedule_material_time");
+            });
+            datePicker.show(fm, "reschedule_material_date");
         });
 
         btnClearDateTime.setOnClickListener(v -> {

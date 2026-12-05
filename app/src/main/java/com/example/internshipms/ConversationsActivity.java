@@ -69,9 +69,13 @@ public class ConversationsActivity extends AppCompatActivity {
 
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_conversations);
+        View topBar = findViewById(R.id.topBarConversations);
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
             Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
-            v.setPadding(bars.left, bars.top, bars.right, 0);
+            v.setPadding(bars.left, 0, bars.right, 0);
+            if (topBar != null) {
+                topBar.setPadding(0, bars.top, 0, 0);
+            }
             return insets;
         });
 
@@ -294,7 +298,7 @@ public class ConversationsActivity extends AppCompatActivity {
     private void render() {
         TextView tvActive = findViewById(R.id.tvActiveBadge);
         if (tvActive != null) {
-            tvActive.setText(allConversations.size() + " active");
+            tvActive.setText(allConversations.size() + " total");
         }
 
         String query = etSearch != null
@@ -403,9 +407,9 @@ public class ConversationsActivity extends AppCompatActivity {
         if (tvStatusTag != null) {
             if ("accepted".equals(appStatus)) {
                 tvStatusTag.setVisibility(View.VISIBLE);
-                tvStatusTag.setText("Hired ✓");
-                tvStatusTag.setBackgroundTintList(ColorStateList.valueOf(ContextCompat.getColor(this, R.color.tint_green)));
-                tvStatusTag.setTextColor(ContextCompat.getColor(this, R.color.white));
+                tvStatusTag.setText("Hired");
+                tvStatusTag.setBackgroundTintList(ColorStateList.valueOf(ContextCompat.getColor(this, R.color.tint_green_bg)));
+                tvStatusTag.setTextColor(ContextCompat.getColor(this, R.color.tint_green));
             } else if ("interviewed".equals(appStatus) || "interview".equals(appStatus)) {
                 tvStatusTag.setVisibility(View.VISIBLE);
                 tvStatusTag.setText("Interview");
@@ -416,9 +420,14 @@ public class ConversationsActivity extends AppCompatActivity {
                 tvStatusTag.setText("Shortlisted");
                 tvStatusTag.setBackgroundTintList(ColorStateList.valueOf(ContextCompat.getColor(this, R.color.tint_indigo_bg)));
                 tvStatusTag.setTextColor(ContextCompat.getColor(this, R.color.tint_indigo));
-            } else if ("rejected".equals(appStatus) || "withdrawn".equals(appStatus)) {
+            } else if ("withdrawn".equals(appStatus)) {
                 tvStatusTag.setVisibility(View.VISIBLE);
-                tvStatusTag.setText("withdrawn".equals(appStatus) ? "Withdrawn" : "Rejected");
+                tvStatusTag.setText("Withdrawn");
+                tvStatusTag.setBackgroundTintList(ColorStateList.valueOf(ContextCompat.getColor(this, R.color.bg_page)));
+                tvStatusTag.setTextColor(ContextCompat.getColor(this, R.color.nav_unselected));
+            } else if ("rejected".equals(appStatus)) {
+                tvStatusTag.setVisibility(View.VISIBLE);
+                tvStatusTag.setText("Rejected");
                 tvStatusTag.setBackgroundTintList(ColorStateList.valueOf(ContextCompat.getColor(this, R.color.tint_red_bg)));
                 tvStatusTag.setTextColor(ContextCompat.getColor(this, R.color.tint_red));
             } else {

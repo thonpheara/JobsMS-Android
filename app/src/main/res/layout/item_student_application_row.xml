@@ -32,9 +32,9 @@
                 android:layout_marginEnd="6dp"
                 android:background="@drawable/bg_chip"
                 android:backgroundTint="@color/tint_indigo_bg"
-                android:paddingHorizontal="6dp"
-                android:paddingVertical="1.5dp"
-                android:text="🎓 Intern"
+                android:paddingHorizontal="7dp"
+                android:paddingVertical="2dp"
+                android:text="Intern"
                 android:textColor="@color/tint_indigo"
                 android:textSize="9.5sp"
                 android:textStyle="bold" />
@@ -81,7 +81,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="3dp"
-            android:text="📅 Interview: Nov 25, 10:00 AM"
+            android:text="Interview: Nov 25, 10:00 AM"
             android:textColor="@color/tint_indigo"
             android:textSize="11.5sp"
             android:textStyle="bold"
@@ -97,7 +97,7 @@
             android:backgroundTint="@color/tint_amber_bg"
             android:paddingHorizontal="10dp"
             android:paddingVertical="6dp"
-            android:text="⚠ Reschedule Requested: Schedule conflict"
+            android:text="Reschedule Requested: Schedule conflict"
             android:textColor="@color/tint_amber"
             android:textSize="11sp"
             android:textStyle="bold"
@@ -121,7 +121,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="📝 COVER LETTER (TAP TO EXPAND)"
+                android:text="COVER LETTER (TAP TO EXPAND)"
                 android:textColor="@color/nav_unselected"
                 android:textSize="9.5sp"
                 android:textStyle="bold" />
@@ -155,7 +155,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="📌 INTERNAL EVALUATION NOTE"
+                android:text="INTERNAL EVALUATION NOTE"
                 android:textColor="?attr/colorPrimary"
                 android:textSize="9.5sp"
                 android:textStyle="bold" />
@@ -170,11 +170,17 @@
                 android:textSize="11.5sp" />
         </LinearLayout>
 
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginTop="10dp"
+            android:background="@color/stroke_soft" />
+
         <!-- Bottom Action Chips: Join Meeting + Schedule + CV + Chat + Update Status -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
+            android:layout_marginTop="9dp"
             android:gravity="end|center_vertical"
             android:orientation="horizontal">
 
@@ -187,11 +193,11 @@
                 android:backgroundTint="@color/tint_green_bg"
                 android:clickable="true"
                 android:focusable="true"
-                android:paddingHorizontal="9dp"
-                android:paddingVertical="4dp"
-                android:text="🔗 Join"
+                android:paddingHorizontal="11dp"
+                android:paddingVertical="6dp"
+                android:text="Join"
                 android:textColor="?attr/colorPrimary"
-                android:textSize="11sp"
+                android:textSize="11.5sp"
                 android:textStyle="bold"
                 android:visibility="gone" />
 
@@ -204,11 +210,11 @@
                 android:backgroundTint="@color/bg_card"
                 android:clickable="true"
                 android:focusable="true"
-                android:paddingHorizontal="9dp"
-                android:paddingVertical="4dp"
-                android:text="📅 Schedule"
+                android:paddingHorizontal="11dp"
+                android:paddingVertical="6dp"
+                android:text="Schedule"
                 android:textColor="?attr/colorOnSurface"
-                android:textSize="11sp"
+                android:textSize="11.5sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -220,11 +226,11 @@
                 android:backgroundTint="@color/bg_card"
                 android:clickable="true"
                 android:focusable="true"
-                android:paddingHorizontal="9dp"
-                android:paddingVertical="4dp"
-                android:text="📄 CV"
+                android:paddingHorizontal="11dp"
+                android:paddingVertical="6dp"
+                android:text="CV"
                 android:textColor="?attr/colorOnSurface"
-                android:textSize="11sp"
+                android:textSize="11.5sp"
                 android:textStyle="bold"
                 android:visibility="gone" />
 
@@ -237,11 +243,11 @@
                 android:backgroundTint="@color/tint_green_bg"
                 android:clickable="true"
                 android:focusable="true"
-                android:paddingHorizontal="9dp"
-                android:paddingVertical="4dp"
-                android:text="💬 Chat"
+                android:paddingHorizontal="11dp"
+                android:paddingVertical="6dp"
+                android:text="Chat"
                 android:textColor="?attr/colorPrimary"
-                android:textSize="11sp"
+                android:textSize="11.5sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -252,11 +258,11 @@
                 android:backgroundTint="@color/tint_indigo_bg"
                 android:clickable="true"
                 android:focusable="true"
-                android:paddingHorizontal="10dp"
-                android:paddingVertical="4dp"
+                android:paddingHorizontal="11dp"
+                android:paddingVertical="6dp"
                 android:text="Status"
                 android:textColor="@color/tint_indigo"
-                android:textSize="11sp"
+                android:textSize="11.5sp"
                 android:textStyle="bold" />
         </LinearLayout>
     </LinearLayout>

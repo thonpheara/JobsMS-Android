@@ -3,7 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="@color/bg_card">
+    android:background="@drawable/bg_bottom_sheet">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -148,10 +148,11 @@
                                 android:backgroundTint="@color/tint_indigo_bg"
                                 android:paddingHorizontal="7dp"
                                 android:paddingVertical="2dp"
-                                android:text="USEA"
+                                android:text="Cohort 2026"
                                 android:textColor="@color/tint_indigo"
                                 android:textSize="10sp"
-                                android:textStyle="bold" />
+                                android:textStyle="bold"
+                                android:visibility="gone" />
                         </LinearLayout>
 
                         <TextView
@@ -188,9 +189,9 @@
                         android:backgroundTint="@color/tint_indigo_bg"
                         android:clickable="true"
                         android:focusable="true"
-                        android:paddingHorizontal="9dp"
+                        android:paddingHorizontal="10dp"
                         android:paddingVertical="5dp"
-                        android:text="Profile →"
+                        android:text="View Profile"
                         android:textColor="@color/tint_indigo"
                         android:textSize="11sp"
                         android:textStyle="bold" />
@@ -219,7 +220,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="⚠ Student Requested Interview Reschedule"
+                        android:text="Student Requested Interview Reschedule"
                         android:textColor="@color/tint_amber"
                         android:textSize="11.5sp"
                         android:textStyle="bold" />
@@ -283,12 +284,13 @@
             <!-- 1. Pending (Initial submission) -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/cardOptPending"
+                style="@style/Widget.Material3.CardView.Outlined"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="9dp"
                 android:clickable="true"
                 android:focusable="true"
-                app:cardBackgroundColor="@color/bg_card"
+                app:cardBackgroundColor="@color/white"
                 app:cardCornerRadius="16dp"
                 app:cardElevation="0dp"
                 app:strokeColor="@color/stroke_soft"
@@ -340,7 +342,7 @@
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
-                                android:text="⏳  Pending"
+                                android:text="Pending"
                                 android:textColor="?attr/colorOnSurface"
                                 android:textSize="14sp"
                                 android:textStyle="bold" />
@@ -372,16 +374,17 @@
             <!-- 2. Under Review (Assessing profile) -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/cardOptUnderReview"
+                style="@style/Widget.Material3.CardView.Outlined"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="9dp"
                 android:clickable="true"
                 android:focusable="true"
-                app:cardBackgroundColor="#FFECFDF5"
+                app:cardBackgroundColor="@color/white"
                 app:cardCornerRadius="16dp"
                 app:cardElevation="0dp"
-                app:strokeColor="#FFA7F3D0"
-                app:strokeWidth="1.5dp">
+                app:strokeColor="@color/stroke_soft"
+                app:strokeWidth="1dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -428,7 +431,7 @@
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
-                                android:text="🔍  Under Review"
+                                android:text="Under Review"
                                 android:textColor="?attr/colorOnSurface"
                                 android:textSize="14sp"
                                 android:textStyle="bold" />
@@ -460,12 +463,13 @@
             <!-- 3. Shortlisted (Promising fit) -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/cardOptShortlisted"
+                style="@style/Widget.Material3.CardView.Outlined"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="9dp"
                 android:clickable="true"
                 android:focusable="true"
-                app:cardBackgroundColor="@color/bg_card"
+                app:cardBackgroundColor="@color/white"
                 app:cardCornerRadius="16dp"
                 app:cardElevation="0dp"
                 app:strokeColor="@color/stroke_soft"
@@ -517,7 +521,7 @@
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
-                                android:text="⭐  Shortlisted"
+                                android:text="Shortlisted"
                                 android:textColor="?attr/colorOnSurface"
                                 android:textSize="14sp"
                                 android:textStyle="bold" />
@@ -549,12 +553,13 @@
             <!-- 4. Interviewed / Schedule Interview (Screening complete) -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/cardOptInterview"
+                style="@style/Widget.Material3.CardView.Outlined"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="9dp"
                 android:clickable="true"
                 android:focusable="true"
-                app:cardBackgroundColor="@color/bg_card"
+                app:cardBackgroundColor="@color/white"
                 app:cardCornerRadius="16dp"
                 app:cardElevation="0dp"
                 app:strokeColor="@color/stroke_soft"
@@ -611,7 +616,7 @@
                                     android:layout_width="0dp"
                                     android:layout_height="wrap_content"
                                     android:layout_weight="1"
-                                    android:text="💬  Interviewed"
+                                    android:text="Interviewed"
                                     android:textColor="?attr/colorOnSurface"
                                     android:textSize="14sp"
                                     android:textStyle="bold" />
@@ -645,12 +650,13 @@
             <!-- 5. Accepted (Offer extended) -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/cardOptAccept"
+                style="@style/Widget.Material3.CardView.Outlined"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="9dp"
                 android:clickable="true"
                 android:focusable="true"
-                app:cardBackgroundColor="@color/bg_card"
+                app:cardBackgroundColor="@color/white"
                 app:cardCornerRadius="16dp"
                 app:cardElevation="0dp"
                 app:strokeColor="@color/stroke_soft"
@@ -702,7 +708,7 @@
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
-                                android:text="🎉  Accepted"
+                                android:text="Accepted"
                                 android:textColor="?attr/colorOnSurface"
                                 android:textSize="14sp"
                                 android:textStyle="bold" />
@@ -724,7 +730,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
-                            android:text="Offer extended — official internship placement"
+                            android:text="Offer extended — candidate hired for this role"
                             android:textColor="@color/nav_unselected"
                             android:textSize="12sp" />
                     </LinearLayout>
@@ -734,12 +740,13 @@
             <!-- 6. Rejected (Not selected) -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/cardOptReject"
+                style="@style/Widget.Material3.CardView.Outlined"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="4dp"
                 android:clickable="true"
                 android:focusable="true"
-                app:cardBackgroundColor="@color/bg_card"
+                app:cardBackgroundColor="@color/white"
                 app:cardCornerRadius="16dp"
                 app:cardElevation="0dp"
                 app:strokeColor="@color/stroke_soft"
@@ -791,7 +798,7 @@
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
-                                android:text="❌  Rejected"
+                                android:text="Rejected"
                                 android:textColor="?attr/colorOnSurface"
                                 android:textSize="14sp"
                                 android:textStyle="bold" />
@@ -813,7 +820,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
-                            android:text="Not selected — candidate not selected"
+                            android:text="Application declined — notify candidate"
                             android:textColor="@color/nav_unselected"
                             android:textSize="12sp" />
                     </LinearLayout>
@@ -840,31 +847,34 @@
                 android:id="@+id/btnCancel"
                 android:layout_width="wrap_content"
                 android:layout_height="48dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
+                android:background="@drawable/bg_btn_outline_white"
                 android:clickable="true"
                 android:focusable="true"
                 android:gravity="center"
-                android:paddingHorizontal="18dp"
+                android:paddingHorizontal="20dp"
                 android:text="Cancel"
-                android:textColor="#FF475569"
-                android:textSize="14sp"
+                android:textColor="#475569"
+                android:textSize="13.5sp"
                 android:textStyle="bold" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnSaveStatus"
-                style="@style/Widget.Material3.Button"
+                style="@style/Widget.App.Button"
                 android:layout_width="0dp"
-                android:layout_height="50dp"
-                android:layout_marginStart="12dp"
+                android:layout_height="48dp"
+                android:layout_marginStart="10dp"
                 android:layout_weight="1"
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
-                android:text="Save Status Change  →"
+                android:text="Save Status Change"
                 android:textColor="@color/white"
-                android:textSize="14sp"
+                android:textSize="13.5sp"
                 android:textStyle="bold"
-                app:backgroundTint="?attr/colorPrimary"
-                app:cornerRadius="14dp" />
+                app:backgroundTint="@color/tint_green"
+                app:cornerRadius="14dp"
+                app:icon="@drawable/ic_check"
+                app:iconGravity="textStart"
+                app:iconTint="@color/white" />
         </LinearLayout>
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>

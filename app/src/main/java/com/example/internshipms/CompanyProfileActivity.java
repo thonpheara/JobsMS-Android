@@ -103,9 +103,13 @@ public class CompanyProfileActivity extends AppCompatActivity {
 
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_company_profile);
+        View topBar = findViewById(R.id.topBarCompanyProfile);
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
             Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
-            v.setPadding(bars.left, bars.top, bars.right, 0);
+            v.setPadding(bars.left, 0, bars.right, 0);
+            if (topBar != null) {
+                topBar.setPadding(0, bars.top, 0, 0);
+            }
             return insets;
         });
 
@@ -417,7 +421,9 @@ public class CompanyProfileActivity extends AppCompatActivity {
 
         String fullAddr;
         if (address != null && !address.isEmpty() && location != null && !location.isEmpty()) {
-            fullAddr = address + ", " + location;
+            fullAddr = address.trim().equalsIgnoreCase(location.trim())
+                    ? address.trim()
+                    : address.trim() + ", " + location.trim();
         } else if (address != null && !address.isEmpty()) {
             fullAddr = address;
         } else if (location != null && !location.isEmpty()) {

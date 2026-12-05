@@ -143,8 +143,23 @@ public class CompanyListingsActivity extends AppCompatActivity {
                 NotificationsActivity.launch(this));
 
         View.OnClickListener createAction = v -> PostInternshipActivity.launch(this);
-        findViewById(R.id.btnNewListing).setOnClickListener(createAction);
+        com.google.android.material.floatingactionbutton.FloatingActionButton fabNewListing =
+                findViewById(R.id.btnNewListing);
+        fabNewListing.setOnClickListener(createAction);
         findViewById(R.id.btnEmptyCreate).setOnClickListener(createAction);
+
+        if (scrollRefresh != null) {
+            scrollRefresh.setOnScrollChangeListener((View v, int scrollX, int scrollY, int oldScrollX, int oldScrollY) -> {
+                int dy = scrollY - oldScrollY;
+                if (scrollY <= 12) {
+                    fabNewListing.show();
+                } else if (dy > 12 && fabNewListing.isShown()) {
+                    fabNewListing.hide();
+                } else if (dy < -12 && !fabNewListing.isShown()) {
+                    fabNewListing.show();
+                }
+            });
+        }
 
         // ── Search & Sort ────────────────────────────────────────────────────
         View btnClearSearch = findViewById(R.id.btnClearSearch);
@@ -419,37 +434,80 @@ public class CompanyListingsActivity extends AppCompatActivity {
     }
 
     private void showSortMenu(View anchor) {
-        PopupMenu popup = new PopupMenu(this, anchor);
-        popup.getMenu().add(0, 20, 0, (selectedOpportunityType == null ? "✓ " : "    ") + "Type: All Types");
-        popup.getMenu().add(0, 21, 1, ("internship".equals(selectedOpportunityType) ? "✓ " : "    ") + "Type: 🎓 Internships");
-        popup.getMenu().add(0, 22, 2, ("job".equals(selectedOpportunityType) ? "✓ " : "    ") + "Type: 💼 Jobs");
+        com.google.android.material.bottomsheet.BottomSheetDialog sheet =
+                new com.google.android.material.bottomsheet.BottomSheetDialog(this);
+        View view = LayoutInflater.from(this).inflate(R.layout.sheet_filter_company_listings, null);
+        sheet.setContentView(view);
+        View sheetContainer = sheet.findViewById(com.google.android.material.R.id.design_bottom_sheet);
+        if (sheetContainer != null) {
+            sheetContainer.setBackgroundColor(android.graphics.Color.TRANSPARENT);
+        }
 
-        popup.getMenu().add(1, 10, 3, (selectedWorkMode == null ? "✓ " : "    ") + "Mode: All Modes");
-        popup.getMenu().add(1, 11, 4, ("remote".equals(selectedWorkMode) ? "✓ " : "    ") + "Mode: Remote");
-        popup.getMenu().add(1, 12, 5, ("hybrid".equals(selectedWorkMode) ? "✓ " : "    ") + "Mode: Hybrid");
-        popup.getMenu().add(1, 13, 6, ("on_site".equals(selectedWorkMode) ? "✓ " : "    ") + "Mode: On-Site");
+        com.google.android.material.chip.ChipGroup typeGroup = view.findViewById(R.id.chipGroupCompanyOppType);
+        com.google.android.material.chip.ChipGroup modeGroup = view.findViewById(R.id.chipGroupCompanyWorkMode);
+        com.google.android.material.chip.ChipGroup sortGroup = view.findViewById(R.id.chipGroupCompanySort);
+        com.google.android.material.button.MaterialButton btnApply = view.findViewById(R.id.btnApplyCompanyFilters);
+        View btnClose = view.findViewById(R.id.btnCloseCompanyFilter);
+        if (btnClose != null) btnClose.setOnClickListener(v -> sheet.dismiss());
 
-        popup.getMenu().add(2, SORT_NEWEST, 7, (currentSort == SORT_NEWEST ? "✓ " : "    ") + "Sort: Latest First");
-        popup.getMenu().add(2, SORT_MOST_APPLICANTS, 8, (currentSort == SORT_MOST_APPLICANTS ? "✓ " : "    ") + "Sort: Most Applicants");
-        popup.getMenu().add(2, SORT_DEADLINE, 9, (currentSort == SORT_DEADLINE ? "✓ " : "    ") + "Sort: Closing Soon");
+        // Restore current selections
+        if ("internship".equals(selectedOpportunityType)) typeGroup.check(R.id.chipTypeInternships);
+        else if ("job".equals(selectedOpportunityType)) typeGroup.check(R.id.chipTypeJobs);
+        else typeGroup.check(R.id.chipTypeAll);
 
-        popup.setOnMenuItemClickListener(item -> {
-            int id = item.getItemId();
-            if (id == 20) selectOpportunityType(null);
-            else if (id == 21) selectOpportunityType("internship");
-            else if (id == 22) selectOpportunityType("job");
-            else if (id == 10) selectWorkMode(null);
-            else if (id == 11) selectWorkMode("remote");
-            else if (id == 12) selectWorkMode("hybrid");
-            else if (id == 13) selectWorkMode("on_site");
-            else {
-                currentSort = id;
-                updateActiveFilterBadge();
-                applyFilterAndRender();
-            }
-            return true;
+        if ("remote".equals(selectedWorkMode)) modeGroup.check(R.id.chipModeRemote);
+        else if ("hybrid".equals(selectedWorkMode)) modeGroup.check(R.id.chipModeHybrid);
+        else if ("on_site".equals(selectedWorkMode)) modeGroup.check(R.id.chipModeOnSite);
+        else modeGroup.check(R.id.chipModeAll);
+
+        if (currentSort == SORT_MOST_APPLICANTS) sortGroup.check(R.id.chipCompanySortApplicants);
+        else if (currentSort == SORT_DEADLINE) sortGroup.check(R.id.chipCompanySortDeadline);
+        else sortGroup.check(R.id.chipCompanySortNewest);
+
+        Runnable updateApplyText = () -> {
+            int count = 0;
+            if (typeGroup.getCheckedChipId() != R.id.chipTypeAll) count++;
+            if (modeGroup.getCheckedChipId() != R.id.chipModeAll) count++;
+            if (sortGroup.getCheckedChipId() != R.id.chipCompanySortNewest) count++;
+            btnApply.setText(count > 0 ? "Apply Filters (" + count + ")" : "Apply Filters");
+        };
+        typeGroup.setOnCheckedStateChangeListener((g, ids) -> updateApplyText.run());
+        modeGroup.setOnCheckedStateChangeListener((g, ids) -> updateApplyText.run());
+        sortGroup.setOnCheckedStateChangeListener((g, ids) -> updateApplyText.run());
+        updateApplyText.run();
+
+        view.findViewById(R.id.btnResetCompanyFilters).setOnClickListener(v -> {
+            selectedOpportunityType = null;
+            selectedWorkMode = null;
+            currentSort = SORT_NEWEST;
+            updateActiveFilterBadge();
+            applyFilterAndRender();
+            sheet.dismiss();
         });
-        popup.show();
+
+        btnApply.setOnClickListener(v -> {
+            int checkedType = typeGroup.getCheckedChipId();
+            if (checkedType == R.id.chipTypeInternships) selectedOpportunityType = "internship";
+            else if (checkedType == R.id.chipTypeJobs) selectedOpportunityType = "job";
+            else selectedOpportunityType = null;
+
+            int checkedMode = modeGroup.getCheckedChipId();
+            if (checkedMode == R.id.chipModeRemote) selectedWorkMode = "remote";
+            else if (checkedMode == R.id.chipModeHybrid) selectedWorkMode = "hybrid";
+            else if (checkedMode == R.id.chipModeOnSite) selectedWorkMode = "on_site";
+            else selectedWorkMode = null;
+
+            int checkedSort = sortGroup.getCheckedChipId();
+            if (checkedSort == R.id.chipCompanySortApplicants) currentSort = SORT_MOST_APPLICANTS;
+            else if (checkedSort == R.id.chipCompanySortDeadline) currentSort = SORT_DEADLINE;
+            else currentSort = SORT_NEWEST;
+
+            updateActiveFilterBadge();
+            applyFilterAndRender();
+            sheet.dismiss();
+        });
+
+        sheet.show();
     }
 
     private void applyFilterAndRender() {
@@ -589,7 +647,9 @@ public class CompanyListingsActivity extends AppCompatActivity {
             tvCategoryLocation.setText(catPart + " • " + locPart + " • " + extraPart);
         }
 
-        bindStatusBadge(tvStatusBadge, rawStatus);
+        boolean isExpired = isDeadlineExpired(Json.str(post, null, "deadline"));
+        boolean isFilled = (acceptedCount >= 0 ? acceptedCount : 0) >= slots && slots > 0;
+        bindStatusBadge(tvStatusBadge, rawStatus, isExpired, isFilled);
         if (tvWorkModeBadge != null) {
             bindWorkModeBadge(tvWorkModeBadge, workMode);
         }
@@ -768,7 +828,7 @@ public class CompanyListingsActivity extends AppCompatActivity {
         badge.setTextColor(textColor);
     }
 
-    private void bindStatusBadge(TextView badge, String rawStatus) {
+    private void bindStatusBadge(TextView badge, String rawStatus, boolean isExpired, boolean isFilled) {
         String s = rawStatus == null ? "" : rawStatus.toLowerCase(Locale.ROOT);
         int bgColor;
         int textColor;
@@ -777,9 +837,19 @@ public class CompanyListingsActivity extends AppCompatActivity {
         switch (s) {
             case "approved":
             case "active":
-                label = "● Active";
-                bgColor = ContextCompat.getColor(this, R.color.tint_green_bg);
-                textColor = ContextCompat.getColor(this, R.color.tint_green);
+                if (isExpired) {
+                    label = "● Expired";
+                    bgColor = ContextCompat.getColor(this, R.color.tint_red_bg);
+                    textColor = ContextCompat.getColor(this, R.color.tint_red);
+                } else if (isFilled) {
+                    label = "● Filled";
+                    bgColor = ContextCompat.getColor(this, R.color.tint_indigo_bg);
+                    textColor = ContextCompat.getColor(this, R.color.tint_indigo);
+                } else {
+                    label = "● Active";
+                    bgColor = ContextCompat.getColor(this, R.color.tint_green_bg);
+                    textColor = ContextCompat.getColor(this, R.color.tint_green);
+                }
                 break;
             case "draft":
                 label = "● Draft";
@@ -810,6 +880,17 @@ public class CompanyListingsActivity extends AppCompatActivity {
         badge.setTextColor(textColor);
     }
 
+    private static boolean isDeadlineExpired(String raw) {
+        if (raw == null || raw.isEmpty()) return false;
+        try {
+            String datePart = raw.length() >= 10 ? raw.substring(0, 10) : raw;
+            LocalDate date = LocalDate.parse(datePart);
+            return date.isBefore(LocalDate.now());
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
     private static String formatDeadline(String raw) {
         if (raw == null || raw.isEmpty()) return "No deadline";
         try {
@@ -829,54 +910,81 @@ public class CompanyListingsActivity extends AppCompatActivity {
         String title = Json.str(post, "this job", "title");
         int appsCount = Math.max(0, Json.integer(post, 0, "applications_count"));
 
-        PopupMenu popup = new PopupMenu(this, anchor);
-        popup.getMenu().add(Menu.NONE, 0, 0, "View Details");
-        popup.getMenu().add(Menu.NONE, 6, 1, "View Applicants (" + appsCount + ")");
-        popup.getMenu().add(Menu.NONE, 1, 2, "Edit Job");
-        if ("draft".equals(status)) {
-            popup.getMenu().add(Menu.NONE, 2, 3, "Submit for Review");
+        com.google.android.material.bottomsheet.BottomSheetDialog sheet =
+                new com.google.android.material.bottomsheet.BottomSheetDialog(this);
+        View view = LayoutInflater.from(this).inflate(R.layout.sheet_post_actions, null);
+        sheet.setContentView(view);
+        View sheetContainer = sheet.findViewById(com.google.android.material.R.id.design_bottom_sheet);
+        if (sheetContainer != null) {
+            sheetContainer.setBackgroundColor(android.graphics.Color.TRANSPARENT);
         }
-        popup.getMenu().add(Menu.NONE, 3, 4, "Duplicate as Draft");
-        if ("closed".equals(status)) {
-            popup.getMenu().add(Menu.NONE, 4, 5, "Reopen Job");
-        } else if ("approved".equals(status) || "active".equals(status)) {
-            popup.getMenu().add(Menu.NONE, 4, 5, "Close Job");
-        }
-        popup.getMenu().add(Menu.NONE, 5, 6, "Delete Job");
 
-        popup.setOnMenuItemClickListener(item -> {
-            int id = item.getItemId();
-            if (id == 0) {
-                CompanyPostDetailActivity.launch(this, postId, post);
-                return true;
+        ((TextView) view.findViewById(R.id.tvActionSheetTitle)).setText(title);
+        View btnClose = view.findViewById(R.id.btnClosePostActions);
+        if (btnClose != null) btnClose.setOnClickListener(v -> sheet.dismiss());
+
+        TextView tvAppsBadge = view.findViewById(R.id.tvActionApplicantsBadge);
+        if (tvAppsBadge != null) {
+            tvAppsBadge.setText(String.valueOf(appsCount));
+            if (appsCount <= 0) {
+                tvAppsBadge.setBackgroundTintList(ColorStateList.valueOf(android.graphics.Color.parseColor("#F1F5F9")));
+                tvAppsBadge.setTextColor(ContextCompat.getColor(this, R.color.nav_unselected));
             }
-            if (id == 6) {
-                CompanyApplicantsActivity.launchForPost(this, postId, title);
-                return true;
-            }
-            if (id == 1) {
-                PostInternshipActivity.launchEdit(this, post);
-                return true;
-            }
-            if (id == 2 && postId > 0) {
-                submitDraftPost(postId);
-                return true;
-            }
-            if (id == 3 && postId > 0) {
-                duplicatePost(postId);
-                return true;
-            }
-            if (id == 4 && postId > 0) {
-                toggleClosePost(postId);
-                return true;
-            }
-            if (id == 5 && postId > 0) {
-                confirmDeletePost(postId, title);
-                return true;
-            }
-            return false;
+        }
+
+        view.findViewById(R.id.actionViewDetails).setOnClickListener(v -> {
+            sheet.dismiss();
+            CompanyPostDetailActivity.launch(this, postId, post);
         });
-        popup.show();
+
+        view.findViewById(R.id.actionViewApplicants).setOnClickListener(v -> {
+            sheet.dismiss();
+            CompanyApplicantsActivity.launchForPost(this, postId, title);
+        });
+
+        view.findViewById(R.id.actionEditJob).setOnClickListener(v -> {
+            sheet.dismiss();
+            PostInternshipActivity.launchEdit(this, post);
+        });
+
+        View actionSubmit = view.findViewById(R.id.actionSubmitReview);
+        if ("draft".equals(status) && postId > 0) {
+            actionSubmit.setVisibility(View.VISIBLE);
+            actionSubmit.setOnClickListener(v -> {
+                sheet.dismiss();
+                submitDraftPost(postId);
+            });
+        }
+
+        view.findViewById(R.id.actionDuplicate).setOnClickListener(v -> {
+            sheet.dismiss();
+            if (postId > 0) duplicatePost(postId);
+        });
+
+        View actionToggleClose = view.findViewById(R.id.actionToggleClose);
+        TextView tvToggleClose = view.findViewById(R.id.tvActionToggleClose);
+        if ("closed".equals(status) && postId > 0) {
+            actionToggleClose.setVisibility(View.VISIBLE);
+            tvToggleClose.setText("Reopen Posting");
+            actionToggleClose.setOnClickListener(v -> {
+                sheet.dismiss();
+                toggleClosePost(postId);
+            });
+        } else if (("approved".equals(status) || "active".equals(status)) && postId > 0) {
+            actionToggleClose.setVisibility(View.VISIBLE);
+            tvToggleClose.setText("Close Posting");
+            actionToggleClose.setOnClickListener(v -> {
+                sheet.dismiss();
+                toggleClosePost(postId);
+            });
+        }
+
+        view.findViewById(R.id.actionDeleteJob).setOnClickListener(v -> {
+            sheet.dismiss();
+            if (postId > 0) confirmDeletePost(postId, title);
+        });
+
+        sheet.show();
     }
 
     private void submitDraftPost(int postId) {
@@ -925,8 +1033,8 @@ public class CompanyListingsActivity extends AppCompatActivity {
     }
 
     private void confirmDeletePost(int postId, String title) {
-        new MaterialAlertDialogBuilder(this)
-                .setTitle("Delete Listing")
+        androidx.appcompat.app.AlertDialog dialog = new MaterialAlertDialogBuilder(this)
+                .setTitle("Delete Posting")
                 .setMessage("Are you sure you want to delete \"" + title + "\"? This action cannot be undone.")
                 .setPositiveButton("Delete", (d, w) -> repo.deletePost(postId, new CompanyRepository.JsonResult() {
                     @Override
@@ -942,6 +1050,10 @@ public class CompanyListingsActivity extends AppCompatActivity {
                 }))
                 .setNegativeButton("Cancel", null)
                 .show();
+        dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE)
+                .setTextColor(ContextCompat.getColor(this, R.color.tint_red));
+        dialog.getButton(android.content.DialogInterface.BUTTON_NEGATIVE)
+                .setTextColor(ContextCompat.getColor(this, R.color.nav_unselected));
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────────

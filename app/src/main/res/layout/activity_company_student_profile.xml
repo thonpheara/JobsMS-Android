@@ -8,65 +8,72 @@
     android:orientation="vertical">
 
     <!-- ── Clean Top Bar (No duplicate Message button clipping subtitle) ── -->
-    <FrameLayout
+    <LinearLayout
+        android:id="@+id/topBarStudentProfile"
         android:layout_width="match_parent"
-        android:layout_height="64dp"
+        android:layout_height="wrap_content"
         android:background="@color/bg_card"
-        android:paddingHorizontal="16dp">
+        android:orientation="vertical">
 
-        <LinearLayout
+        <FrameLayout
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_gravity="start|center_vertical"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <FrameLayout
-                android:id="@+id/btnBack"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:clickable="true"
-                android:focusable="true">
-
-                <ImageView
-                    android:layout_width="22dp"
-                    android:layout_height="22dp"
-                    android:layout_gravity="center"
-                    android:importantForAccessibility="no"
-                    android:src="@drawable/ic_arrow_back"
-                    app:tint="?attr/colorOnSurface" />
-            </FrameLayout>
+            android:layout_height="64dp"
+            android:paddingHorizontal="16dp">
 
             <LinearLayout
-                android:layout_width="0dp"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
-                android:layout_weight="1"
-                android:orientation="vertical">
+                android:layout_gravity="start|center_vertical"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Applicant Profile"
-                    android:textAppearance="?attr/textAppearanceTitleMedium"
-                    android:textColor="?attr/colorOnSurface"
-                    android:textSize="18sp"
-                    android:textStyle="bold" />
+                <FrameLayout
+                    android:id="@+id/btnBack"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:clickable="true"
+                    android:focusable="true">
 
-                <TextView
-                    android:id="@+id/tvTopSubtitle"
-                    android:layout_width="wrap_content"
+                    <ImageView
+                        android:layout_width="22dp"
+                        android:layout_height="22dp"
+                        android:layout_gravity="center"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_arrow_back"
+                        app:tint="?attr/colorOnSurface" />
+                </FrameLayout>
+
+                <LinearLayout
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:ellipsize="end"
-                    android:maxLines="1"
-                    android:text="Academic credentials &amp; application history"
-                    android:textAppearance="?attr/textAppearanceBodySmall"
-                    android:textColor="@color/nav_unselected"
-                    android:textSize="11.5sp" />
+                    android:layout_marginStart="8dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Applicant Profile"
+                        android:textAppearance="?attr/textAppearanceTitleMedium"
+                        android:textColor="?attr/colorOnSurface"
+                        android:textSize="18sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvTopSubtitle"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:text="Academic credentials &amp; application history"
+                        android:textAppearance="?attr/textAppearanceBodySmall"
+                        android:textColor="@color/nav_unselected"
+                        android:textSize="11.5sp" />
+                </LinearLayout>
             </LinearLayout>
-        </LinearLayout>
-    </FrameLayout>
+        </FrameLayout>
+    </LinearLayout>
 
     <View
         android:layout_width="match_parent"
@@ -116,7 +123,7 @@
                             android:backgroundTint="#33FFFFFF"
                             android:paddingHorizontal="10dp"
                             android:paddingVertical="3.5dp"
-                            android:text="🎓 Student Applicant"
+                            android:text="Student Applicant"
                             android:textColor="@color/white"
                             android:textSize="11sp"
                             android:textStyle="bold" />
@@ -230,7 +237,7 @@
                                     android:id="@+id/tvStatGpa"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:text="★ 3.80"
+                                    android:text="3.80"
                                     android:textColor="?attr/colorPrimary"
                                     android:textSize="13.5sp"
                                     android:textStyle="bold" />
@@ -323,7 +330,7 @@
                                     android:id="@+id/tvStatResumeStatus"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:text="PDF ✓"
+                                    android:text="PDF"
                                     android:textColor="?attr/colorPrimary"
                                     android:textSize="12.5sp"
                                     android:textStyle="bold" />
@@ -356,13 +363,18 @@
                                 android:insetTop="0dp"
                                 android:insetBottom="0dp"
                                 android:maxLines="1"
-                                android:text="📄 View Resume"
+                                android:text="View Resume"
                                 android:textColor="?attr/colorOnSurface"
                                 android:textSize="12.5sp"
                                 android:textStyle="bold"
                                 android:visibility="gone"
                                 app:backgroundTint="@color/bg_page"
                                 app:cornerRadius="12dp"
+                                app:icon="@drawable/ic_description"
+                                app:iconGravity="textStart"
+                                app:iconPadding="8dp"
+                                app:iconSize="15dp"
+                                app:iconTint="?attr/colorOnSurface"
                                 app:strokeColor="@color/stroke_soft"
                                 app:strokeWidth="1dp" />
 
@@ -408,78 +420,17 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Contact &amp; Student Details"
+                        android:text="Contact Details"
                         android:textAppearance="?attr/textAppearanceTitleSmall"
                         android:textSize="14sp"
                         android:textStyle="bold" />
-
-                    <!-- Student ID Row -->
-                    <LinearLayout
-                        android:id="@+id/boxStudentIdCopy"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:background="?attr/selectableItemBackground"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:paddingVertical="4dp">
-
-                        <TextView
-                            android:layout_width="32dp"
-                            android:layout_height="32dp"
-                            android:background="@drawable/bg_chip"
-                            android:backgroundTint="@color/tint_indigo_bg"
-                            android:gravity="center"
-                            android:text="🪪"
-                            android:textSize="13sp" />
-
-                        <TextView
-                            android:layout_width="86dp"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="10dp"
-                            android:text="Student ID"
-                            android:textColor="@color/nav_unselected"
-                            android:textSize="12.5sp" />
-
-                        <TextView
-                            android:id="@+id/tvStudentIdNumber"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:ellipsize="end"
-                            android:maxLines="1"
-                            android:text="BSR12034920"
-                            android:textColor="?attr/colorOnSurface"
-                            android:textSize="13sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="6dp"
-                            android:background="@drawable/bg_chip"
-                            android:backgroundTint="@color/bg_page"
-                            android:paddingHorizontal="8dp"
-                            android:paddingVertical="2.5dp"
-                            android:text="Copy"
-                            android:textColor="@color/nav_unselected"
-                            android:textSize="10sp"
-                            android:textStyle="bold" />
-                    </LinearLayout>
-
-                    <View
-                        android:layout_width="match_parent"
-                        android:layout_height="1dp"
-                        android:layout_marginVertical="6dp"
-                        android:background="@color/stroke_soft" />
 
                     <!-- Email Row -->
                     <LinearLayout
                         android:id="@+id/rowEmailContact"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
                         android:background="?attr/selectableItemBackground"
                         android:clickable="true"
                         android:focusable="true"

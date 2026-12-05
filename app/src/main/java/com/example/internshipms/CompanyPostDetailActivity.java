@@ -12,7 +12,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.PopupMenu;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -115,9 +114,13 @@ public class CompanyPostDetailActivity extends AppCompatActivity {
 
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_company_post_detail);
+        View topBar = findViewById(R.id.topBarJobDetails);
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
             Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
-            v.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+            v.setPadding(bars.left, 0, bars.right, bars.bottom);
+            if (topBar != null) {
+                topBar.setPadding(0, bars.top, 0, 0);
+            }
             return insets;
         });
 
@@ -296,24 +299,28 @@ public class CompanyPostDetailActivity extends AppCompatActivity {
         if (tvCategoryLocation != null) {
             tvCategoryLocation.setText(category + " • " + location);
         }
-        bindStatusPill(status);
+        boolean isExpired = isDeadlineExpired(Json.str(post, null, "deadline"));
+        int initialAccepted = Math.max(0, Json.integer(post, 0, "accepted_count", "filled_slots"));
+        boolean isFilled = initialAccepted >= slots && slots > 0;
+        bindStatusPill(status, isExpired, isFilled);
 
         boolean isInternship = "internship".equalsIgnoreCase(oppType);
         if (tvOpportunityTypePill != null) {
             if (isInternship) {
-                tvOpportunityTypePill.setText("🎓 Internship");
+                tvOpportunityTypePill.setText("Internship");
                 tvOpportunityTypePill.setBackgroundTintList(ColorStateList.valueOf(
                         ContextCompat.getColor(this, R.color.tint_green_bg)));
                 tvOpportunityTypePill.setTextColor(ContextCompat.getColor(this, R.color.tint_green));
             } else {
-                String oppLabel = Json.str(post, null, "opportunity_type_label");
-                if (oppLabel == null || oppLabel.isEmpty()) {
-                    if ("full_time".equalsIgnoreCase(oppType)) oppLabel = "💼 Full-Time";
-                    else if ("part_time".equalsIgnoreCase(oppType)) oppLabel = "🕒 Part-Time";
-                    else if ("contract".equalsIgnoreCase(oppType)) oppLabel = "📄 Contract";
-                    else oppLabel = "💼 Job";
-                } else if (!oppLabel.startsWith("💼") && !oppLabel.startsWith("🕒") && !oppLabel.startsWith("📄")) {
-                    oppLabel = "💼 " + oppLabel;
+                String oppLabel;
+                if ("full_time".equalsIgnoreCase(oppType)) oppLabel = "Full-Time";
+                else if ("part_time".equalsIgnoreCase(oppType)) oppLabel = "Part-Time";
+                else if ("contract".equalsIgnoreCase(oppType)) oppLabel = "Contract";
+                else {
+                    String rawOpp = Json.str(post, "Job", "opportunity_type_label");
+                    oppLabel = rawOpp.replace("💼", "").replace("🕒", "").replace("📄", "")
+                            .replace("🎓", "").replace(" Job", "").trim();
+                    if (oppLabel.isEmpty()) oppLabel = "Job";
                 }
                 tvOpportunityTypePill.setText(oppLabel);
                 tvOpportunityTypePill.setBackgroundTintList(ColorStateList.valueOf(
@@ -325,17 +332,17 @@ public class CompanyPostDetailActivity extends AppCompatActivity {
         if (tvWorkModePill != null) {
             String m = workMode == null ? "" : workMode.toLowerCase(Locale.ROOT);
             if (m.contains("remote")) {
-                tvWorkModePill.setText("🏠 Remote");
+                tvWorkModePill.setText("Remote");
                 tvWorkModePill.setBackgroundTintList(ColorStateList.valueOf(
                         ContextCompat.getColor(this, R.color.tint_green_bg)));
                 tvWorkModePill.setTextColor(ContextCompat.getColor(this, R.color.tint_green));
             } else if (m.contains("hybrid")) {
-                tvWorkModePill.setText("🔄 Hybrid");
+                tvWorkModePill.setText("Hybrid");
                 tvWorkModePill.setBackgroundTintList(ColorStateList.valueOf(
                         ContextCompat.getColor(this, R.color.tint_amber_bg)));
                 tvWorkModePill.setTextColor(ContextCompat.getColor(this, R.color.tint_amber));
             } else {
-                tvWorkModePill.setText("🏢 On-Site");
+                tvWorkModePill.setText("On-Site");
                 tvWorkModePill.setBackgroundTintList(ColorStateList.valueOf(
                         ContextCompat.getColor(this, R.color.tint_indigo_bg)));
                 tvWorkModePill.setTextColor(ContextCompat.getColor(this, R.color.tint_indigo));
@@ -456,7 +463,7 @@ public class CompanyPostDetailActivity extends AppCompatActivity {
         bindBottomActionButton(status);
     }
 
-    private void bindStatusPill(String rawStatus) {
+    private void bindStatusPill(String rawStatus, boolean isExpired, boolean isFilled) {
         String s = rawStatus == null ? "" : rawStatus.toLowerCase(Locale.ROOT);
         int bgColor;
         int textColor;
@@ -465,9 +472,19 @@ public class CompanyPostDetailActivity extends AppCompatActivity {
         switch (s) {
             case "approved":
             case "active":
-                label = "● Published";
-                bgColor = ContextCompat.getColor(this, R.color.tint_green_bg);
-                textColor = MaterialColors.getColor(tvStatusPill, androidx.appcompat.R.attr.colorPrimary);
+                if (isExpired) {
+                    label = "● Expired";
+                    bgColor = ContextCompat.getColor(this, R.color.tint_red_bg);
+                    textColor = ContextCompat.getColor(this, R.color.tint_red);
+                } else if (isFilled) {
+                    label = "● Filled";
+                    bgColor = ContextCompat.getColor(this, R.color.tint_indigo_bg);
+                    textColor = ContextCompat.getColor(this, R.color.tint_indigo);
+                } else {
+                    label = "● Active";
+                    bgColor = ContextCompat.getColor(this, R.color.tint_green_bg);
+                    textColor = ContextCompat.getColor(this, R.color.tint_green);
+                }
                 break;
             case "draft":
                 label = "● Draft";
@@ -476,8 +493,8 @@ public class CompanyPostDetailActivity extends AppCompatActivity {
                 break;
             case "closed":
                 label = "● Closed";
-                bgColor = ContextCompat.getColor(this, R.color.tint_red_bg);
-                textColor = ContextCompat.getColor(this, R.color.tint_red);
+                bgColor = Color.parseColor("#F1F5F9");
+                textColor = ContextCompat.getColor(this, R.color.nav_unselected);
                 break;
             case "rejected":
                 label = "● Rejected";
@@ -485,7 +502,7 @@ public class CompanyPostDetailActivity extends AppCompatActivity {
                 textColor = ContextCompat.getColor(this, R.color.tint_red);
                 break;
             default:
-                label = "● Pending Review";
+                label = "● Pending";
                 bgColor = ContextCompat.getColor(this, R.color.tint_amber_bg);
                 textColor = ContextCompat.getColor(this, R.color.tint_amber);
                 break;
@@ -495,17 +512,36 @@ public class CompanyPostDetailActivity extends AppCompatActivity {
         tvStatusPill.setTextColor(textColor);
     }
 
+    private static boolean isDeadlineExpired(String raw) {
+        if (raw == null || raw.isEmpty()) return false;
+        try {
+            String datePart = raw.length() >= 10 ? raw.substring(0, 10) : raw;
+            return LocalDate.parse(datePart).isBefore(LocalDate.now());
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
     private void updateSlotAllocation(int accepted, int slots) {
         int safeSlots = Math.max(1, slots);
-        int acceptedCount = Json.integer(currentPost, accepted, "accepted_count", "filled_slots");
-        int clampedAccepted = Math.min(safeSlots, Math.max(0, acceptedCount));
-        int percent = Math.round((clampedAccepted * 100f) / safeSlots);
-        int remaining = Math.max(0, safeSlots - clampedAccepted);
+        int apiAccepted = Json.integer(currentPost, 0, "accepted_count", "filled_slots");
+        int actualAccepted = Math.max(0, Math.max(accepted, apiAccepted));
+        int clampedPercent = Math.min(100, Math.round((actualAccepted * 100f) / safeSlots));
+        int remaining = Math.max(0, safeSlots - actualAccepted);
+        boolean isInternship = "internship".equalsIgnoreCase(
+                Json.str(currentPost, "internship", "opportunity_type"));
 
-        tvSlotsAccepted.setText(clampedAccepted + " / " + safeSlots + " Interns Accepted");
-        progressSlots.setProgress(percent);
-        tvCapacityPercent.setText(percent + "% cohort capacity filled");
+        tvSlotsAccepted.setText(actualAccepted + " / " + safeSlots
+                + (isInternship ? " Interns Accepted" : " Candidates Hired"));
+        progressSlots.setProgress(clampedPercent);
+        tvCapacityPercent.setText(clampedPercent + "% "
+                + (isInternship ? "cohort capacity filled" : "position capacity filled"));
         tvSpotsRemaining.setText(remaining + (remaining == 1 ? " spot remaining" : " spots remaining"));
+
+        // Keep top status pill synced with live accepted count
+        String status = Json.str(currentPost, "pending_approval", "status");
+        boolean isExpired = isDeadlineExpired(Json.str(currentPost, null, "deadline"));
+        bindStatusPill(status, isExpired, actualAccepted >= safeSlots);
     }
 
     // ── Bind Live Applicant Funnel & Distribution ────────────────────────────
@@ -557,10 +593,16 @@ public class CompanyPostDetailActivity extends AppCompatActivity {
         tvFunnelHired.setText(offered + " Hired");
         tvFunnelPipeline.setText(inPipeline + " In Pipeline");
 
+        int mutedZero = Color.parseColor("#94A3B8");
+        int shortlistedTotal = shortlisted + interviewed;
         tvDistReview.setText(String.valueOf(review));
-        tvDistShortlisted.setText(String.valueOf(shortlisted + interviewed));
+        tvDistReview.setTextColor(review > 0 ? ContextCompat.getColor(this, R.color.tint_amber) : mutedZero);
+        tvDistShortlisted.setText(String.valueOf(shortlistedTotal));
+        tvDistShortlisted.setTextColor(shortlistedTotal > 0 ? ContextCompat.getColor(this, R.color.tint_indigo) : mutedZero);
         tvDistOffered.setText(String.valueOf(offered));
+        tvDistOffered.setTextColor(offered > 0 ? ContextCompat.getColor(this, R.color.tint_green) : mutedZero);
         tvDistDeclined.setText(String.valueOf(declined));
+        tvDistDeclined.setTextColor(declined > 0 ? ContextCompat.getColor(this, R.color.tint_red) : mutedZero);
 
         updateSlotAllocation(offered, slots);
     }
@@ -704,14 +746,14 @@ public class CompanyPostDetailActivity extends AppCompatActivity {
             return;
         }
 
-        new MaterialAlertDialogBuilder(this)
-                .setTitle("Close Job")
-                .setMessage("Are you sure you want to close this job? Pending applicants will be notified and new submissions will be disabled.")
-                .setPositiveButton("Close Job", (d, w) -> {
+        androidx.appcompat.app.AlertDialog closeDialog = new MaterialAlertDialogBuilder(this)
+                .setTitle("Close Posting")
+                .setMessage("Are you sure you want to close this posting? Pending applicants will be notified and new submissions will be disabled.")
+                .setPositiveButton("Close Posting", (d, w) -> {
                     repo.toggleClosePost(postId, new CompanyRepository.JsonResult() {
                         @Override
                         public void onSuccess(@NonNull JsonObject body) {
-                            toast("Job closed.");
+                            toast("Posting closed.");
                             loadPostAndApplicants();
                         }
 
@@ -723,60 +765,107 @@ public class CompanyPostDetailActivity extends AppCompatActivity {
                 })
                 .setNegativeButton("Cancel", null)
                 .show();
+        closeDialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE)
+                .setTextColor(ContextCompat.getColor(this, R.color.tint_red));
+        closeDialog.getButton(android.content.DialogInterface.BUTTON_NEGATIVE)
+                .setTextColor(ContextCompat.getColor(this, R.color.nav_unselected));
     }
 
     private void showMoreActionsMenu(View anchor) {
-        PopupMenu popup = new PopupMenu(this, anchor);
         int appsCount = Math.max(0, Json.integer(currentPost, 0, "applications_count"));
-        String title = Json.str(currentPost, "this job", "title");
-        popup.getMenu().add(Menu.NONE, 1, 0, "View Applicants (" + appsCount + ")");
-        popup.getMenu().add(Menu.NONE, 2, 1, "Duplicate as Draft");
-        popup.getMenu().add(Menu.NONE, 3, 2, "Delete Job");
+        String title = Json.str(currentPost, "this posting", "title");
+        String status = Json.str(currentPost, "", "status").toLowerCase(Locale.ROOT);
 
-        popup.setOnMenuItemClickListener(item -> {
-            int id = item.getItemId();
-            if (id == 1) {
-                CompanyApplicantsActivity.launchForPost(this, postId, title);
-                return true;
-            }
-            if (id == 2 && postId > 0) {
-                repo.duplicatePost(postId, new CompanyRepository.JsonResult() {
-                    @Override
-                    public void onSuccess(@NonNull JsonObject body) {
-                        toast("Duplicated as draft!");
-                        finish();
-                    }
+        com.google.android.material.bottomsheet.BottomSheetDialog sheet =
+                new com.google.android.material.bottomsheet.BottomSheetDialog(this);
+        View view = android.view.LayoutInflater.from(this).inflate(R.layout.sheet_post_actions, null);
+        sheet.setContentView(view);
+        View sheetContainer = sheet.findViewById(com.google.android.material.R.id.design_bottom_sheet);
+        if (sheetContainer != null) {
+            sheetContainer.setBackgroundColor(Color.TRANSPARENT);
+        }
 
-                    @Override
-                    public void onError(@NonNull ApiError error) {
-                        toast(error.message);
-                    }
-                });
-                return true;
-            }
-            if (id == 3 && postId > 0) {
-                new MaterialAlertDialogBuilder(this)
-                        .setTitle("Delete Job")
-                        .setMessage("Are you sure you want to delete \"" + title + "\"? This action cannot be undone.")
-                        .setPositiveButton("Delete", (d, w) -> repo.deletePost(postId, new CompanyRepository.JsonResult() {
-                            @Override
-                            public void onSuccess(@NonNull JsonObject body) {
-                                toast("Job deleted.");
-                                finish();
-                            }
+        ((TextView) view.findViewById(R.id.tvActionSheetTitle)).setText(title);
+        View btnClose = view.findViewById(R.id.btnClosePostActions);
+        if (btnClose != null) btnClose.setOnClickListener(v -> sheet.dismiss());
 
-                            @Override
-                            public void onError(@NonNull ApiError error) {
-                                toast(error.message);
-                            }
-                        }))
-                        .setNegativeButton("Cancel", null)
-                        .show();
-                return true;
+        // Already on Details screen
+        view.findViewById(R.id.actionViewDetails).setVisibility(View.GONE);
+
+        TextView tvAppsBadge = view.findViewById(R.id.tvActionApplicantsBadge);
+        if (tvAppsBadge != null) {
+            tvAppsBadge.setText(String.valueOf(appsCount));
+            if (appsCount <= 0) {
+                tvAppsBadge.setBackgroundTintList(ColorStateList.valueOf(Color.parseColor("#F1F5F9")));
+                tvAppsBadge.setTextColor(ContextCompat.getColor(this, R.color.nav_unselected));
             }
-            return false;
+        }
+
+        view.findViewById(R.id.actionViewApplicants).setOnClickListener(v -> {
+            sheet.dismiss();
+            CompanyApplicantsActivity.launchForPost(this, postId, title);
         });
-        popup.show();
+
+        view.findViewById(R.id.actionEditJob).setOnClickListener(v -> {
+            sheet.dismiss();
+            PostInternshipActivity.launchEdit(this, currentPost);
+        });
+
+        view.findViewById(R.id.actionDuplicate).setOnClickListener(v -> {
+            sheet.dismiss();
+            if (postId <= 0) return;
+            repo.duplicatePost(postId, new CompanyRepository.JsonResult() {
+                @Override
+                public void onSuccess(@NonNull JsonObject body) {
+                    toast("Duplicated as draft!");
+                    finish();
+                }
+
+                @Override
+                public void onError(@NonNull ApiError error) {
+                    toast(error.message);
+                }
+            });
+        });
+
+        View actionToggleClose = view.findViewById(R.id.actionToggleClose);
+        TextView tvToggleClose = view.findViewById(R.id.tvActionToggleClose);
+        if (("closed".equals(status) || "approved".equals(status) || "active".equals(status)) && postId > 0) {
+            actionToggleClose.setVisibility(View.VISIBLE);
+            tvToggleClose.setText("closed".equals(status) ? "Reopen Posting" : "Close Posting");
+            actionToggleClose.setOnClickListener(v -> {
+                sheet.dismiss();
+                handleBottomAction();
+            });
+        }
+
+        view.findViewById(R.id.actionDeleteJob).setOnClickListener(v -> {
+            sheet.dismiss();
+            if (postId <= 0) return;
+            androidx.appcompat.app.AlertDialog delDialog = new MaterialAlertDialogBuilder(this)
+                    .setTitle("Delete Posting")
+                    .setMessage("Are you sure you want to delete \"" + title + "\"? This action cannot be undone.")
+                    .setPositiveButton("Delete", (d, w) -> repo.deletePost(postId, new CompanyRepository.JsonResult() {
+                        @Override
+                        public void onSuccess(@NonNull JsonObject body) {
+                            toast("Posting deleted.");
+                            finish();
+                        }
+
+                        @Override
+                        public void onError(@NonNull ApiError error) {
+                            toast(error.message);
+                        }
+                    }))
+                    .setNegativeButton("Cancel", null)
+                    .show();
+            delDialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE)
+                    .setTextColor(ContextCompat.getColor(this, R.color.tint_red));
+            delDialog.getButton(android.content.DialogInterface.BUTTON_NEGATIVE)
+                    .setTextColor(ContextCompat.getColor(this, R.color.nav_unselected));
+        });
+
+        sheet.show();
     }
 
     private void bindDeadlineChip(String raw) {

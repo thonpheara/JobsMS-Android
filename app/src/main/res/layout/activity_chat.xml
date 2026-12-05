@@ -7,36 +7,37 @@
     android:background="@color/bg_page"
     android:orientation="vertical">
 
-    <!-- Top Header (Clean Mobile Layout with Online Dot on Avatar) -->
+    <!-- Top Header (Seamless White Status Bar, No Fake Online Dot) -->
     <LinearLayout
+        android:id="@+id/topBarChat"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="@color/bg_card"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingHorizontal="8dp"
-        android:paddingVertical="10dp">
+        android:orientation="vertical">
 
-        <ImageButton
-            android:id="@+id/btnBack"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="Back"
-            android:src="@drawable/ic_arrow_back"
-            app:tint="?attr/colorOnSurface" />
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="8dp"
+            android:paddingVertical="10dp">
 
-        <!-- Avatar + Online Green Dot Indicator -->
-        <FrameLayout
-            android:layout_width="44dp"
-            android:layout_height="44dp"
-            android:layout_marginStart="2dp">
+            <ImageButton
+                android:id="@+id/btnBack"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Back"
+                android:src="@drawable/ic_arrow_back"
+                app:tint="?attr/colorOnSurface" />
 
+            <!-- Avatar -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/cardHeaderAvatar"
                 android:layout_width="42dp"
                 android:layout_height="42dp"
-                android:layout_gravity="center"
+                android:layout_marginStart="2dp"
                 android:clickable="true"
                 android:focusable="true"
                 app:cardBackgroundColor="@color/tint_indigo_bg"
@@ -62,17 +63,6 @@
                     android:scaleType="centerCrop"
                     android:visibility="gone" />
             </com.google.android.material.card.MaterialCardView>
-
-            <com.google.android.material.card.MaterialCardView
-                android:layout_width="11dp"
-                android:layout_height="11dp"
-                android:layout_gravity="bottom|end"
-                app:cardBackgroundColor="?attr/colorPrimary"
-                app:cardCornerRadius="5.5dp"
-                app:cardElevation="0dp"
-                app:strokeColor="@color/bg_card"
-                app:strokeWidth="1.8dp" />
-        </FrameLayout>
 
         <LinearLayout
             android:id="@+id/boxHeaderInfo"
@@ -136,6 +126,7 @@
                 android:textSize="11sp"
                 android:textStyle="bold" />
         </com.google.android.material.card.MaterialCardView>
+        </LinearLayout>
     </LinearLayout>
 
     <View
@@ -188,8 +179,9 @@
 
                 <TextView
                     android:id="@+id/tvPinnedInterviewDate"
-                    android:layout_width="wrap_content"
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
+                    android:layout_weight="1"
                     android:ellipsize="end"
                     android:maxLines="1"
                     android:text="Interview: Tomorrow, 10:00 AM"
@@ -204,8 +196,10 @@
                     android:layout_marginStart="6dp"
                     android:background="@drawable/bg_chip"
                     android:backgroundTint="@color/tint_green_bg"
-                    android:paddingHorizontal="6dp"
-                    android:paddingVertical="1.5dp"
+                    android:maxLines="1"
+                    android:paddingHorizontal="7dp"
+                    android:paddingVertical="2dp"
+                    android:singleLine="true"
                     android:text="Confirmed"
                     android:textColor="?attr/colorPrimary"
                     android:textSize="9.5sp"

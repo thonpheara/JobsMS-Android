@@ -238,7 +238,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginHorizontal="7dp"
                     android:text="•"
-                    android:textColor="#CBD5E1"
+                    android:textColor="#94A3B8"
                     android:textSize="12sp" />
 
                 <ImageView

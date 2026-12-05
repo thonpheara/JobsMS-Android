@@ -8,57 +8,89 @@
     android:orientation="vertical">
 
     <!-- ── Top Sticky Bar ──────────────────────────────────────── -->
-    <FrameLayout
+    <LinearLayout
+        android:id="@+id/topBarPost"
         android:layout_width="match_parent"
-        android:layout_height="56dp"
+        android:layout_height="wrap_content"
         android:background="@color/bg_card"
-        android:paddingHorizontal="12dp">
+        android:orientation="vertical">
 
         <FrameLayout
-            android:id="@+id/btnClose"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:layout_gravity="start|center_vertical"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:clickable="true"
-            android:focusable="true">
+            android:layout_width="match_parent"
+            android:layout_height="62dp"
+            android:paddingHorizontal="12dp">
 
-            <ImageView
-                android:layout_width="20dp"
-                android:layout_height="20dp"
+            <FrameLayout
+                android:id="@+id/btnClose"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:layout_gravity="start|center_vertical"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:clickable="true"
+                android:focusable="true">
+
+                <ImageView
+                    android:layout_width="21dp"
+                    android:layout_height="21dp"
+                    android:layout_gravity="center"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_arrow_back"
+                    app:tint="#0F172A" />
+            </FrameLayout>
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
                 android:layout_gravity="center"
-                android:importantForAccessibility="no"
-                android:src="@drawable/ic_close"
-                app:tint="?attr/colorOnSurface" />
+                android:gravity="center"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/tvHeaderTitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Post New Opportunity"
+                    android:textAppearance="?attr/textAppearanceTitleMedium"
+                    android:textColor="#0F172A"
+                    android:textSize="16.5sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvHeaderSubtitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="1dp"
+                    android:text="Fill in role details &amp; publish"
+                    android:textColor="@color/nav_unselected"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="wrap_content"
+                android:layout_height="32dp"
+                android:layout_gravity="end|center_vertical"
+                android:layout_marginEnd="4dp"
+                app:cardBackgroundColor="#ECFDF5"
+                app:cardCornerRadius="10dp"
+                app:cardElevation="0dp"
+                app:strokeWidth="0dp">
+
+                <TextView
+                    android:id="@+id/btnSaveDraft"
+                    android:layout_width="wrap_content"
+                    android:layout_height="match_parent"
+                    android:background="?attr/selectableItemBackground"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:paddingHorizontal="12dp"
+                    android:text="Save Draft"
+                    android:textColor="@color/tint_green"
+                    android:textSize="11.5sp"
+                    android:textStyle="bold" />
+            </com.google.android.material.card.MaterialCardView>
         </FrameLayout>
-
-        <TextView
-            android:id="@+id/tvHeaderTitle"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center"
-            android:text="Post New Opportunity"
-            android:textAppearance="?attr/textAppearanceTitleMedium"
-            android:textSize="16.5sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/btnSaveDraft"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="end|center_vertical"
-            android:layout_marginEnd="4dp"
-            android:background="@drawable/bg_chip"
-            android:backgroundTint="@color/bg_page"
-            android:clickable="true"
-            android:focusable="true"
-            android:paddingHorizontal="10dp"
-            android:paddingVertical="5dp"
-            android:text="Save Draft"
-            android:textColor="@color/nav_unselected"
-            android:textSize="11sp"
-            android:textStyle="bold" />
-    </FrameLayout>
+    </LinearLayout>
 
     <View
         android:layout_width="match_parent"
@@ -185,7 +217,7 @@
                                 android:backgroundTint="@color/tint_green_bg"
                                 android:paddingHorizontal="10dp"
                                 android:paddingVertical="3dp"
-                                android:text="🎓 Internship (Student Practicum)"
+                                android:text="Internship (Student Practicum)"
                                 android:textColor="?attr/colorPrimary"
                                 android:textSize="11.5sp"
                                 android:textStyle="bold" />
@@ -248,12 +280,12 @@
                         android:textColor="@color/nav_unselected"
                         android:textSize="11sp" />
 
-                    <!-- Internship Category -->
+                    <!-- Position Category -->
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="14dp"
-                        android:text="Internship Category"
+                        android:text="Position Category"
                         android:textColor="?attr/colorOnSurface"
                         android:textSize="12sp"
                         android:textStyle="bold" />
@@ -344,8 +376,8 @@
                             android:clickable="true"
                             android:focusable="true"
                             android:paddingVertical="2dp"
-                            android:text="🏢 + Use Company HQ Address"
-                            android:textColor="@color/tint_indigo"
+                            android:text="+ Use Company HQ Address"
+                            android:textColor="@color/tint_green"
                             android:textSize="11sp"
                             android:textStyle="bold" />
                     </FrameLayout>
@@ -395,7 +427,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
                         android:lineSpacingExtra="1dp"
-                        android:text="Students in Phnom Penh will see commute estimates for this office."
+                        android:text="Displayed on opportunity cards and job details for candidates."
                         android:textColor="@color/nav_unselected"
                         android:textSize="11sp" />
 
@@ -433,7 +465,7 @@
                                 android:layout_width="match_parent"
                                 android:layout_height="match_parent"
                                 android:gravity="center"
-                                android:text="🏢 On-Site"
+                                android:text="On-Site"
                                 android:textColor="@color/white"
                                 android:textSize="12sp"
                                 android:textStyle="bold" />
@@ -458,7 +490,7 @@
                                 android:layout_width="match_parent"
                                 android:layout_height="match_parent"
                                 android:gravity="center"
-                                android:text="🏠 Remote"
+                                android:text="Remote"
                                 android:textColor="?attr/colorOnSurface"
                                 android:textSize="12sp"
                                 android:textStyle="bold" />
@@ -483,7 +515,7 @@
                                 android:layout_width="match_parent"
                                 android:layout_height="match_parent"
                                 android:gravity="center"
-                                android:text="🔄 Hybrid"
+                                android:text="Hybrid"
                                 android:textColor="?attr/colorOnSurface"
                                 android:textSize="12sp"
                                 android:textStyle="bold" />
@@ -881,7 +913,7 @@
                                     android:backgroundTint="@color/tint_indigo_bg"
                                     android:paddingHorizontal="10dp"
                                     android:paddingVertical="3dp"
-                                    android:text="🎓 Entry Level (0 - 1 yr)"
+                                    android:text="Entry Level (0 - 1 yr)"
                                     android:textColor="@color/tint_indigo"
                                     android:textSize="11.5sp"
                                     android:textStyle="bold" />
@@ -900,43 +932,6 @@
                             </LinearLayout>
                         </com.google.android.material.card.MaterialCardView>
                     </LinearLayout>
-
-                    <!-- Fast-track Info Banner -->
-                    <com.google.android.material.card.MaterialCardView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        app:cardBackgroundColor="#FFF5F7FF"
-                        app:cardCornerRadius="12dp"
-                        app:cardElevation="0dp"
-                        app:strokeColor="@color/tint_indigo_bg"
-                        app:strokeWidth="1dp">
-
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal"
-                            android:padding="12dp">
-
-                            <ImageView
-                                android:layout_width="18dp"
-                                android:layout_height="18dp"
-                                android:importantForAccessibility="no"
-                                android:src="@drawable/ic_send"
-                                app:tint="@color/tint_indigo" />
-
-                            <TextView
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_marginStart="10dp"
-                                android:layout_weight="1"
-                                android:lineSpacingExtra="2dp"
-                                android:text="Fast-track candidate reviews: Top Cambodia tech universities will be notified immediately upon publishing."
-                                android:textColor="#FF334155"
-                                android:textSize="11sp" />
-                        </LinearLayout>
-                    </com.google.android.material.card.MaterialCardView>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
@@ -995,7 +990,8 @@
                             android:text="MoEYS Aligned"
                             android:textColor="?attr/colorPrimary"
                             android:textSize="10sp"
-                            android:textStyle="bold" />
+                            android:textStyle="bold"
+                            android:visibility="gone" />
                     </FrameLayout>
 
                     <LinearLayout
@@ -1133,14 +1129,6 @@
                         android:text="Disclose compensation to students"
                         android:textColor="?attr/colorOnSurface"
                         android:textSize="12.5sp" />
-
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:text="Typical software stipend range in Phnom Penh: $120 - $250 USD."
-                        android:textColor="@color/nav_unselected"
-                        android:textSize="11sp" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
@@ -1228,6 +1216,7 @@
                         android:layout_marginBottom="8dp">
 
                         <TextView
+                            android:id="@+id/tvResponsibilitiesLabel"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_gravity="start|center_vertical"
@@ -1245,7 +1234,7 @@
                             android:focusable="true"
                             android:paddingVertical="2dp"
                             android:text="+ Add Responsibility"
-                            android:textColor="@color/tint_indigo"
+                            android:textColor="@color/tint_green"
                             android:textSize="11.5sp"
                             android:textStyle="bold" />
                     </FrameLayout>
@@ -1264,6 +1253,7 @@
                         android:layout_marginBottom="8dp">
 
                         <TextView
+                            android:id="@+id/tvQualificationsLabel"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_gravity="start|center_vertical"
@@ -1281,7 +1271,7 @@
                             android:focusable="true"
                             android:paddingVertical="2dp"
                             android:text="+ Add Qualification"
-                            android:textColor="@color/tint_indigo"
+                            android:textColor="@color/tint_green"
                             android:textSize="11.5sp"
                             android:textStyle="bold" />
                     </FrameLayout>
@@ -1325,7 +1315,7 @@
             android:textColor="@color/white"
             android:textSize="14sp"
             android:textStyle="bold"
-            app:backgroundTint="@color/tint_indigo"
+            app:backgroundTint="@color/tint_green"
             app:cornerRadius="14dp"
             app:icon="@drawable/ic_send"
             app:iconGravity="textStart"
@@ -1348,6 +1338,7 @@
                 app:tint="?attr/colorPrimary" />
 
             <TextView
+                android:id="@+id/tvSubmitCaption"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="5dp"

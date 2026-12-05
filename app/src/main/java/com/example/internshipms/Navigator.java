@@ -40,33 +40,40 @@ public final class Navigator {
     }
 
     public static void confirmLogout(Activity from) {
-        androidx.appcompat.app.AlertDialog dialog = new MaterialAlertDialogBuilder(from)
-                .setTitle(R.string.logout)
-                .setMessage(R.string.logout_confirm)
-                .setPositiveButton(R.string.logout, (d, w) -> {
-                    new com.example.internshipms.repository.StudentRepository(from)
-                            .logout(new com.example.internshipms.repository.StudentRepository.JsonResult() {
-                                @Override
-                                public void onSuccess(@androidx.annotation.NonNull com.google.gson.JsonObject body) {
-                                }
+        com.google.android.material.bottomsheet.BottomSheetDialog dialog =
+                new com.google.android.material.bottomsheet.BottomSheetDialog(from);
+        android.view.View sheet = android.view.LayoutInflater.from(from)
+                .inflate(R.layout.sheet_confirm_sign_out, null);
+        dialog.setContentView(sheet);
+        if (sheet.getParent() instanceof android.view.View) {
+            ((android.view.View) sheet.getParent()).setBackgroundColor(android.graphics.Color.TRANSPARENT);
+        }
 
-                                @Override
-                                public void onError(@androidx.annotation.NonNull com.example.internshipms.network.ApiError error) {
-                                }
-                            });
-                    com.example.internshipms.network.AvatarLoader.invalidateCache();
-                    SessionManager.get(from).logout();
-                    openLogin(from);
-                })
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
-        android.widget.Button positive = dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE);
-        if (positive != null) {
-            positive.setTextColor(androidx.core.content.ContextCompat.getColor(from, R.color.tint_red));
+        android.view.View btnCancel = sheet.findViewById(R.id.btnCancelSignOut);
+        if (btnCancel != null) {
+            btnCancel.setOnClickListener(v -> dialog.dismiss());
         }
-        android.widget.Button negative = dialog.getButton(android.content.DialogInterface.BUTTON_NEGATIVE);
-        if (negative != null) {
-            negative.setTextColor(androidx.core.content.ContextCompat.getColor(from, R.color.nav_unselected));
+
+        android.view.View btnConfirm = sheet.findViewById(R.id.btnConfirmSignOut);
+        if (btnConfirm != null) {
+            btnConfirm.setOnClickListener(v -> {
+                dialog.dismiss();
+                new com.example.internshipms.repository.StudentRepository(from)
+                        .logout(new com.example.internshipms.repository.StudentRepository.JsonResult() {
+                            @Override
+                            public void onSuccess(@androidx.annotation.NonNull com.google.gson.JsonObject body) {
+                            }
+
+                            @Override
+                            public void onError(@androidx.annotation.NonNull com.example.internshipms.network.ApiError error) {
+                            }
+                        });
+                com.example.internshipms.network.AvatarLoader.invalidateCache();
+                SessionManager.get(from).logout();
+                openLogin(from);
+            });
         }
+
+        dialog.show();
     }
 }

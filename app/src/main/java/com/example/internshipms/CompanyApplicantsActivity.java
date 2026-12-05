@@ -13,9 +13,6 @@ import android.view.View;
 import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.RadioButton;
-import android.widget.RadioGroup;
-import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -35,11 +32,15 @@ import com.example.internshipms.repository.CompanyRepository;
 import com.example.internshipms.session.SessionManager;
 import com.example.internshipms.view.PullRefreshScrollView;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
+import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.checkbox.MaterialCheckBox;
+import com.google.android.material.chip.Chip;
+import com.google.android.material.chip.ChipGroup;
 import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.materialswitch.MaterialSwitch;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -120,9 +121,13 @@ public class CompanyApplicantsActivity extends AppCompatActivity {
 
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_company_applicants);
+        View topBar = findViewById(R.id.topBarApplicants);
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
             Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
-            v.setPadding(bars.left, bars.top, bars.right, 0);
+            v.setPadding(bars.left, 0, bars.right, 0);
+            if (topBar != null) {
+                topBar.setPadding(0, bars.top, 0, 0);
+            }
             return insets;
         });
 
@@ -343,124 +348,107 @@ public class CompanyApplicantsActivity extends AppCompatActivity {
             }
         }
 
-        ScrollView scroll = new ScrollView(this);
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        int padH = dp(22);
-        int padV = dp(10);
-        root.setPadding(padH, padV, padH, padV);
-        scroll.addView(root);
-
-        // 1. Sort Order Section
-        TextView lblSort = new TextView(this);
-        lblSort.setText("SORT CANDIDATES BY");
-        lblSort.setTextSize(11f);
-        lblSort.setTypeface(null, Typeface.BOLD);
-        lblSort.setTextColor(ContextCompat.getColor(this, R.color.nav_unselected));
-        root.addView(lblSort);
-
-        RadioGroup rgSort = new RadioGroup(this);
-        rgSort.setOrientation(RadioGroup.VERTICAL);
-        RadioButton rbLatest = new RadioButton(this);
-        rbLatest.setId(View.generateViewId());
-        rbLatest.setText("Newest Applied First (Latest)");
-        rbLatest.setChecked(!"gpa_desc".equals(sortBy));
-        RadioButton rbGpa = new RadioButton(this);
-        rbGpa.setId(View.generateViewId());
-        rbGpa.setText("★ Highest GPA First");
-        rbGpa.setChecked("gpa_desc".equals(sortBy));
-        rgSort.addView(rbLatest);
-        rgSort.addView(rbGpa);
-        root.addView(rgSort);
-
-        // 2. Opportunity Type Section
-        TextView lblOpp = new TextView(this);
-        lblOpp.setText("OPPORTUNITY TYPE");
-        lblOpp.setTextSize(11f);
-        lblOpp.setTypeface(null, Typeface.BOLD);
-        lblOpp.setTextColor(ContextCompat.getColor(this, R.color.nav_unselected));
-        lblOpp.setPadding(0, dp(12), 0, 0);
-        root.addView(lblOpp);
-
-        RadioGroup rgOpp = new RadioGroup(this);
-        rgOpp.setOrientation(RadioGroup.VERTICAL);
-        RadioButton rbOppAll = new RadioButton(this);
-        rbOppAll.setId(View.generateViewId());
-        rbOppAll.setText("All Opportunity Types");
-        rbOppAll.setChecked("all".equals(oppTypeFilter));
-        RadioButton rbOppIntern = new RadioButton(this);
-        rbOppIntern.setId(View.generateViewId());
-        rbOppIntern.setText("🎓 Internships Only");
-        rbOppIntern.setChecked("internship".equals(oppTypeFilter));
-        RadioButton rbOppJob = new RadioButton(this);
-        rbOppJob.setId(View.generateViewId());
-        rbOppJob.setText("💼 Jobs Only (Full-Time / Part-Time / Contract)");
-        rbOppJob.setChecked("job".equals(oppTypeFilter));
-        rgOpp.addView(rbOppAll);
-        rgOpp.addView(rbOppIntern);
-        rgOpp.addView(rbOppJob);
-        root.addView(rgOpp);
-
-        // 3. Reschedule Requested Filter
-        MaterialCheckBox cbResched = new MaterialCheckBox(this);
-        cbResched.setText("⚠ Only candidates requesting interview reschedule");
-        cbResched.setChecked(rescheduleOnly);
-        root.addView(cbResched);
-
-        // 4. Role / Posting Filter Section
-        TextView lblRole = new TextView(this);
-        lblRole.setText("FILTER BY JOB / INTERNSHIP POSTING");
-        lblRole.setTextSize(11f);
-        lblRole.setTypeface(null, Typeface.BOLD);
-        lblRole.setTextColor(ContextCompat.getColor(this, R.color.nav_unselected));
-        lblRole.setPadding(0, dp(12), 0, 0);
-        root.addView(lblRole);
-
-        RadioGroup rgRole = new RadioGroup(this);
-        rgRole.setOrientation(RadioGroup.VERTICAL);
-        final Map<Integer, Integer> radioIdToPostId = new LinkedHashMap<>();
-        for (Map.Entry<Integer, String> entry : rolesMap.entrySet()) {
-            RadioButton rb = new RadioButton(this);
-            int rbId = View.generateViewId();
-            rb.setId(rbId);
-            rb.setText(entry.getValue());
-            rb.setChecked(entry.getKey() == selectedPostId);
-            rgRole.addView(rb);
-            radioIdToPostId.put(rbId, entry.getKey());
+        BottomSheetDialog dialog = new BottomSheetDialog(this);
+        View sheet = LayoutInflater.from(this).inflate(R.layout.sheet_filter_company_applicants, null);
+        dialog.setContentView(sheet);
+        if (sheet.getParent() instanceof View) {
+            ((View) sheet.getParent()).setBackgroundColor(Color.TRANSPARENT);
         }
-        root.addView(rgRole);
 
-        new MaterialAlertDialogBuilder(this)
-                .setTitle("Sort & Filter Applicants")
-                .setView(scroll)
-                .setPositiveButton("Apply", (dialog, which) -> {
-                    sortBy = rgSort.getCheckedRadioButtonId() == rbGpa.getId() ? "gpa_desc" : "latest";
-                    int checkedOpp = rgOpp.getCheckedRadioButtonId();
-                    if (checkedOpp == rbOppIntern.getId()) oppTypeFilter = "internship";
-                    else if (checkedOpp == rbOppJob.getId()) oppTypeFilter = "job";
-                    else oppTypeFilter = "all";
-                    rescheduleOnly = cbResched.isChecked();
+        ChipGroup cgSort = sheet.findViewById(R.id.chipGroupAppSort);
+        Chip chipSortLatest = sheet.findViewById(R.id.chipAppSortLatest);
+        Chip chipSortGpa = sheet.findViewById(R.id.chipAppSortGpa);
 
-                    Integer chosenPostId = radioIdToPostId.get(rgRole.getCheckedRadioButtonId());
-                    selectedPostId = chosenPostId != null ? chosenPostId : 0;
-                    selectedPostTitle = rolesMap.getOrDefault(selectedPostId, "All Roles");
+        ChipGroup cgOpp = sheet.findViewById(R.id.chipGroupAppOppType);
+        Chip chipTypeAll = sheet.findViewById(R.id.chipAppTypeAll);
+        Chip chipTypeIntern = sheet.findViewById(R.id.chipAppTypeInternships);
+        Chip chipTypeJobs = sheet.findViewById(R.id.chipAppTypeJobs);
 
-                    updateActiveFilterBadgeStyle();
-                    updatePillCounts();
-                    applyFilterAndRender();
-                })
-                .setNeutralButton("Reset All", (dialog, which) -> {
-                    selectedPostId = 0;
-                    selectedPostTitle = "All Roles";
-                    oppTypeFilter = "all";
-                    sortBy = "latest";
-                    rescheduleOnly = false;
-                    updateActiveFilterBadgeStyle();
-                    updatePillCounts();
-                    applyFilterAndRender();
-                })
-                .setNegativeButton("Cancel", null)
-                .show();
+        MaterialSwitch switchResched = sheet.findViewById(R.id.switchRescheduleOnly);
+        ChipGroup cgRoles = sheet.findViewById(R.id.chipGroupAppRoles);
+
+        // Pre-select current sort & opp type
+        if ("gpa_desc".equals(sortBy)) {
+            chipSortGpa.setChecked(true);
+        } else {
+            chipSortLatest.setChecked(true);
+        }
+
+        if ("internship".equals(oppTypeFilter)) {
+            chipTypeIntern.setChecked(true);
+        } else if ("job".equals(oppTypeFilter)) {
+            chipTypeJobs.setChecked(true);
+        } else {
+            chipTypeAll.setChecked(true);
+        }
+
+        switchResched.setChecked(rescheduleOnly);
+
+        // Populate Role filter chips from real API posts
+        final Map<Integer, Integer> chipIdToPostId = new LinkedHashMap<>();
+        ColorStateList chipBg = ContextCompat.getColorStateList(this, R.color.selector_chip_bg);
+        ColorStateList chipText = ContextCompat.getColorStateList(this, R.color.selector_chip_text);
+        ColorStateList chipStroke = ContextCompat.getColorStateList(this, R.color.selector_chip_stroke);
+        for (Map.Entry<Integer, String> entry : rolesMap.entrySet()) {
+            Chip roleChip = new Chip(this);
+            int cid = View.generateViewId();
+            roleChip.setId(cid);
+            roleChip.setText(entry.getValue());
+            roleChip.setCheckable(true);
+            roleChip.setCheckedIconVisible(false);
+            roleChip.setEnsureMinTouchTargetSize(false);
+            roleChip.setTextSize(12f);
+            roleChip.setTypeface(null, Typeface.BOLD);
+            roleChip.setChipCornerRadius(dp(20));
+            roleChip.setChipStrokeWidth(dp(1));
+            if (chipBg != null) roleChip.setChipBackgroundColor(chipBg);
+            if (chipText != null) roleChip.setTextColor(chipText);
+            if (chipStroke != null) roleChip.setChipStrokeColor(chipStroke);
+            roleChip.setChecked(entry.getKey() == selectedPostId);
+            cgRoles.addView(roleChip);
+            chipIdToPostId.put(cid, entry.getKey());
+        }
+
+        View btnClose = sheet.findViewById(R.id.btnCloseApplicantsFilter);
+        if (btnClose != null) btnClose.setOnClickListener(v -> dialog.dismiss());
+
+        View btnReset = sheet.findViewById(R.id.btnResetApplicantsFilter);
+        if (btnReset != null) {
+            btnReset.setOnClickListener(v -> {
+                selectedPostId = 0;
+                selectedPostTitle = "All Roles";
+                oppTypeFilter = "all";
+                sortBy = "latest";
+                rescheduleOnly = false;
+                updateActiveFilterBadgeStyle();
+                updatePillCounts();
+                applyFilterAndRender();
+                dialog.dismiss();
+            });
+        }
+
+        View btnApply = sheet.findViewById(R.id.btnApplyApplicantsFilter);
+        if (btnApply != null) {
+            btnApply.setOnClickListener(v -> {
+                sortBy = cgSort.getCheckedChipId() == R.id.chipAppSortGpa ? "gpa_desc" : "latest";
+                int checkedOpp = cgOpp.getCheckedChipId();
+                if (checkedOpp == R.id.chipAppTypeInternships) oppTypeFilter = "internship";
+                else if (checkedOpp == R.id.chipAppTypeJobs) oppTypeFilter = "job";
+                else oppTypeFilter = "all";
+                rescheduleOnly = switchResched.isChecked();
+
+                Integer chosenPostId = chipIdToPostId.get(cgRoles.getCheckedChipId());
+                selectedPostId = chosenPostId != null ? chosenPostId : 0;
+                selectedPostTitle = rolesMap.getOrDefault(selectedPostId, "All Roles");
+
+                updateActiveFilterBadgeStyle();
+                updatePillCounts();
+                applyFilterAndRender();
+                dialog.dismiss();
+            });
+        }
+
+        dialog.show();
     }
 
     private void updateActiveFilterBadgeStyle() {
@@ -763,9 +751,15 @@ public class CompanyApplicantsActivity extends AppCompatActivity {
         if (name == null) name = "Candidate";
 
         String university = Json.str(student, null, "university", "school", "institution");
-        String year = Json.str(student, null, "year_of_study", "year", "study_year");
-        String uniYear = "🏛 " + (university != null && !university.isEmpty() ? university : "University")
-                + (year != null && !year.isEmpty() ? " • Year " + year : "");
+        String cohortYear = Json.str(student, null, "cohort_year", "year_of_study", "year", "study_year");
+        String cohortChipText = "";
+        if (university != null && !university.trim().isEmpty()) {
+            cohortChipText = university.trim()
+                    + (cohortYear != null && !cohortYear.trim().isEmpty() ? " • " + cohortYear.trim() : "");
+        } else if (cohortYear != null && !cohortYear.trim().isEmpty()) {
+            String cy = cohortYear.trim();
+            cohortChipText = cy.length() == 4 ? "Cohort " + cy : "Year " + cy;
+        }
 
         String role = post != null ? Json.str(post, null, "title") : null;
         if (role == null) role = Json.str(app, "Internship Role", "post_title", "role");
@@ -799,36 +793,54 @@ public class CompanyApplicantsActivity extends AppCompatActivity {
         AvatarLoader.bind(avatarUrl, ivAvatar, tvInitials);
 
         tvName.setText(name);
-        tvUniversity.setText(uniYear);
+        if (!cohortChipText.isEmpty()) {
+            tvUniversity.setText(cohortChipText);
+            tvUniversity.setVisibility(View.VISIBLE);
+        } else {
+            tvUniversity.setVisibility(View.GONE);
+        }
         tvRole.setText(role);
         tvAppliedTime.setText(formatRelativeTime(appliedAt));
 
-        // GPA badge
+        // Color-coded GPA badge (real API value)
         double gpa = extractGpa(app);
         if (tvGpaBadge != null) {
             if (gpa > 0) {
                 tvGpaBadge.setVisibility(View.VISIBLE);
-                tvGpaBadge.setText(String.format(Locale.US, "★ GPA %.2f", gpa));
+                tvGpaBadge.setText(String.format(Locale.US, "GPA %.2f", gpa));
+                if (gpa >= 3.5) {
+                    tvGpaBadge.setBackgroundTintList(ColorStateList.valueOf(
+                            ContextCompat.getColor(this, R.color.tint_green_bg)));
+                    tvGpaBadge.setTextColor(ContextCompat.getColor(this, R.color.tint_green));
+                } else if (gpa >= 3.0) {
+                    tvGpaBadge.setBackgroundTintList(ColorStateList.valueOf(
+                            ContextCompat.getColor(this, R.color.tint_indigo_bg)));
+                    tvGpaBadge.setTextColor(ContextCompat.getColor(this, R.color.tint_indigo));
+                } else {
+                    tvGpaBadge.setBackgroundTintList(ColorStateList.valueOf(
+                            ContextCompat.getColor(this, R.color.bg_page)));
+                    tvGpaBadge.setTextColor(ContextCompat.getColor(this, R.color.nav_unselected));
+                }
             } else {
                 tvGpaBadge.setVisibility(View.GONE);
             }
         }
 
-        // Opportunity Type badge (Internship vs Job)
+        // Opportunity Type badge (Internship vs Job, emoji-free)
         if (tvOppTypeBadge != null) {
             String oppType = post != null
                     ? Json.str(post, "internship", "opportunity_type")
                     : Json.str(app, "internship", "opportunity_type");
             if ("internship".equalsIgnoreCase(oppType)) {
-                tvOppTypeBadge.setText("🎓 Intern");
+                tvOppTypeBadge.setText("Intern");
                 tvOppTypeBadge.setBackgroundTintList(ColorStateList.valueOf(
                         ContextCompat.getColor(this, R.color.tint_indigo_bg)));
                 tvOppTypeBadge.setTextColor(ContextCompat.getColor(this, R.color.tint_indigo));
             } else {
-                String label = "💼 Job";
-                if ("full_time".equalsIgnoreCase(oppType)) label = "💼 Full-Time";
-                else if ("part_time".equalsIgnoreCase(oppType)) label = "💼 Part-Time";
-                else if ("contract".equalsIgnoreCase(oppType)) label = "💼 Contract";
+                String label = "Job";
+                if ("full_time".equalsIgnoreCase(oppType)) label = "Full-Time";
+                else if ("part_time".equalsIgnoreCase(oppType)) label = "Part-Time";
+                else if ("contract".equalsIgnoreCase(oppType)) label = "Contract";
                 tvOppTypeBadge.setText(label);
                 tvOppTypeBadge.setBackgroundTintList(ColorStateList.valueOf(
                         ContextCompat.getColor(this, R.color.tint_amber_bg)));
@@ -837,6 +849,7 @@ public class CompanyApplicantsActivity extends AppCompatActivity {
         }
 
         // Major & Top Skills chip
+        boolean hasMajorSkills = false;
         if (tvMajorSkills != null) {
             String major = student != null ? Json.str(student, null, "major", "department") : null;
             String skillsSummary = extractSkillsText(student);
@@ -851,13 +864,27 @@ public class CompanyApplicantsActivity extends AppCompatActivity {
             if (meta.length() > 0) {
                 tvMajorSkills.setText(meta.toString());
                 tvMajorSkills.setVisibility(View.VISIBLE);
+                hasMajorSkills = true;
             } else {
                 tvMajorSkills.setVisibility(View.GONE);
             }
         }
 
+        View rowMetaChips = card.findViewById(R.id.rowMetaChips);
+        if (rowMetaChips != null) {
+            boolean anyMeta = !cohortChipText.isEmpty() || gpa > 0 || hasMajorSkills;
+            rowMetaChips.setVisibility(anyMeta ? View.VISIBLE : View.GONE);
+        }
+
+        // Extract interview before styling action button
+        JsonObject interview = StudentApplicationsActivity.extractInterview(app);
+        String statusLower = status == null ? "" : status.toLowerCase(Locale.ROOT);
+        boolean isFinalizedStatus = "accepted".equals(statusLower)
+                || "rejected".equals(statusLower)
+                || "withdrawn".equals(statusLower);
+
         applyStatusBadge(tvStatus, status);
-        applyActionButton(btnAction, status);
+        applyActionButton(btnAction, status, interview != null && !isFinalizedStatus);
 
         // Selection Mode Checkbox & Highlighting
         MaterialCheckBox cbSelect = card.findViewById(R.id.cbSelectApplicant);
@@ -904,9 +931,8 @@ public class CompanyApplicantsActivity extends AppCompatActivity {
         ivAvatar.setOnClickListener(openStudentProfile);
         tvInitials.setOnClickListener(openStudentProfile);
 
-        // Interview details banner if scheduled
-        JsonObject interview = StudentApplicationsActivity.extractInterview(app);
-        if (interview != null) {
+        // Interview details banner (only for active in-progress applications)
+        if (interview != null && !isFinalizedStatus) {
             boxInterviewInfo.setVisibility(View.VISIBLE);
             String schedRaw = Json.str(interview, null, "scheduled_at", "interview_date");
             String modeRaw = Json.str(interview, "in_person", "meeting_type", "type");
@@ -920,10 +946,10 @@ public class CompanyApplicantsActivity extends AppCompatActivity {
                     && !interview.get("confirmed_by_student").isJsonNull()
                     && interview.get("confirmed_by_student").getAsBoolean();
             if ("reschedule_requested".equalsIgnoreCase(intStatus)) {
-                tvInterviewConfirm.setText("⚠ Reschedule Req.");
+                tvInterviewConfirm.setText("Reschedule Req.");
                 tvInterviewConfirm.setTextColor(ContextCompat.getColor(this, R.color.tint_red));
             } else if (confirmed || "confirmed".equalsIgnoreCase(intStatus)) {
-                tvInterviewConfirm.setText("Confirmed ✓");
+                tvInterviewConfirm.setText("Confirmed");
                 tvInterviewConfirm.setTextColor(MaterialColors.getColor(
                         card, androidx.appcompat.R.attr.colorPrimary));
             } else {
@@ -1059,7 +1085,8 @@ public class CompanyApplicantsActivity extends AppCompatActivity {
             @Override
             public void onSuccess(@NonNull JsonObject res) {
                 showLoading(false);
-                toast("Status updated for " + selectedApplicantIds.size() + " applicants!");
+                String msg = Json.str(res, "Status updated for " + selectedApplicantIds.size() + " applicants!", "message");
+                Toast.makeText(CompanyApplicantsActivity.this, msg, Toast.LENGTH_LONG).show();
                 exitSelectionMode();
                 loadApplicants();
             }
@@ -1067,7 +1094,15 @@ public class CompanyApplicantsActivity extends AppCompatActivity {
             @Override
             public void onError(@NonNull ApiError error) {
                 showLoading(false);
-                toast(error.message);
+                if (error.message != null && error.message.toLowerCase(Locale.ROOT).contains("slots")) {
+                    new MaterialAlertDialogBuilder(CompanyApplicantsActivity.this)
+                            .setTitle("Posting Slots Full")
+                            .setMessage(error.message)
+                            .setPositiveButton("OK", null)
+                            .show();
+                } else {
+                    toast(error.message);
+                }
             }
         });
     }
@@ -1120,11 +1155,11 @@ public class CompanyApplicantsActivity extends AppCompatActivity {
         tv.setTextColor(textColor);
     }
 
-    private void applyActionButton(MaterialButton btn, String status) {
+    private void applyActionButton(MaterialButton btn, String status, boolean hasActiveInterview) {
         String s = status == null ? "" : status.toLowerCase(Locale.ROOT);
         switch (s) {
             case "shortlisted":
-                btn.setText("Schedule");
+                btn.setText(hasActiveInterview ? "Interview" : "Schedule");
                 btn.setIconResource(R.drawable.ic_event);
                 int indigo = ContextCompat.getColor(this, R.color.tint_indigo);
                 btn.setBackgroundTintList(ColorStateList.valueOf(

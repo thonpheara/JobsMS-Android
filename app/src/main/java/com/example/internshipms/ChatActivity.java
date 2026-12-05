@@ -113,10 +113,14 @@ public class ChatActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_chat);
+        View topBar = findViewById(R.id.topBarChat);
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
             Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars()
                     | WindowInsetsCompat.Type.ime());
-            v.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+            v.setPadding(bars.left, 0, bars.right, bars.bottom);
+            if (topBar != null) {
+                topBar.setPadding(0, bars.top, 0, 0);
+            }
             return insets;
         });
 
@@ -368,7 +372,7 @@ public class ChatActivity extends AppCompatActivity {
             box.setBackgroundColor(Color.parseColor("#FFF5F7FF"));
             iconBox.setCardBackgroundColor(ContextCompat.getColor(this, R.color.tint_indigo));
             if (confirmed || "confirmed".equalsIgnoreCase(intStatus)) {
-                tvBadge.setText("Confirmed ✓");
+                tvBadge.setText("Confirmed");
                 tvBadge.setBackgroundTintList(ColorStateList.valueOf(
                         ContextCompat.getColor(this, R.color.tint_green_bg)));
                 tvBadge.setTextColor(ContextCompat.getColor(this, R.color.tint_green));
@@ -421,20 +425,43 @@ public class ChatActivity extends AppCompatActivity {
                             + (!human.isEmpty() ? " on " + human : "") + ": " + link;
                 }
             }
-            if (schedLinkText != null) {
+            String statusKey = applicationStatus != null
+                    ? applicationStatus.toLowerCase(Locale.ROOT) : "pending";
+            if ("accepted".equals(statusKey)) {
                 templates = new String[][]{
-                        {"📅 Schedule Interview", "Hi " + firstName + ", we would love to invite you for an interview. Could you share your available times this week?"},
-                        {"🔗 Send Interview Details", schedLinkText},
-                        {"📄 Request Portfolio", "Hi " + firstName + ", thank you for applying! Could you share your portfolio or GitHub link for our team to review?"},
-                        {"🎉 Send Offer", "Hi " + firstName + ", congratulations! Following our review, we are pleased to offer you the position. Please let us know your confirmation."},
-                        {"✅ Status Update", "Hi " + firstName + ", we are currently reviewing your application and will update you shortly."}
+                        {"Welcome Message", "Hi " + firstName + ", welcome aboard! We are excited to have you join our team."},
+                        {"Onboarding Details", "Hi " + firstName + ", here are the onboarding details and documents to prepare before your first day."},
+                        {"Start Date Info", "Hi " + firstName + ", could you confirm your preferred start date and orientation time?"}
                 };
+            } else if ("rejected".equals(statusKey) || "withdrawn".equals(statusKey)) {
+                templates = new String[][]{
+                        {"Thank You Note", "Hi " + firstName + ", thank you for your interest and time applying with us. We wish you all the best!"},
+                        {"Keep in Touch", "Hi " + firstName + ", we appreciate your application and would love to stay connected for future openings."}
+                };
+            } else if (activeInterview != null) {
+                String reminderMsg = "Hi " + firstName + ", this is a friendly reminder about our upcoming interview. Looking forward to speaking with you!";
+                if (schedLinkText != null) {
+                    templates = new String[][]{
+                            {"Send Interview Details", schedLinkText},
+                            {"Interview Reminder", reminderMsg},
+                            {"Request Portfolio", "Hi " + firstName + ", thank you for applying! Could you share your portfolio or GitHub link for our team to review?"},
+                            {"Send Offer", "Hi " + firstName + ", congratulations! Following our review, we are pleased to offer you the position. Please let us know your confirmation."},
+                            {"Status Update", "Hi " + firstName + ", we are currently reviewing your application and will update you shortly."}
+                    };
+                } else {
+                    templates = new String[][]{
+                            {"Interview Reminder", reminderMsg},
+                            {"Request Portfolio", "Hi " + firstName + ", thank you for applying! Could you share your portfolio or GitHub link for our team to review?"},
+                            {"Send Offer", "Hi " + firstName + ", congratulations! Following our review, we are pleased to offer you the position. Please let us know your confirmation."},
+                            {"Status Update", "Hi " + firstName + ", we are currently reviewing your application and will update you shortly."}
+                    };
+                }
             } else {
                 templates = new String[][]{
-                        {"📅 Schedule Interview", "Hi " + firstName + ", we would love to invite you for an interview. Could you share your available times this week?"},
-                        {"📄 Request Portfolio", "Hi " + firstName + ", thank you for applying! Could you share your portfolio or GitHub link for our team to review?"},
-                        {"🎉 Send Offer", "Hi " + firstName + ", congratulations! Following our review, we are pleased to offer you the position. Please let us know your confirmation."},
-                        {"✅ Status Update", "Hi " + firstName + ", we are currently reviewing your application and will update you shortly."}
+                        {"Schedule Interview", "Hi " + firstName + ", we would love to invite you for an interview. Could you share your available times this week?"},
+                        {"Request Portfolio", "Hi " + firstName + ", thank you for applying! Could you share your portfolio or GitHub link for our team to review?"},
+                        {"Send Offer", "Hi " + firstName + ", congratulations! Following our review, we are pleased to offer you the position. Please let us know your confirmation."},
+                        {"Status Update", "Hi " + firstName + ", we are currently reviewing your application and will update you shortly."}
                 };
             }
         } else {
@@ -448,16 +475,16 @@ public class ChatActivity extends AppCompatActivity {
             }
             if (hasUnconfirmedInterview) {
                 templates = new String[][]{
-                        {"👋 Follow Up", "Hello " + partnerName + ", I wanted to follow up on my application for " + currentSubject + ". Thank you for your time!"},
-                        {"📅 Confirm Interview", "Hello, thank you for the interview invitation! I confirm my attendance and look forward to speaking with you."},
-                        {"📄 Share Portfolio", "Hello, I would like to share my latest portfolio and project links for your review: "},
-                        {"🙏 Thank You", "Thank you very much for the update and opportunity!"}
+                        {"Follow Up", "Hello " + partnerName + ", I wanted to follow up on my application for " + currentSubject + ". Thank you for your time!"},
+                        {"Confirm Interview", "Hello, thank you for the interview invitation! I confirm my attendance and look forward to speaking with you."},
+                        {"Share Portfolio", "Hello, I would like to share my latest portfolio and project links for your review: "},
+                        {"Thank You", "Thank you very much for the update and opportunity!"}
                 };
             } else {
                 templates = new String[][]{
-                        {"👋 Follow Up", "Hello " + partnerName + ", I wanted to follow up on my application for " + currentSubject + ". Thank you for your time!"},
-                        {"📄 Share Portfolio", "Hello, I would like to share my latest portfolio and project links for your review: "},
-                        {"🙏 Thank You", "Thank you very much for the update and opportunity!"}
+                        {"Follow Up", "Hello " + partnerName + ", I wanted to follow up on my application for " + currentSubject + ". Thank you for your time!"},
+                        {"Share Portfolio", "Hello, I would like to share my latest portfolio and project links for your review: "},
+                        {"Thank You", "Thank you very much for the update and opportunity!"}
                 };
             }
         }
@@ -670,6 +697,18 @@ public class ChatActivity extends AppCompatActivity {
                 lastWasMe = null;
             }
 
+            String trimmedBody = body.trim();
+            if (trimmedBody.startsWith("✓ [Interview") || trimmedBody.startsWith("[Interview")) {
+                String cleanEvent = trimmedBody
+                        .replace("✓ ", "")
+                        .replace("[", "")
+                        .replace("]", "")
+                        .trim();
+                appendSystemEventPill(cleanEvent, time);
+                lastWasMe = null;
+                continue;
+            }
+
             boolean isMe = m.has("is_me") && !m.get("is_me").isJsonNull() && m.get("is_me").getAsBoolean();
             boolean isRead = m.has("is_read") && !m.get("is_read").isJsonNull() && m.get("is_read").getAsBoolean();
             boolean grouped = lastWasMe != null && lastWasMe == isMe;
@@ -702,6 +741,92 @@ public class ChatActivity extends AppCompatActivity {
         pill.setBackgroundTintList(ColorStateList.valueOf(ContextCompat.getColor(this, R.color.stroke_soft)));
         pill.setPadding(dp(10), dp(3), dp(10), dp(3));
         container.addView(pill);
+    }
+
+    private void appendSystemEventPill(String label, String timeText) {
+        LinearLayout container = findViewById(R.id.containerMessages);
+        String[] lines = label.split("\\r?\\n", 2);
+        String title = lines[0].trim();
+        String body = lines.length > 1 ? lines[1].trim() : "";
+
+        if (body.isEmpty()) {
+            TextView pill = new TextView(this);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT);
+            lp.gravity = Gravity.CENTER_HORIZONTAL;
+            lp.topMargin = dp(8);
+            lp.bottomMargin = dp(4);
+            pill.setLayoutParams(lp);
+            String text = (timeText != null && !timeText.isEmpty())
+                    ? title + " • " + timeText : title;
+            pill.setText(text);
+            pill.setTextSize(11f);
+            pill.setTypeface(null, Typeface.BOLD);
+            pill.setTextColor(ContextCompat.getColor(this, R.color.tint_green));
+            pill.setBackgroundResource(R.drawable.bg_chip);
+            pill.setBackgroundTintList(ColorStateList.valueOf(ContextCompat.getColor(this, R.color.tint_green_bg)));
+            pill.setPadding(dp(12), dp(5), dp(12), dp(5));
+            container.addView(pill);
+            return;
+        }
+
+        MaterialCardView card = new MaterialCardView(this);
+        LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT);
+        cardLp.topMargin = dp(8);
+        cardLp.bottomMargin = dp(6);
+        cardLp.leftMargin = dp(12);
+        cardLp.rightMargin = dp(12);
+        card.setLayoutParams(cardLp);
+        card.setRadius(dp(14));
+        card.setCardElevation(0f);
+        card.setCardBackgroundColor(Color.parseColor("#FFECFDF5"));
+        card.setStrokeWidth(dp(1));
+        card.setStrokeColor(Color.parseColor("#FFA7F3D0"));
+
+        LinearLayout inner = new LinearLayout(this);
+        inner.setOrientation(LinearLayout.VERTICAL);
+        inner.setPadding(dp(13), dp(10), dp(13), dp(10));
+
+        LinearLayout headerRow = new LinearLayout(this);
+        headerRow.setOrientation(LinearLayout.HORIZONTAL);
+        headerRow.setGravity(Gravity.CENTER_VERTICAL);
+
+        TextView tvTitle = new TextView(this);
+        LinearLayout.LayoutParams titleLp = new LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        tvTitle.setLayoutParams(titleLp);
+        tvTitle.setText(title);
+        tvTitle.setTextSize(12f);
+        tvTitle.setTypeface(null, Typeface.BOLD);
+        tvTitle.setTextColor(ContextCompat.getColor(this, R.color.tint_green));
+        headerRow.addView(tvTitle);
+
+        if (timeText != null && !timeText.isEmpty()) {
+            TextView tvTime = new TextView(this);
+            tvTime.setText(timeText);
+            tvTime.setTextSize(10.5f);
+            tvTime.setTextColor(ContextCompat.getColor(this, R.color.nav_unselected));
+            headerRow.addView(tvTime);
+        }
+
+        TextView tvBody = new TextView(this);
+        LinearLayout.LayoutParams bodyLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT);
+        bodyLp.topMargin = dp(4);
+        tvBody.setLayoutParams(bodyLp);
+        tvBody.setText(body);
+        tvBody.setTextSize(12.5f);
+        tvBody.setLineSpacing(dp(2), 1f);
+        tvBody.setTextColor(Color.parseColor("#FF1E293B"));
+
+        inner.addView(headerRow);
+        inner.addView(tvBody);
+        card.addView(inner);
+        container.addView(card);
     }
 
     private void sendNewMessage(String text) {
@@ -762,6 +887,9 @@ public class ChatActivity extends AppCompatActivity {
         inner.setPadding(dp(14), dp(9), dp(14), dp(8));
 
         TextView tvMsg = new TextView(this);
+        tvMsg.setLayoutParams(new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT));
         tvMsg.setMaxWidth(dp(265));
         tvMsg.setText(messageText);
         tvMsg.setTextColor(0xFFFFFFFF);
@@ -814,6 +942,9 @@ public class ChatActivity extends AppCompatActivity {
         inner.setPadding(dp(14), dp(9), dp(14), dp(8));
 
         TextView tvMsg = new TextView(this);
+        tvMsg.setLayoutParams(new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT));
         tvMsg.setMaxWidth(dp(265));
         tvMsg.setText(messageText);
         tvMsg.setTextColor(MaterialColors.getColor(card, com.google.android.material.R.attr.colorOnSurface));

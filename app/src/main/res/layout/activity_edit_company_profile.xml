@@ -8,62 +8,69 @@
     android:orientation="vertical">
 
     <!-- ── Top Bar ─────────────────────────────────────────────── -->
-    <FrameLayout
+    <LinearLayout
+        android:id="@+id/topBarEditCompany"
         android:layout_width="match_parent"
-        android:layout_height="60dp"
+        android:layout_height="wrap_content"
         android:background="@color/bg_card"
-        android:paddingHorizontal="12dp">
+        android:orientation="vertical">
 
-        <ImageButton
-            android:id="@+id/btnBack"
-            android:layout_width="44dp"
-            android:layout_height="44dp"
-            android:layout_gravity="start|center_vertical"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="Back"
-            android:src="@drawable/ic_arrow_back"
-            app:tint="?attr/colorOnSurface" />
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="60dp"
+            android:paddingHorizontal="12dp">
 
-        <LinearLayout
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center"
-            android:gravity="center"
-            android:orientation="vertical">
+            <ImageButton
+                android:id="@+id/btnBack"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:layout_gravity="start|center_vertical"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Back"
+                android:src="@drawable/ic_arrow_back"
+                app:tint="?attr/colorOnSurface" />
 
-            <TextView
+            <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Edit Profile"
-                android:textAppearance="?attr/textAppearanceTitleMedium"
-                android:textSize="17sp"
+                android:layout_gravity="center"
+                android:gravity="center"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Edit Profile"
+                    android:textAppearance="?attr/textAppearanceTitleMedium"
+                    android:textSize="17sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Update company info &amp; branding"
+                    android:textColor="@color/nav_unselected"
+                    android:textSize="11sp" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/btnTopSave"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="end|center_vertical"
+                android:layout_marginEnd="4dp"
+                android:background="@drawable/bg_chip"
+                android:backgroundTint="@color/tint_green_bg"
+                android:clickable="true"
+                android:focusable="true"
+                android:paddingHorizontal="14dp"
+                android:paddingVertical="7dp"
+                android:text="Save"
+                android:textColor="?attr/colorPrimary"
+                android:textSize="12.5sp"
                 android:textStyle="bold" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Update company info &amp; branding"
-                android:textColor="@color/nav_unselected"
-                android:textSize="11sp" />
-        </LinearLayout>
-
-        <TextView
-            android:id="@+id/btnTopSave"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="end|center_vertical"
-            android:layout_marginEnd="4dp"
-            android:background="@drawable/bg_chip"
-            android:backgroundTint="@color/tint_green_bg"
-            android:clickable="true"
-            android:focusable="true"
-            android:paddingHorizontal="14dp"
-            android:paddingVertical="7dp"
-            android:text="Save"
-            android:textColor="?attr/colorPrimary"
-            android:textSize="12.5sp"
-            android:textStyle="bold" />
-    </FrameLayout>
+        </FrameLayout>
+    </LinearLayout>
 
     <View
         android:layout_width="match_parent"
@@ -215,13 +222,17 @@
                                 android:background="@drawable/bg_chip"
                                 android:backgroundTint="@color/tint_green_bg"
                                 android:clickable="true"
+                                android:drawablePadding="6dp"
                                 android:focusable="true"
+                                android:gravity="center_vertical"
                                 android:paddingHorizontal="12dp"
                                 android:paddingVertical="5dp"
-                                android:text="📷  Upload New Logo"
+                                android:text="Upload New Logo"
                                 android:textColor="?attr/colorPrimary"
                                 android:textSize="11sp"
-                                android:textStyle="bold" />
+                                android:textStyle="bold"
+                                app:drawableStartCompat="@drawable/ic_camera"
+                                app:drawableTint="?attr/colorPrimary" />
                         </LinearLayout>
                     </LinearLayout>
 
@@ -316,13 +327,17 @@
                                 android:background="@drawable/bg_chip"
                                 android:backgroundTint="@color/tint_green_bg"
                                 android:clickable="true"
+                                android:drawablePadding="6dp"
                                 android:focusable="true"
+                                android:gravity="center_vertical"
                                 android:paddingHorizontal="12dp"
                                 android:paddingVertical="5dp"
-                                android:text="🖼  Upload New Cover"
+                                android:text="Upload New Cover"
                                 android:textColor="?attr/colorPrimary"
                                 android:textSize="11sp"
-                                android:textStyle="bold" />
+                                android:textStyle="bold"
+                                app:drawableStartCompat="@drawable/ic_image"
+                                app:drawableTint="?attr/colorPrimary" />
                         </LinearLayout>
                     </LinearLayout>
                 </LinearLayout>
@@ -391,6 +406,10 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
+                        app:boxBackgroundColor="#F8FAFC"
+                        app:boxStrokeColor="@color/selector_input_stroke"
+                        app:boxStrokeWidth="1dp"
+                        app:boxStrokeWidthFocused="1.5dp"
                         app:hintEnabled="false">
 
                         <com.google.android.material.textfield.TextInputEditText
@@ -418,6 +437,10 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
+                        app:boxBackgroundColor="#F8FAFC"
+                        app:boxStrokeColor="@color/selector_input_stroke"
+                        app:boxStrokeWidth="1dp"
+                        app:boxStrokeWidthFocused="1.5dp"
                         app:hintEnabled="false">
 
                         <com.google.android.material.textfield.TextInputEditText
@@ -445,6 +468,10 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
+                        app:boxBackgroundColor="#F8FAFC"
+                        app:boxStrokeColor="@color/selector_input_stroke"
+                        app:boxStrokeWidth="1dp"
+                        app:boxStrokeWidthFocused="1.5dp"
                         app:hintEnabled="false">
 
                         <com.google.android.material.textfield.TextInputEditText
@@ -472,6 +499,10 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
+                        app:boxBackgroundColor="#F8FAFC"
+                        app:boxStrokeColor="@color/selector_input_stroke"
+                        app:boxStrokeWidth="1dp"
+                        app:boxStrokeWidthFocused="1.5dp"
                         app:hintEnabled="false">
 
                         <com.google.android.material.textfield.TextInputEditText
@@ -499,6 +530,10 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
+                        app:boxBackgroundColor="#F8FAFC"
+                        app:boxStrokeColor="@color/selector_input_stroke"
+                        app:boxStrokeWidth="1dp"
+                        app:boxStrokeWidthFocused="1.5dp"
                         app:hintEnabled="false">
 
                         <com.google.android.material.textfield.TextInputEditText
@@ -575,6 +610,10 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
+                        app:boxBackgroundColor="#F8FAFC"
+                        app:boxStrokeColor="@color/selector_input_stroke"
+                        app:boxStrokeWidth="1dp"
+                        app:boxStrokeWidthFocused="1.5dp"
                         app:hintEnabled="false">
 
                         <com.google.android.material.textfield.TextInputEditText
@@ -602,6 +641,10 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
+                        app:boxBackgroundColor="#F8FAFC"
+                        app:boxStrokeColor="@color/selector_input_stroke"
+                        app:boxStrokeWidth="1dp"
+                        app:boxStrokeWidthFocused="1.5dp"
                         app:hintEnabled="false">
 
                         <com.google.android.material.textfield.TextInputEditText
@@ -618,7 +661,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="12dp"
-                        android:text="ACCOUNT EMAIL"
+                        android:text="ACCOUNT EMAIL (READ-ONLY)"
                         android:textColor="@color/nav_unselected"
                         android:textSize="10.5sp"
                         android:textStyle="bold" />
@@ -629,6 +672,12 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
+                        app:boxBackgroundColor="#F1F5F9"
+                        app:boxStrokeColor="@color/stroke_soft"
+                        app:boxStrokeWidth="1dp"
+                        app:endIconDrawable="@drawable/ic_lock_outline"
+                        app:endIconMode="custom"
+                        app:endIconTint="@color/nav_unselected"
                         app:hintEnabled="false">
 
                         <com.google.android.material.textfield.TextInputEditText
@@ -706,6 +755,10 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
+                        app:boxBackgroundColor="#F8FAFC"
+                        app:boxStrokeColor="@color/selector_input_stroke"
+                        app:boxStrokeWidth="1dp"
+                        app:boxStrokeWidthFocused="1.5dp"
                         app:hintEnabled="false">
 
                         <com.google.android.material.textfield.TextInputEditText
@@ -730,36 +783,38 @@
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
-                <com.google.android.material.button.MaterialButton
+                <TextView
                     android:id="@+id/btnCancel"
-                    style="@style/Widget.Material3.Button.TonalButton"
                     android:layout_width="wrap_content"
-                    android:layout_height="52dp"
-                    android:paddingHorizontal="24dp"
+                    android:layout_height="48dp"
+                    android:background="@drawable/bg_btn_outline_white"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:paddingHorizontal="22dp"
                     android:text="Cancel"
-                    android:textColor="?attr/colorOnSurface"
-                    android:textSize="14sp"
-                    android:textStyle="bold"
-                    app:backgroundTint="@color/bg_card"
-                    app:cornerRadius="16dp"
-                    app:strokeColor="@color/stroke_soft"
-                    app:strokeWidth="1dp" />
+                    android:textColor="#475569"
+                    android:textSize="13.5sp"
+                    android:textStyle="bold" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnSave"
                     style="@style/Widget.Material3.Button"
                     android:layout_width="0dp"
-                    android:layout_height="52dp"
-                    android:layout_marginStart="12dp"
+                    android:layout_height="48dp"
+                    android:layout_marginStart="10dp"
                     android:layout_weight="1"
                     android:insetTop="0dp"
                     android:insetBottom="0dp"
-                    android:text="Save Company Profile  →"
+                    android:text="Save Changes"
                     android:textColor="@color/white"
-                    android:textSize="14sp"
+                    android:textSize="13.5sp"
                     android:textStyle="bold"
-                    app:backgroundTint="?attr/colorPrimary"
-                    app:cornerRadius="16dp" />
+                    app:backgroundTint="@color/tint_green"
+                    app:cornerRadius="14dp"
+                    app:icon="@drawable/ic_check"
+                    app:iconGravity="textStart"
+                    app:iconTint="@color/white" />
             </LinearLayout>
 
         </LinearLayout>

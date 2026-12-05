@@ -123,9 +123,9 @@
                         android:layout_marginEnd="6dp"
                         android:background="@drawable/bg_chip"
                         android:backgroundTint="@color/tint_indigo_bg"
-                        android:paddingHorizontal="6dp"
-                        android:paddingVertical="1.5dp"
-                        android:text="🎓 Intern"
+                        android:paddingHorizontal="7dp"
+                        android:paddingVertical="2dp"
+                        android:text="Intern"
                         android:textColor="@color/tint_indigo"
                         android:textSize="9.5sp"
                         android:textStyle="bold" />
@@ -146,6 +146,7 @@
 
         <!-- Row 2: Spacious Academic & Skills Metadata Chips Row -->
         <LinearLayout
+            android:id="@+id/rowMetaChips"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
@@ -156,25 +157,27 @@
                 android:id="@+id/tvUniversity"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:layout_marginEnd="6dp"
                 android:background="@drawable/bg_chip"
                 android:backgroundTint="@color/bg_page"
                 android:paddingHorizontal="8dp"
                 android:paddingVertical="3dp"
-                android:text="🏛 USEA • Year 3"
+                android:text="Cohort 2026"
                 android:textColor="@color/nav_unselected"
                 android:textSize="10.5sp"
-                android:textStyle="bold" />
+                android:textStyle="bold"
+                android:visibility="gone" />
 
             <TextView
                 android:id="@+id/tvGpaBadge"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="6dp"
+                android:layout_marginEnd="6dp"
                 android:background="@drawable/bg_chip"
                 android:backgroundTint="@color/tint_green_bg"
                 android:paddingHorizontal="8dp"
                 android:paddingVertical="3dp"
-                android:text="★ GPA 3.85"
+                android:text="GPA 3.85"
                 android:textColor="?attr/colorPrimary"
                 android:textSize="10.5sp"
                 android:textStyle="bold"
@@ -184,7 +187,6 @@
                 android:id="@+id/tvMajorSkills"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="6dp"
                 android:layout_weight="1"
                 android:background="@drawable/bg_chip"
                 android:backgroundTint="@color/bg_page"
