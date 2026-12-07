@@ -328,7 +328,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
-                            android:text="Create a new internship or job listing"
+                            android:text="Publish a new job opening"
                             android:textColor="#FFD1FAE5"
                             android:textSize="12sp" />
                     </LinearLayout>
@@ -575,10 +575,10 @@
                             android:layout_height="wrap_content"
                             android:layout_marginStart="8dp"
                             android:background="@drawable/bg_chip"
-                            android:backgroundTint="@color/tint_indigo_bg"
+                            android:backgroundTint="@color/tint_amber_bg"
                             android:paddingHorizontal="8dp"
                             android:paddingVertical="2dp"
-                            android:textColor="@color/tint_indigo"
+                            android:textColor="@color/tint_amber"
                             android:textSize="11sp"
                             android:textStyle="bold"
                             android:visibility="gone" />
@@ -591,7 +591,7 @@
                         android:layout_gravity="end|center_vertical"
                         android:padding="4dp"
                         android:text="View All ›"
-                        android:textColor="@color/tint_indigo"
+                        android:textColor="?attr/colorPrimary"
                         android:textSize="13sp"
                         android:textStyle="bold" />
                 </FrameLayout>
@@ -686,7 +686,7 @@
         android:id="@+id/bottomNav"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/bg_card"
+        android:background="@drawable/bg_bottom_nav"
         app:labelVisibilityMode="labeled"
         app:menu="@menu/menu_company_nav" />
 

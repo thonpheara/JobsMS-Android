@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Crisp 1dp top hairline border -->
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/stroke_soft" />
+        </shape>
+    </item>
+    <!-- Pure white navigation surface -->
+    <item android:top="1dp">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/bg_card" />
+        </shape>
+    </item>
+</layer-list>

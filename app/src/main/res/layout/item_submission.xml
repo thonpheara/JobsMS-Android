@@ -26,7 +26,7 @@
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="46dp"
                 android:layout_height="46dp"
-                app:cardBackgroundColor="@color/tint_indigo_bg"
+                app:cardBackgroundColor="@color/tint_green_bg"
                 app:cardCornerRadius="23dp"
                 app:cardElevation="0dp"
                 app:strokeWidth="0dp">
@@ -40,7 +40,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="match_parent"
                         android:gravity="center"
-                        android:textColor="@color/tint_indigo"
+                        android:textColor="@color/tint_green"
                         android:textSize="14sp"
                         android:textStyle="bold" />
 

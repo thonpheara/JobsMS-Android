@@ -564,7 +564,7 @@
         android:id="@+id/bottomNav"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/bg_card"
+        android:background="@drawable/bg_bottom_nav"
         app:labelVisibilityMode="labeled"
         app:menu="@menu/menu_company_nav" />
 </LinearLayout>

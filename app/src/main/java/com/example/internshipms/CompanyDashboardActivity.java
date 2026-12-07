@@ -153,6 +153,10 @@ public class CompanyDashboardActivity extends AppCompatActivity {
         if (nav != null && nav.getSelectedItemId() != R.id.nav_home) {
             nav.setSelectedItemId(R.id.nav_home);
         }
+        Navigator.syncUnreadMessagesBadge(this, nav);
+        Navigator.attachReselectScrollToTop(nav, findViewById(R.id.scrollRefresh), () -> {
+            if (repo != null) loadDashboard();
+        });
         if (repo != null) {
             loadDashboard();
         }
@@ -262,10 +266,10 @@ public class CompanyDashboardActivity extends AppCompatActivity {
                 String.valueOf(postsCount), postsSub,
                 R.drawable.ic_work, R.color.tint_indigo_bg, R.color.tint_indigo, 0);
         bindStat(R.id.statApplicants, "TOTAL APPLICANTS",
-                String.valueOf(totalApplicants), "↗ Received candidacies",
+                String.valueOf(totalApplicants), "All candidates",
                 R.drawable.ic_group, R.color.tint_indigo_bg, R.color.tint_indigo, 0);
         bindStat(R.id.statPending, "PENDING REVIEWS",
-                String.valueOf(pendingCount), pendingCount > 0 ? "Action req." : "Up to date",
+                String.valueOf(pendingCount), pendingCount > 0 ? "Needs review" : "Up to date",
                 R.drawable.ic_applications,
                 pendingCount > 0 ? R.color.tint_amber_bg : R.color.tint_green_bg,
                 pendingCount > 0 ? R.color.tint_amber : 0, 0);
@@ -273,6 +277,8 @@ public class CompanyDashboardActivity extends AppCompatActivity {
                 String.valueOf(acceptedCount), placementSub,
                 R.drawable.ic_check_circle, R.color.tint_green_bg,
                 0, 0);  // green icon = colorPrimary default
+
+        Navigator.applyPendingApplicantsBadge(findViewById(R.id.bottomNav), pendingCount);
 
         // Upcoming interviews & shortcut subtitle
         JsonArray upcomingInterviews = Json.arr(data, "upcoming_interviews");
@@ -364,7 +370,7 @@ public class CompanyDashboardActivity extends AppCompatActivity {
         TextView tvIntSub = findViewById(R.id.tvInterviewsSub);
         if (tvIntSub != null) {
             if (rescheduleRequests > 0) {
-                tvIntSub.setText("⚠ " + rescheduleRequests + " reschedule req.");
+                tvIntSub.setText(rescheduleRequests + " reschedule req.");
                 tvIntSub.setTextColor(ContextCompat.getColor(this, R.color.tint_amber));
                 tvIntSub.setTypeface(null, android.graphics.Typeface.BOLD);
             } else if (interviews.size() > 0) {
@@ -450,15 +456,31 @@ public class CompanyDashboardActivity extends AppCompatActivity {
             tvName.setEllipsize(android.text.TextUtils.TruncateAt.END);
             info.addView(tvName);
 
+            LinearLayout whenRow = new LinearLayout(this);
+            whenRow.setOrientation(LinearLayout.HORIZONTAL);
+            whenRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            whenRow.setPadding(0, Math.round(3 * density), 0, 0);
+
+            ImageView ivCal = new ImageView(this);
+            int calSize = Math.round(13 * density);
+            LinearLayout.LayoutParams calLp = new LinearLayout.LayoutParams(calSize, calSize);
+            calLp.setMarginEnd(Math.round(5 * density));
+            ivCal.setLayoutParams(calLp);
+            ivCal.setImageResource(R.drawable.ic_calendar);
+            ivCal.setColorFilter(ContextCompat.getColor(this, R.color.nav_unselected));
+            whenRow.addView(ivCal);
+
             TextView tvWhen = new TextView(this);
             String modeLbl = "online".equalsIgnoreCase(mode) ? "Online Video" : "In-Person";
             String prettyDate = !schedRaw.isEmpty()
                     ? StudentDashboardActivity.formatDateTime(schedRaw) : "Scheduled";
-            tvWhen.setText("📅 " + prettyDate + " • " + modeLbl);
+            tvWhen.setText(prettyDate + " • " + modeLbl);
             tvWhen.setTextSize(11.5f);
             tvWhen.setTextColor(ContextCompat.getColor(this, R.color.nav_unselected));
-            tvWhen.setPadding(0, Math.round(2 * density), 0, 0);
-            info.addView(tvWhen);
+            tvWhen.setMaxLines(1);
+            tvWhen.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            whenRow.addView(tvWhen);
+            info.addView(whenRow);
 
             row.addView(info);
 
@@ -468,12 +490,17 @@ public class CompanyDashboardActivity extends AppCompatActivity {
             tvStatus.setBackgroundResource(R.drawable.bg_chip);
             tvStatus.setPadding(Math.round(8 * density), Math.round(3 * density),
                     Math.round(8 * density), Math.round(3 * density));
+            LinearLayout.LayoutParams statusLp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT);
+            statusLp.setMarginStart(Math.round(8 * density));
+            tvStatus.setLayoutParams(statusLp);
             if ("reschedule_requested".equalsIgnoreCase(status)) {
-                tvStatus.setText("⚠ Reschedule");
+                tvStatus.setText("Reschedule");
                 tvStatus.setBackgroundTintList(ColorStateList.valueOf(ContextCompat.getColor(this, R.color.tint_amber_bg)));
                 tvStatus.setTextColor(ContextCompat.getColor(this, R.color.tint_amber));
             } else if (confirmed || "confirmed".equalsIgnoreCase(status)) {
-                tvStatus.setText("Confirmed ✓");
+                tvStatus.setText("Confirmed");
                 tvStatus.setBackgroundTintList(ColorStateList.valueOf(ContextCompat.getColor(this, R.color.tint_green_bg)));
                 tvStatus.setTextColor(ContextCompat.getColor(this, R.color.tint_green));
             } else {
@@ -554,12 +581,18 @@ public class CompanyDashboardActivity extends AppCompatActivity {
         if (name == null) name = Json.str(app, null, "student_name", "applicant_name", "name");
         if (name == null) name = "Applicant";
 
-        // University / year
-        String university = Json.str(student, null, "university", "school", "institution");
-        String year = Json.str(student, null, "year", "study_year", "current_year");
-        String universityYear = (university != null ? university : "")
-                + (year != null ? " Year " + year : "");
-        if (universityYear.trim().isEmpty()) universityYear = "Student";
+        // Real major / cohort_year from Laravel student_profile (no generic "Student" fallback)
+        String major = Json.str(student, null, "major", "department");
+        String cohort = Json.str(student, null, "cohort_year", "year", "study_year");
+        String candidateMeta = "";
+        if (major != null && !major.trim().isEmpty()) {
+            candidateMeta = major.trim();
+            if (cohort != null && !cohort.trim().isEmpty()) {
+                candidateMeta += " • " + cohort.trim();
+            }
+        } else if (cohort != null && !cohort.trim().isEmpty()) {
+            candidateMeta = cohort.trim();
+        }
 
         // Role / internship position
         JsonObject post = Json.obj(app, "internship_post");
@@ -599,7 +632,13 @@ public class CompanyDashboardActivity extends AppCompatActivity {
         AvatarLoader.bind(avatarUrl, ivAvatar, tvInitials);
 
         ((TextView) item.findViewById(R.id.tvName)).setText(name);
-        ((TextView) item.findViewById(R.id.tvUniversity)).setText(universityYear);
+        TextView tvMeta = item.findViewById(R.id.tvUniversity);
+        if (!candidateMeta.isEmpty()) {
+            tvMeta.setText(candidateMeta);
+            tvMeta.setVisibility(View.VISIBLE);
+        } else {
+            tvMeta.setVisibility(View.GONE);
+        }
         ((TextView) item.findViewById(R.id.tvRole)).setText(role);
         ((TextView) item.findViewById(R.id.tvTime)).setText(timeLabel);
 

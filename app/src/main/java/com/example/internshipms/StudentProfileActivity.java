@@ -128,6 +128,9 @@ public class StudentProfileActivity extends AppCompatActivity {
         refreshProfileData();
         fetchLiveProfile();
         loadUnreadDot();
+        BottomNavigationView nav = findViewById(R.id.bottomNav);
+        Navigator.syncUnreadMessagesBadge(this, nav);
+        Navigator.attachReselectScrollToTop(nav, findViewById(R.id.scrollRefresh), this::fetchLiveProfile);
     }
 
     private void loadUnreadDot() {

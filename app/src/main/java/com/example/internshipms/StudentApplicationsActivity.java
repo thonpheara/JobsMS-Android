@@ -162,6 +162,9 @@ public class StudentApplicationsActivity extends AppCompatActivity {
         super.onResume();
         loadApplications();
         loadUnreadDot();
+        BottomNavigationView nav = findViewById(R.id.bottomNav);
+        Navigator.syncUnreadMessagesBadge(this, nav);
+        Navigator.attachReselectScrollToTop(nav, findViewById(R.id.scrollRefresh), this::loadApplications);
     }
 
     private void loadUnreadDot() {

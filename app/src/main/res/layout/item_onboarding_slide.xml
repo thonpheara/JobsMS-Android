@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/white"
+    android:gravity="center"
+    android:orientation="vertical"
+    android:paddingHorizontal="32dp">
+
+    <!-- Clean Editorial Hero Illustration -->
+    <ImageView
+        android:id="@+id/ivSlideIllustration"
+        android:layout_width="272dp"
+        android:layout_height="272dp"
+        android:adjustViewBounds="true"
+        android:importantForAccessibility="no"
+        android:scaleType="fitCenter"
+        android:src="@drawable/onboarding_slide_1" />
+
+    <!-- Bold Centered Title -->
+    <TextView
+        android:id="@+id/tvSlideTitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="24dp"
+        android:gravity="center"
+        android:text="Discover Verified Jobs"
+        android:textColor="#111827"
+        android:textSize="23sp"
+        android:textStyle="bold" />
+
+    <!-- Short Clean Subtitle -->
+    <TextView
+        android:id="@+id/tvSlideDescription"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:gravity="center"
+        android:lineSpacingExtra="4dp"
+        android:text="Explore verified job opportunities tailored to your skills and apply in seconds from anywhere."
+        android:textColor="#64748B"
+        android:textSize="14.5sp" />
+</LinearLayout>

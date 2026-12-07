@@ -276,6 +276,8 @@ public class CompanyApplicantsActivity extends AppCompatActivity {
         if (nav != null && nav.getSelectedItemId() != R.id.nav_applicants) {
             nav.setSelectedItemId(R.id.nav_applicants);
         }
+        Navigator.syncUnreadMessagesBadge(this, nav);
+        Navigator.attachReselectScrollToTop(nav, findViewById(R.id.scrollRefresh), this::loadApplicants);
         loadApplicants();
     }
 

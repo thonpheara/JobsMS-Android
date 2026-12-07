@@ -184,6 +184,9 @@ public class ConversationsActivity extends AppCompatActivity {
         SessionManager session = SessionManager.get(this);
         loadConversations();
         loadUnreadDot();
+        BottomNavigationView nav = findViewById(R.id.bottomNav);
+        Navigator.syncUnreadMessagesBadge(this, nav);
+        Navigator.attachReselectScrollToTop(nav, findViewById(R.id.scrollRefresh), this::loadConversations);
     }
 
     private void loadUnreadDot() {
@@ -219,9 +222,15 @@ public class ConversationsActivity extends AppCompatActivity {
                 allConversations.clear();
                 JsonArray arr = Json.list(body, "conversations", "data");
                 AvatarLoader.syncCompanyLogosFromConversations(arr);
+                int totalUnread = 0;
                 for (JsonElement el : arr) {
-                    if (el.isJsonObject()) allConversations.add(el.getAsJsonObject());
+                    if (el.isJsonObject()) {
+                        JsonObject convo = el.getAsJsonObject();
+                        allConversations.add(convo);
+                        totalUnread += Math.max(0, Json.integer(convo, 0, "unread_count"));
+                    }
                 }
+                Navigator.applyUnreadMessagesBadge(findViewById(R.id.bottomNav), totalUnread);
                 rebuildFilterChips();
                 render();
             }

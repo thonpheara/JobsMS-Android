@@ -208,6 +208,11 @@ public class StudentDashboardActivity extends AppCompatActivity {
                 findViewById(R.id.ivHeaderAvatar),
                 findViewById(R.id.ivHeaderAvatarIcon));
         if (repository != null) loadDashboard();
+        BottomNavigationView nav = findViewById(R.id.bottomNav);
+        Navigator.syncUnreadMessagesBadge(this, nav);
+        Navigator.attachReselectScrollToTop(nav, findViewById(R.id.scrollRefresh), () -> {
+            if (repository != null) loadDashboard();
+        });
     }
 
     // ------------------------------------------------------------------ API

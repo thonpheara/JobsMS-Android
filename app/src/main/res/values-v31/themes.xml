@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.InternshipMS.Splash" parent="Theme.InternshipMS">
+        <item name="android:windowBackground">@drawable/bg_splash_emerald</item>
+        <item name="android:windowSplashScreenBackground">#059669</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+    </style>
+</resources>

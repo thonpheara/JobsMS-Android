@@ -117,8 +117,8 @@ public class ReviewApplicantBottomSheet extends BottomSheetDialogFragment {
 
         String name = Json.str(studentUser, null, "name");
         if (name == null) name = Json.str(student, null, "full_name", "name");
-        if (name == null && args != null) name = args.getString(ARG_NAME, "Sophea Chan");
-        if (name == null || name.isEmpty()) name = "Sophea Chan";
+        if (name == null && args != null) name = args.getString(ARG_NAME, "Candidate");
+        if (name == null || name.isEmpty()) name = "Candidate";
 
         String role = Json.str(post, null, "title", "position");
         if (role == null && args != null) role = args.getString(ARG_ROLE, "Android Developer Intern");
@@ -524,7 +524,7 @@ public class ReviewApplicantBottomSheet extends BottomSheetDialogFragment {
     }
 
     private static String shortenUniversity(String uni) {
-        if (uni == null || uni.trim().isEmpty()) return "USEA";
+        if (uni == null || uni.trim().isEmpty()) return "";
         String trimmed = uni.trim();
         if (trimmed.length() <= 8) return trimmed.toUpperCase(Locale.ROOT);
         String[] parts = trimmed.split("\\s+");

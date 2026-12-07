@@ -28,6 +28,14 @@ public interface ApiService {
     @POST("auth/register")
     Call<ApiResponse<LoginResponseData>> register(@Body RegisterRequest request);
 
+    /** POST /api/auth/forgot-password — send password reset email link. */
+    @POST("auth/forgot-password")
+    Call<JsonObject> forgotPassword(@Body JsonObject body);
+
+    /** POST /api/auth/reset-password — reset password with token and revoke old tokens. */
+    @POST("auth/reset-password")
+    Call<JsonObject> resetPassword(@Body JsonObject body);
+
     /** GET /api/auth/me — current authenticated user + unread counts. */
     @GET("auth/me")
     Call<JsonObject> me();

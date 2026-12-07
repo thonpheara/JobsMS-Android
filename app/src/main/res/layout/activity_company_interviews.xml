@@ -90,6 +90,20 @@
                     android:src="@drawable/ic_notifications"
                     app:tint="?attr/colorOnSurface" />
             </com.google.android.material.card.MaterialCardView>
+
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/dotUnread"
+                android:layout_width="9dp"
+                android:layout_height="9dp"
+                android:layout_gravity="top|end"
+                android:layout_marginTop="3dp"
+                android:layout_marginEnd="3dp"
+                android:visibility="gone"
+                app:cardBackgroundColor="@color/tint_red"
+                app:cardCornerRadius="4.5dp"
+                app:cardElevation="0dp"
+                app:strokeColor="@color/bg_card"
+                app:strokeWidth="1.5dp" />
         </FrameLayout>
     </FrameLayout>
 

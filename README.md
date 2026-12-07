@@ -1,6 +1,6 @@
-# Job Management System (Android App)
+# JobHub — Job Management System (Android App)
 
-An enterprise-grade native Android mobile application for managing **Internships & Job Opportunities**, built with **Java** and **Material Design 3**. This application connects seamlessly with the Laravel RESTful API backend to serve both **Students / Job Seekers** and **Employer Companies**.
+A native Android mobile application for managing **Job Opportunities & Recruitment**, built with **Java (JDK 11)** and **Material Design 3**. **JobHub** connects 100% with the **Laravel 12 RESTful API** backend (backed by **MySQL RDBMS** and **Laravel Sanctum**) to serve both **Job Seekers / Students** and **Employer Companies**.
 
 > 🔗 **Web Application & REST API Repository**: [thonpheara/JobsMS](https://github.com/thonpheara/JobsMS)
 
@@ -8,38 +8,42 @@ An enterprise-grade native Android mobile application for managing **Internships
 
 ## ✨ Key Features
 
+### 🚀 Launch, Onboarding & Authentication
+- **Branded Full-Emerald Splash (`SplashActivity`)**: Adaptive emerald launcher icon, seamless Android 12+ (`values-v31`) splash theme, spring scale entrance animation, and real-time Sanctum token validation via `GET /api/auth/me` (auto-routing to Dashboard, Onboarding, or Login on token revocation).
+- **Minimalist 3-Slide Onboarding (`OnboardingActivity`)**: First-launch `ViewPager2` flow with custom emerald-themed editorial illustrations (`Discover Verified Jobs`, `Smart Hiring Made Simple`, `Make Connections`), dot indicators, `Skip` / `Next` / `Get Started` flow directly into Sign In.
+- **Role-Aware Auth & Account Recovery**:
+  - **Sign In (`LoginActivity`)**: Email address validation, **Remember Me** persistence, inline button loader (`ButtonLoader`), live `429` rate-limit countdown timer (`retry_after`), and `401`/`403`/`422` server error parsing.
+  - **Create Account (`RegisterActivity`)**: Role-aware `Student` / `Company` toggle (adds required `contact_person`, `Work Email Address`, and admin verification notice for companies), live password strength bar, and confirm-password match feedback.
+  - **Forgot & Reset Password (`ForgotPasswordActivity`, `ResetPasswordActivity`)**: Sends Laravel password reset emails (`POST /api/auth/forgot-password`) and handles in-app resets (`POST /api/auth/reset-password`) via Android Deep Links (`/reset-password/{token}?email=...`) or smart full-URL paste extraction.
+
+### 🧭 Material 3 Navigation & UX
+- **Upgraded Bottom Navigation Bar (Student & Company)**: Material 3 soft emerald active pill (`#ECFDF5`), consistent outlined (inactive) + filled (active) vector icon selectors, crisp `1dp` top hairline border, subtle haptic feedback, **tap-active-tab smooth scroll-to-top + refresh**, and **live API badges** (red unread `Messages` count from `GET /api/auth/me` + amber pending `Applicants` count for Companies).
+
 ### 🎓 Student / Candidate Portal
-- **Authentication & Onboarding**: Clean Material 3 Login & Registration with emerald header backdrop, focus-highlighted fields with leading icons, floating pill `Student` / `Company` role switcher (adapting `Full Name` / `Company Name`), and real-time password validation.
 - **Dashboard & Analytics**:
-  - **Upcoming Interview Invitations**: Dedicated cards with calendar Date Badges (`MMM / DD`), `In-Person` / `Online` mode pills, status pills (`✓ Confirmed`, `↺ Requested`, `● Pending`), and inline API-backed `Confirm`, `Reschedule`, `Join Call`, and `View Details` actions.
-  - **Interactive 2×2 Stats Grid**: Live API metrics (`Total Apps`, `Pending`, `Shortlisted`, `Accepted`) with muted zero states, dynamic offer pluralization, and one-tap deep navigation into pre-filtered application tabs.
+  - **Upcoming Interview Invitations**: Calendar Date Badges (`MMM / DD`), `In-Person` / `Online` mode pills, status pills (`Confirmed`, `Requested`, `Pending`), and inline API-backed `Confirm`, `Reschedule`, `Join Call`, and `View Details` actions.
+  - **Interactive 2×2 Stats Grid**: Live API metrics (`Total Apps`, `Pending`, `Shortlisted`, `Accepted`) with one-tap deep navigation into pre-filtered application tabs.
   - **Recent Applications**: Mini 5-step progress bars with explicit stage labels (`Stage 1/5`–`5/5`, distinct neutral `Withdrawn` vs red `Rejected` styling) and personalized opportunity recommendations.
-- **Explore Opportunities**: Search and filter internships, full-time, part-time, and contract positions via a sticky-footer **Filter & Sort Bottom Sheet** (supporting `Newest`, `Closing Soonest`, `Highest Pay`, `Lowest Pay`, deadline, stipend/salary range with min/max validation, experience level, date posted, and `Verified Companies Only`) — featuring accurate active filter count badges, `#10B981` search focus highlights, and one-tap `Reset search & filters`.
-- **One-Tap Application**: Rounded Material 3 **Apply Bottom Sheet** supporting `PDF`, `DOC`, and `DOCX` resumes (up to 5MB, profile-synced or custom-attached), live 20-character cover letter counter, and real-time submission.
-- **Application & Interview Tracking**: Track real-time hiring progress (`Applied`, `Under Review`, `Shortlisted`, `Interviewed`, `Accepted`, `Rejected`, `Withdrawn`), jump directly to job details (`View Job`), confirm interview attendance with confirmation & loading states, or request rescheduling via a polished **Reschedule Bottom Sheet** with quick reason chips and an optional Date/Time picker.
-- **Resume & Profile Management**: Live API-backed academic credentials (`GPA` with dynamic tier badge, `Major`, `Department`, `Cohort Year`, copyable `Student ID`, `✓ Verified ID`), collapsible deduplicated skills with interactive tag-chip editing, real-time `PDF`/`DOC`/`DOCX` resume viewing/uploading, and a **Change Password Bottom Sheet** with live security checklist.
-- **Real-Time Messaging & Notifications**:
-  - Consistent red numbered unread badges (`1`–`9+`) across all Student & Company top bars.
-  - Modern **Notifications Center** with soft unread card tints, semantic type icons (`Accepted`, `Shortlisted`, `Under Review`, `Interview`, `Rejected`, `Message`), `All` / `Unread` filter chips, role-aware tap-to-open navigation, and confirmation-protected `Clear All`.
-  - Status-badged conversation rows, compact chat bubbles with tail grouping, context-aware quick replies, and silent background auto-refresh in `ChatActivity`.
+- **Explore Opportunities**: Search and filter job & internship positions via a sticky-footer **Filter & Sort Bottom Sheet** (`Newest`, `Closing Soonest`, `Highest Pay`, `Lowest Pay`, deadline, stipend/salary range, experience level, date posted, and `Verified Companies Only`).
+- **One-Tap Application**: Material 3 **Apply Bottom Sheet** supporting `PDF`, `DOC`, and `DOCX` resumes (up to 5MB, profile-synced or custom-attached) and real-time API submission.
+- **Application & Interview Tracking**: Track real-time hiring progress (`Pending`, `Under Review`, `Shortlisted`, `Interviewed`, `Accepted`, `Rejected`, `Withdrawn`), confirm attendance, or request rescheduling via Material 3 Date & Time Pickers (`MaterialDatePicker` + `MaterialTimePicker`).
+- **Resume & Profile Management**: Live API academic credentials (`GPA`, `Major`, `Department`, `Cohort Year`, copyable `Student ID`), deduplicated skill chips, `PDF`/`DOC`/`DOCX` resume viewing/uploading, **Change Password** Bottom Sheet, and **Sign Out** confirmation sheet.
 
 ### 🏢 Company / Recruiter Portal
-- **Company Dashboard**: Overview of active job/internship postings, candidate pipeline metrics with live placement rate, verification status alerts, upcoming interviews preview, reschedule request indicators, and quick access to **Post Opportunity**, **Interviews**, and **Hiring Reports**.
-- **Job Postings Management**: Create, edit, duplicate, close/reopen, and submit job or internship postings (`● Active`, `● Pending`, `● Closed`, `● Draft`, `● Rejected`) with clean type pills (`Internship`, `Full-Time`, `Part-Time`, `Contract`), clickable candidate counts (`Candidates ›`), and unified `18dp`/`14dp` Search & Filter bars with numbered active filter badges.
-- **Job Details & Pipeline Distribution**: View applicant status breakdown, collapsible role overview, and quick actions.
-- **Applicants Management**:
-  - Unified `18dp`/`14dp` Search & Filter bar with numbered active filter badge to filter candidates by status, opportunity type (`Internships` / `Jobs`), specific role, or interview reschedule requests.
-  - Sort candidates by **Newest Applied** or **Highest GPA First**.
-  - **Clean Selection Mode & Bulk Actions**: Long-press any candidate card to open the floating Bulk Action Bar and batch-update candidate statuses (`Review`, `Shortlist`, `Accept`, `Reject`) with confirmation dialogs for final decisions.
-  - **Smart Card Actions**: Dynamic status-aware action buttons (`Review`, `Schedule`, `Interview`, `Details`) and quick-chat access.
-- **Applicant Profile**: View full academic & contact credentials, collapsible technical skills, cover letters, internal evaluation notes, and view/download official PDF resumes.
-- **Direct Messaging & Chat**:
-  - Filter conversations by `All`, `Unread`, `Interviewing`, and `Hired` with status badges.
-  - Role-aware chat header with online indicator, tap-to-view profile, and in-chat candidacy stage changer.
-  - Pinned interview context banner with one-tap `Join Call`, Quick Reply templates, date separators, clickable URLs, and read receipts (`Sent ✓` / `Read ✓✓`).
-- **Interview Scheduling & Management**: Schedule in-person or online video interviews (Google Meet / Zoom), handle candidate reschedule requests, and mark interview outcomes.
-- **Hiring Reports**: Filterable recruitment analytics and conversion rate tracking.
-- **Company Profile & Branding**: Upload company logo and cover banner, track 9-point profile completeness with clickable missing-item chips, view verification status alerts, and update account password with a live security checklist.
+- **Company Dashboard**: Live API overview of active jobs, candidate pipeline KPIs, verification status alerts, upcoming interviews preview (vector calendar icons, clean `Confirmed` pills), and recent submissions showing real API `major` / `cohort_year`.
+- **Job Postings & Post/Edit Opportunity**:
+  - Create, edit, duplicate, close/reopen, submit, and delete postings (`Active`, `Expired`, `Filled`, `Pending`, `Closed`, `Draft`, `Rejected`) via Material 3 **Filter & Sort** and **Post Actions** Bottom Sheets.
+  - Full **Post / Edit Opportunity** form with Material 3 **Option Picker**, **Bullet Input** Bottom Sheets, **Material 3 Date Picker**, and strict server-enforced slot allocation (`accepted_count < slots`).
+- **Applicants Management & Privacy-First Profile**:
+  - Search & **Material 3 Filter & Sort Bottom Sheet**, emoji-free applicant cards with real API `Cohort` & color-coded `GPA` badges, long-press **Bulk Selection Mode**, and **Update Status Bottom Sheet** (`ReviewApplicantBottomSheet`).
+  - Privacy-first **Applicant Profile** (`Email` & `Phone` contact details without exposing `Student ID`), deduplicated skills, and **1-Tap Authenticated Resume Download & Open** (`PDF`, `DOC`, `DOCX`).
+- **Interviews Hub (`CompanyInterviewsActivity`)**:
+  - DB-synced KPIs directly from `data.stats` (`Total`, `Today`, `Upcoming`, `Reschedule`), formatted local dates, clickable emerald `Online Video` meeting links, confirmation-protected `Cancel`, and **Material 3 Schedule / Reschedule Bottom Sheet** (`ScheduleInterviewBottomSheet`).
+- **Hiring Reports & A4 PDF Export (`CompanyReportsActivity`)**:
+  - Live funnel KPIs (`Applications`, `Shortlisted`, `Total Hired`, `Hire Rate`), dedicated Search Pill card, Material 3 White + Emerald **`Filter by Role`** & **`Filter by Status`** Bottom Sheets with live counts and status dots, and **1-Tap `Export PDF`** generating a multi-page A4 PDF report saved directly to `Downloads` via `MediaStore` with instant `Open` action.
+- **Direct Messaging & Notifications**:
+  - Shared inbox (`ConversationsActivity`) with instant unread badge sync, `ChatActivity` with pinned interview banner, structured **System Event Cards** (`Interview Confirmed`), status-aware Quick Replies, and role-aware **Notifications Center** with live unread counts (`1`–`9+`).
+- **Company Profile & Branding**: Logo & cover uploads, 9-point completeness tracker, clickable metrics, **Edit Company Profile**, **Account Security**, and **Sign Out** confirmation sheet.
 
 ---
 
@@ -48,11 +52,12 @@ An enterprise-grade native Android mobile application for managing **Internships
 | Layer | Technology |
 | :--- | :--- |
 | **Language** | Java (JDK 11) |
-| **UI Framework** | Android XML Layouts, Material Design 3 (`com.google.android.material`), Light & Dark Mode support |
-| **Networking** | Retrofit 2, OkHttp 3 (with Logging & Bearer Token Auth Interceptor) |
+| **UI Framework** | Android XML Layouts, ViewBinding, ViewPager2, Material Design 3 (`com.google.android.material`) |
+| **PDF Generation** | Android Native `PdfDocument` + `MediaStore.Downloads` (A4 multi-page export) |
+| **Networking** | Retrofit 2, OkHttp 3 (Logging & Sanctum Bearer Token Auth Interceptor) |
 | **JSON Parsing** | Google Gson |
-| **Authentication** | Laravel Sanctum Bearer Token (`SessionManager` with `SharedPreferences`) |
-| **Backend API** | Laravel 11 RESTful API ([thonpheara/JobsMS](https://github.com/thonpheara/JobsMS)) |
+| **Authentication & Security** | Laravel Sanctum 4 Bearer Token, AndroidX Security Crypto (`EncryptedSharedPreferences`) |
+| **Backend API & Database** | Laravel 12 RESTful API (PHP 8.2+) + MySQL RDBMS ([thonpheara/JobsMS](https://github.com/thonpheara/JobsMS)) |
 
 ---
 
@@ -60,8 +65,8 @@ An enterprise-grade native Android mobile application for managing **Internships
 
 ### 1. Prerequisites
 - **Android Studio** (Ladybug / Koala or newer recommended)
-- **Android SDK** (Min SDK 24 / Target SDK 35)
-- Running instance of the **Laravel Backend API** ([thonpheara/JobsMS](https://github.com/thonpheara/JobsMS))
+- **Android SDK** (Min SDK 27 / Target SDK 36)
+- Running instance of the **Laravel 12 Backend API** ([thonpheara/JobsMS](https://github.com/thonpheara/JobsMS)) with **MySQL**
 
 ### 2. Clone the Repository
 ```bash
@@ -85,7 +90,7 @@ public static final String BASE_URL = "http://10.0.2.2:8000/api/";
    ```bash
    php artisan serve
    ```
-4. Click **Run ▶** in Android Studio to launch the app on an emulator or physical device.
+4. Click **Run ▶** in Android Studio to launch **JobHub** on an emulator or physical device.
 
 ---
 
@@ -94,18 +99,31 @@ public static final String BASE_URL = "http://10.0.2.2:8000/api/";
 ```text
 app/src/main/
 ├── java/com/example/internshipms/
-│   ├── network/             # ApiClient, ApiService, AuthInterceptor, AvatarLoader, Json utilities
-│   ├── repository/          # AuthRepository, StudentRepository, CompanyRepository
-│   ├── session/             # SessionManager (token & user role persistence)
-│   ├── view/                # Custom views & UI helpers (PullRefreshScrollView, SearchBarHelper, NotificationBadgeHelper, ButtonLoader)
-│   ├── Company*Activity.java# Company Portal screens (Dashboard, Jobs, Applicants, Interviews, Reports, Profile)
-│   ├── Student*Activity.java# Student Portal screens (Dashboard, Explore, Applications, Resume, Profile)
-│   └── ChatActivity.java    # Direct messaging between companies and applicants
+│   ├── network/                         # ApiClient, ApiService (63 API endpoints), AuthInterceptor, AvatarLoader, Json
+│   ├── repository/                      # AuthRepository, StudentRepository, CompanyRepository
+│   ├── session/                         # SessionManager (encrypted token, role, remember-me & onboarding persistence)
+│   ├── view/                            # PullRefreshScrollView, SearchBarHelper, NotificationBadgeHelper, ButtonLoader
+│   ├── SplashActivity.java              # Full Emerald Splash + live GET /api/auth/me token validation
+│   ├── OnboardingActivity.java          # 3-slide minimalist ViewPager2 onboarding
+│   ├── LoginActivity.java               # Sign In + Remember Me + 429 countdown
+│   ├── RegisterActivity.java            # Role-aware Student/Company registration + password strength
+│   ├── ForgotPasswordActivity.java      # Password reset email request
+│   ├── ResetPasswordActivity.java       # Deep-link & in-app password reset
+│   ├── Navigator.java                   # Tab switching, haptics, scroll-to-top, live bottom-nav API badges
+│   ├── Company*Activity.java            # Company Portal (Dashboard, Jobs, Job Details, Applicants, Interviews, Reports/PDF, Profile)
+│   ├── Student*Activity.java            # Student Portal (Dashboard, Explore, Applications, Detail, Resume, Profile)
+│   ├── *BottomSheet.java                # Material 3 Bottom Sheets (Apply, Filter, ReviewApplicant, ScheduleInterview, ChangePassword)
+│   ├── ConversationsActivity.java       # Shared inbox for Students & Companies
+│   ├── ChatActivity.java                # Direct messaging with pinned interviews & system event cards
+│   └── NotificationsActivity.java       # Role-aware Notifications Center
 └── res/
-    ├── layout/              # Material 3 XML layouts for Activities, Cards, and BottomSheets
-    ├── drawable/            # Vector icons and custom UI backgrounds
-    ├── values/              # Light theme colors, strings, and styles
-    └── values-night/        # Dark mode theme overrides
+    ├── layout/                          # Material 3 XML layouts for Activities, Cards, and BottomSheets
+    ├── color/                           # State-list selectors (bottom nav, chips, input strokes)
+    ├── drawable/                        # Outlined/filled vector icons, selectors, adaptive launcher icon
+    ├── drawable-nodpi/                  # Custom editorial onboarding illustrations
+    ├── values/                          # Light theme colors, strings (JobHub), and styles
+    ├── values-v31/                      # Android 12+ seamless emerald splash theme
+    └── values-night/                    # Dark mode theme overrides
 ```
 
 ---

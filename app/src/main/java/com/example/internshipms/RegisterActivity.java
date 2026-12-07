@@ -1,11 +1,14 @@
 package com.example.internshipms;
 
 import android.os.Bundle;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.util.Patterns;
 import android.view.View;
 
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
@@ -37,7 +40,8 @@ public class RegisterActivity extends AppCompatActivity {
         binding = ActivityRegisterBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
         ViewCompat.setOnApplyWindowInsetsListener(binding.main, (v, insets) -> {
-            Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
+            Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars()
+                    | WindowInsetsCompat.Type.ime());
             v.setPadding(bars.left, bars.top, bars.right, bars.bottom);
             return insets;
         });
@@ -48,19 +52,16 @@ public class RegisterActivity extends AppCompatActivity {
         binding.btnCompany.setOnClickListener(v -> selectRole(false));
         selectRole(true);
 
-        android.text.TextWatcher passwordWatcher = new android.text.TextWatcher() {
+        TextWatcher passwordWatcher = new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
             @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
                 String pass = binding.etPassword.getText() == null ? "" : binding.etPassword.getText().toString();
                 String confirm = binding.etConfirm.getText() == null ? "" : binding.etConfirm.getText().toString();
                 if (pass.length() >= 8) binding.tilPassword.setError(null);
-                if (!confirm.isEmpty() && !pass.equals(confirm)) {
-                    binding.tilConfirm.setError(getString(R.string.error_password_match));
-                } else {
-                    binding.tilConfirm.setError(null);
-                }
+                updatePasswordStrength(pass);
+                updateConfirmMatch(pass, confirm);
             }
-            @Override public void afterTextChanged(android.text.Editable s) {}
+            @Override public void afterTextChanged(Editable s) {}
         };
         binding.etPassword.addTextChangedListener(passwordWatcher);
         binding.etConfirm.addTextChangedListener(passwordWatcher);
@@ -80,10 +81,75 @@ public class RegisterActivity extends AppCompatActivity {
         selectedStudent = student;
         binding.btnStudent.setChecked(student);
         binding.btnCompany.setChecked(!student);
+
         binding.tvNameLabel.setText(student ? "FULL NAME" : "COMPANY NAME");
         binding.etName.setHint(student ? getString(R.string.full_name) : "Enter company name");
         binding.tilName.setStartIconDrawable(student ? R.drawable.ic_person : R.drawable.ic_work);
+
+        binding.tvEmailLabel.setText(student ? "EMAIL ADDRESS" : "WORK EMAIL ADDRESS");
+        binding.etEmail.setHint(student ? "Enter your email address" : "Enter work email address");
+
+        binding.boxContactPerson.setVisibility(student ? View.GONE : View.VISIBLE);
+        binding.cardCompanyNotice.setVisibility(student ? View.GONE : View.VISIBLE);
+        binding.tilContactPerson.setError(null);
+
         binding.ivLogoBadge.setImageResource(student ? R.drawable.ic_logo_cap : R.drawable.ic_work);
+        binding.btnRegister.setText(student ? "Create Student Account" : "Create Company Account");
+    }
+
+    private void updatePasswordStrength(String pass) {
+        if (pass.isEmpty()) {
+            binding.boxPasswordStrength.setVisibility(View.GONE);
+            return;
+        }
+        binding.boxPasswordStrength.setVisibility(View.VISIBLE);
+
+        int score = 0;
+        if (pass.length() >= 8) score++;
+        if (pass.matches(".*[A-Z].*") && pass.matches(".*[a-z].*")) score++;
+        if (pass.matches(".*\\d.*")) score++;
+        if (pass.matches(".*[^a-zA-Z0-9].*") || pass.length() >= 12) score++;
+
+        String label;
+        int progress;
+        int color;
+        if (pass.length() < 8 || score <= 1) {
+            label = "Weak";
+            progress = 25;
+            color = ContextCompat.getColor(this, R.color.tint_red);
+        } else if (score == 2) {
+            label = "Fair";
+            progress = 50;
+            color = ContextCompat.getColor(this, R.color.tint_amber);
+        } else if (score == 3) {
+            label = "Good";
+            progress = 75;
+            color = ContextCompat.getColor(this, R.color.tint_indigo);
+        } else {
+            label = "Strong";
+            progress = 100;
+            color = ContextCompat.getColor(this, R.color.tint_green);
+        }
+
+        binding.progressPasswordStrength.setProgress(progress, true);
+        binding.progressPasswordStrength.setIndicatorColor(color);
+        binding.tvPasswordStrength.setText(label);
+        binding.tvPasswordStrength.setTextColor(color);
+    }
+
+    private void updateConfirmMatch(String pass, String confirm) {
+        if (confirm.isEmpty()) {
+            binding.tilConfirm.setError(null);
+            binding.tvConfirmMatch.setVisibility(View.GONE);
+            return;
+        }
+        if (pass.equals(confirm)) {
+            binding.tilConfirm.setError(null);
+            binding.tvConfirmMatch.setVisibility(View.VISIBLE);
+        } else {
+            binding.tvConfirmMatch.setVisibility(View.GONE);
+            binding.tilConfirm.setError(getString(R.string.error_password_match));
+        }
     }
 
     private boolean isStudent() {
@@ -94,6 +160,7 @@ public class RegisterActivity extends AppCompatActivity {
         clearErrors();
 
         String name = text(binding.etName.getText());
+        String contactPerson = text(binding.etContactPerson.getText());
         String email = text(binding.etEmail.getText());
         String pass = binding.etPassword.getText() == null ? "" : binding.etPassword.getText().toString();
         String confirm = binding.etConfirm.getText() == null ? "" : binding.etConfirm.getText().toString();
@@ -102,6 +169,10 @@ public class RegisterActivity extends AppCompatActivity {
         boolean ok = true;
         if (name.isEmpty()) {
             binding.tilName.setError(getString(R.string.error_required));
+            ok = false;
+        }
+        if (!student && contactPerson.isEmpty()) {
+            binding.tilContactPerson.setError(getString(R.string.error_required));
             ok = false;
         }
         if (!Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
@@ -118,6 +189,7 @@ public class RegisterActivity extends AppCompatActivity {
         }
         if (!ok) {
             shakeIfError(binding.tilName);
+            if (!student) shakeIfError(binding.tilContactPerson);
             shakeIfError(binding.tilEmail);
             shakeIfError(binding.tilPassword);
             shakeIfError(binding.tilConfirm);
@@ -126,6 +198,7 @@ public class RegisterActivity extends AppCompatActivity {
 
         RegisterRequest req = new RegisterRequest();
         req.name = name;
+        req.contactPerson = student ? null : contactPerson;
         req.email = email;
         req.password = pass;
         req.passwordConfirmation = confirm;
@@ -144,6 +217,7 @@ public class RegisterActivity extends AppCompatActivity {
                 setLoading(false);
                 boolean shown = false;
                 shown |= show(binding.tilName, error, "name");
+                shown |= show(binding.tilContactPerson, error, "contact_person");
                 shown |= show(binding.tilEmail, error, "email");
                 shown |= show(binding.tilPassword, error, "password");
                 if (!shown || error.code != 422) {
@@ -168,6 +242,7 @@ public class RegisterActivity extends AppCompatActivity {
 
     private void clearErrors() {
         binding.tilName.setError(null);
+        binding.tilContactPerson.setError(null);
         binding.tilEmail.setError(null);
         binding.tilPassword.setError(null);
         binding.tilConfirm.setError(null);
@@ -178,8 +253,11 @@ public class RegisterActivity extends AppCompatActivity {
             ButtonLoader.start(binding.btnRegister, "Creating account...");
         } else {
             ButtonLoader.stop(binding.btnRegister);
+            binding.btnRegister.setText(selectedStudent
+                    ? "Create Student Account" : "Create Company Account");
         }
         binding.tilName.setEnabled(!loading);
+        binding.tilContactPerson.setEnabled(!loading);
         binding.tilEmail.setEnabled(!loading);
         binding.tilPassword.setEnabled(!loading);
         binding.tilConfirm.setEnabled(!loading);

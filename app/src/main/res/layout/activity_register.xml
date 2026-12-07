@@ -167,12 +167,53 @@
                         </LinearLayout>
                     </com.google.android.material.card.MaterialCardView>
 
+                    <!-- Company Verification Notice Banner (shown when Company selected) -->
+                    <com.google.android.material.card.MaterialCardView
+                        android:id="@+id/cardCompanyNotice"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:visibility="gone"
+                        app:cardBackgroundColor="@color/tint_amber_bg"
+                        app:cardCornerRadius="12dp"
+                        app:cardElevation="0dp"
+                        app:strokeColor="#FFFDE68A"
+                        app:strokeWidth="1dp">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:paddingHorizontal="12dp"
+                            android:paddingVertical="10dp">
+
+                            <ImageView
+                                android:layout_width="17dp"
+                                android:layout_height="17dp"
+                                android:importantForAccessibility="no"
+                                android:src="@drawable/ic_info"
+                                app:tint="@color/tint_amber" />
+
+                            <TextView
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="8dp"
+                                android:layout_weight="1"
+                                android:lineSpacingExtra="2dp"
+                                android:text="Company accounts require admin verification before posting jobs."
+                                android:textColor="@color/tint_amber"
+                                android:textSize="11.5sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+                    </com.google.android.material.card.MaterialCardView>
+
                     <!-- Full Name / Company Name -->
                     <TextView
                         android:id="@+id/tvNameLabel"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="16dp"
+                        android:layout_marginTop="14dp"
                         android:letterSpacing="0.05"
                         android:text="FULL NAME"
                         android:textColor="@color/nav_unselected"
@@ -204,8 +245,53 @@
                             android:textSize="14sp" />
                     </com.google.android.material.textfield.TextInputLayout>
 
+                    <!-- Contact Person (Required for Company Role) -->
+                    <LinearLayout
+                        android:id="@+id/boxContactPerson"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:orientation="vertical"
+                        android:visibility="gone">
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:letterSpacing="0.05"
+                            android:text="CONTACT PERSON"
+                            android:textColor="@color/nav_unselected"
+                            android:textSize="11sp"
+                            android:textStyle="bold" />
+
+                        <com.google.android.material.textfield.TextInputLayout
+                            android:id="@+id/tilContactPerson"
+                            style="@style/Widget.App.TextInputLayout"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="6dp"
+                            app:boxBackgroundColor="#F8FAFC"
+                            app:boxStrokeColor="@color/selector_input_stroke"
+                            app:boxStrokeWidth="1dp"
+                            app:boxStrokeWidthFocused="1.5dp"
+                            app:hintEnabled="false"
+                            app:startIconDrawable="@drawable/ic_person"
+                            app:startIconTint="@color/nav_unselected">
+
+                            <com.google.android.material.textfield.TextInputEditText
+                                android:id="@+id/etContactPerson"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:hint="HR / Recruiter full name"
+                                android:imeOptions="actionNext"
+                                android:inputType="textPersonName"
+                                android:maxLines="1"
+                                android:textSize="14sp" />
+                        </com.google.android.material.textfield.TextInputLayout>
+                    </LinearLayout>
+
                     <!-- Email -->
                     <TextView
+                        android:id="@+id/tvEmailLabel"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="12dp"
@@ -279,6 +365,37 @@
                             android:textSize="14sp" />
                     </com.google.android.material.textfield.TextInputLayout>
 
+                    <!-- Live Password Strength Bar -->
+                    <LinearLayout
+                        android:id="@+id/boxPasswordStrength"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:visibility="gone">
+
+                        <com.google.android.material.progressindicator.LinearProgressIndicator
+                            android:id="@+id/progressPasswordStrength"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:max="100"
+                            android:progress="0"
+                            app:trackCornerRadius="4dp"
+                            app:trackThickness="5dp" />
+
+                        <TextView
+                            android:id="@+id/tvPasswordStrength"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="10dp"
+                            android:text="Weak"
+                            android:textColor="@color/nav_unselected"
+                            android:textSize="11sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
                     <!-- Confirm Password -->
                     <TextView
                         android:layout_width="match_parent"
@@ -316,29 +433,34 @@
                             android:textSize="14sp" />
                     </com.google.android.material.textfield.TextInputLayout>
 
-                    <com.google.android.material.progressindicator.LinearProgressIndicator
-                        android:id="@+id/progress"
+                    <TextView
+                        android:id="@+id/tvConfirmMatch"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="16dp"
-                        android:indeterminate="true"
-                        android:visibility="gone"
-                        app:trackCornerRadius="4dp" />
+                        android:layout_marginTop="4dp"
+                        android:text="Passwords match"
+                        android:textColor="@color/tint_green"
+                        android:textSize="11.5sp"
+                        android:textStyle="bold"
+                        android:visibility="gone" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnRegister"
                         android:layout_width="match_parent"
-                        android:layout_height="50dp"
+                        android:layout_height="52dp"
                         android:layout_marginTop="16dp"
-                        android:text="@string/create_account"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:text="Create Student Account"
                         android:textSize="15sp"
                         android:textStyle="bold"
+                        app:backgroundTint="@color/tint_green"
                         app:cornerRadius="14dp" />
 
                     <LinearLayout
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
+                        android:layout_marginTop="8dp"
                         android:gravity="center_vertical"
                         android:orientation="horizontal">
 
@@ -357,7 +479,7 @@
                             android:minWidth="0dp"
                             android:minHeight="36dp"
                             android:paddingHorizontal="6dp"
-                            android:text="@string/login_button"
+                            android:text="Sign In"
                             android:textStyle="bold" />
                     </LinearLayout>
                 </LinearLayout>

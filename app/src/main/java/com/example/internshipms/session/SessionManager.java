@@ -20,6 +20,9 @@ public class SessionManager {
     private static final String KEY_EMAIL = "user_email";
     private static final String KEY_ROLE = "user_role";
     private static final String KEY_AVATAR = "user_avatar";
+    private static final String KEY_REMEMBER_ME = "remember_me";
+    private static final String KEY_SAVED_EMAIL = "saved_email";
+    private static final String KEY_ONBOARDING_DONE = "onboarding_done";
 
     private static SessionManager instance;
     private final SharedPreferences prefs;
@@ -94,8 +97,45 @@ public class SessionManager {
         return token != null && !token.isEmpty();
     }
 
+    public void saveRememberMe(boolean remember, String email) {
+        if (remember && email != null && !email.trim().isEmpty()) {
+            prefs.edit()
+                    .putBoolean(KEY_REMEMBER_ME, true)
+                    .putString(KEY_SAVED_EMAIL, email.trim())
+                    .apply();
+        } else {
+            prefs.edit()
+                    .putBoolean(KEY_REMEMBER_ME, false)
+                    .remove(KEY_SAVED_EMAIL)
+                    .apply();
+        }
+    }
+
+    public boolean isRememberMeEnabled() {
+        return prefs.getBoolean(KEY_REMEMBER_ME, false);
+    }
+
+    public String getRememberedEmail() {
+        return prefs.getString(KEY_SAVED_EMAIL, "");
+    }
+
+    public boolean isOnboardingDone() {
+        return prefs.getBoolean(KEY_ONBOARDING_DONE, false);
+    }
+
+    public void setOnboardingDone(boolean done) {
+        prefs.edit().putBoolean(KEY_ONBOARDING_DONE, done).apply();
+    }
+
     public void logout() {
-        prefs.edit().clear().apply();
+        prefs.edit()
+                .remove(KEY_TOKEN)
+                .remove(KEY_ID)
+                .remove(KEY_NAME)
+                .remove(KEY_EMAIL)
+                .remove(KEY_ROLE)
+                .remove(KEY_AVATAR)
+                .apply();
     }
 }
 

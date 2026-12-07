@@ -235,6 +235,8 @@ public class CompanyListingsActivity extends AppCompatActivity {
         if (nav != null && nav.getSelectedItemId() != R.id.nav_listings) {
             nav.setSelectedItemId(R.id.nav_listings);
         }
+        Navigator.syncUnreadMessagesBadge(this, nav);
+        Navigator.attachReselectScrollToTop(nav, findViewById(R.id.scrollRefresh), this::loadListings);
         loadListings();
     }
 

@@ -3,7 +3,9 @@ package com.example.internshipms;
 import android.content.Context;
 import android.content.Intent;
 import android.content.res.ColorStateList;
+import android.graphics.Paint;
 import android.graphics.Typeface;
+import android.net.Uri;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
@@ -141,6 +143,34 @@ public class CompanyInterviewsActivity extends AppCompatActivity {
         loadInterviews();
     }
 
+    @Override
+    protected void onResume() {
+        super.onResume();
+        loadUnreadDot();
+    }
+
+    private void loadUnreadDot() {
+        View dot = findViewById(R.id.dotUnread);
+        if (dot == null) return;
+        new com.example.internshipms.repository.StudentRepository(this)
+                .unreadNotificationCount(new com.example.internshipms.repository.StudentRepository.JsonResult() {
+                    @Override
+                    public void onSuccess(@NonNull JsonObject body) {
+                        JsonObject d = Json.data(body);
+                        int count = Json.integer(d, 0, "unread_count", "count", "unread");
+                        if (count == 0 && body.has("unread_count")) {
+                            count = Json.integer(body, 0, "unread_count");
+                        }
+                        com.example.internshipms.view.NotificationBadgeHelper.bind(dot, count);
+                    }
+
+                    @Override
+                    public void onError(@NonNull ApiError error) {
+                        com.example.internshipms.view.NotificationBadgeHelper.bind(dot, 0);
+                    }
+                });
+    }
+
     private void selectTab(@Nullable String tab) {
         selectedTab = tab;
         styleTab(tabAll, tvTabAll, tab == null);
@@ -167,7 +197,10 @@ public class CompanyInterviewsActivity extends AppCompatActivity {
     }
 
     private void loadInterviews() {
-        if (loadingContainer != null) loadingContainer.setVisibility(View.VISIBLE);
+        boolean showCenterLoader = allInterviews.isEmpty();
+        if (loadingContainer != null) {
+            loadingContainer.setVisibility(showCenterLoader ? View.VISIBLE : View.GONE);
+        }
         if (emptyContainer != null) emptyContainer.setVisibility(View.GONE);
 
         repo.listInterviews(null, null, null, null, new CompanyRepository.JsonResult() {
@@ -175,6 +208,8 @@ public class CompanyInterviewsActivity extends AppCompatActivity {
             public void onSuccess(@NonNull JsonObject body) {
                 if (loadingContainer != null) loadingContainer.setVisibility(View.GONE);
                 if (scrollRefresh != null) scrollRefresh.setRefreshing(false);
+                JsonObject dataObj = Json.data(body);
+                JsonObject statsObj = Json.obj(dataObj, "stats");
                 JsonArray arr = Json.list(body, "interviews", "data");
                 allInterviews.clear();
                 for (JsonElement el : arr) {
@@ -182,7 +217,7 @@ public class CompanyInterviewsActivity extends AppCompatActivity {
                         allInterviews.add(el.getAsJsonObject());
                     }
                 }
-                updateKpis();
+                updateKpis(statsObj);
                 renderInterviews();
             }
 
@@ -196,7 +231,15 @@ public class CompanyInterviewsActivity extends AppCompatActivity {
         });
     }
 
-    private void updateKpis() {
+    private void updateKpis(@Nullable JsonObject statsObj) {
+        if (statsObj != null) {
+            tvStatTotal.setText(String.valueOf(Json.integer(statsObj, 0, "total")));
+            tvStatToday.setText(String.valueOf(Json.integer(statsObj, 0, "today")));
+            tvStatUpcoming.setText(String.valueOf(Json.integer(statsObj, 0, "upcoming")));
+            tvStatReschedule.setText(String.valueOf(Json.integer(statsObj, 0, "reschedule")));
+            return;
+        }
+
         int total = allInterviews.size();
         int todayCount = 0;
         int upcoming = 0;
@@ -210,11 +253,11 @@ public class CompanyInterviewsActivity extends AppCompatActivity {
             if (schedAt.startsWith(todayDateStr)) {
                 todayCount++;
             }
-            if ("scheduled".equals(status)) {
+            if (("scheduled".equals(status) || "confirmed".equals(status))
+                    && schedAt.compareTo(todayDateStr) >= 0) {
                 upcoming++;
             }
-            if ("rescheduled".equals(status) || "reschedule_requested".equals(status)
-                    || iv.has("reschedule_reason")) {
+            if ("reschedule_requested".equals(status)) {
                 reschedule++;
             }
         }
@@ -235,6 +278,8 @@ public class CompanyInterviewsActivity extends AppCompatActivity {
             if (selectedTab != null) {
                 if ("rescheduled".equals(selectedTab)) {
                     if (!"rescheduled".equals(status) && !"reschedule_requested".equals(status)) continue;
+                } else if ("scheduled".equals(selectedTab)) {
+                    if (!"scheduled".equals(status) && !"confirmed".equals(status)) continue;
                 } else if (!status.equals(selectedTab)) {
                     continue;
                 }
@@ -278,11 +323,12 @@ public class CompanyInterviewsActivity extends AppCompatActivity {
         if (name == null) name = Json.str(student, null, "full_name", "name");
         if (name == null) name = "Candidate";
 
-        String role = post != null ? Json.str(post, "Internship Role", "title") : "Internship Role";
+        String role = post != null ? Json.str(post, "Job Role", "title") : "Job Role";
         String status = Json.str(iv, "scheduled", "status");
-        String schedAt = Json.str(iv, "Scheduled", "scheduled_at", "interview_date");
+        String statusLower = status.toLowerCase(Locale.ROOT);
+        String schedAt = Json.str(iv, "", "scheduled_at", "interview_date");
         String mode = Json.str(iv, "online", "meeting_type", "type");
-        String location = Json.str(iv, "meet.google.com/interview", "location", "meeting_link");
+        String location = Json.str(iv, "", "location", "meeting_link");
 
         TextView tvCandidateInitials = card.findViewById(R.id.tvCandidateInitials);
         ImageView ivCandidateAvatar = card.findViewById(R.id.ivCandidateAvatar);
@@ -293,6 +339,7 @@ public class CompanyInterviewsActivity extends AppCompatActivity {
         TextView tvConfirmationStatus = card.findViewById(R.id.tvConfirmationStatus);
         TextView tvMeetingMode = card.findViewById(R.id.tvMeetingMode);
         TextView tvMeetingLocation = card.findViewById(R.id.tvMeetingLocation);
+        View rowActions = card.findViewById(R.id.rowInterviewActions);
 
         MaterialButton btnReschedule = card.findViewById(R.id.btnReschedule);
         MaterialButton btnComplete = card.findViewById(R.id.btnComplete);
@@ -303,19 +350,69 @@ public class CompanyInterviewsActivity extends AppCompatActivity {
         AvatarLoader.bind(AvatarLoader.extractUrl(user, student), ivCandidateAvatar, tvCandidateInitials);
 
         tvPostTitle.setText(role);
-        tvInterviewDateTime.setText(schedAt);
-        tvMeetingMode.setText("online".equalsIgnoreCase(mode) ? "Online Video" : "In-Person");
-        tvMeetingLocation.setText(location);
+        String prettyDate = !schedAt.isEmpty()
+                ? StudentDashboardActivity.formatDateTime(schedAt) : "Scheduled";
+        tvInterviewDateTime.setText(prettyDate);
 
-        boolean confirmed = iv.has("confirmed_by_student") && !iv.get("confirmed_by_student").isJsonNull() && iv.get("confirmed_by_student").getAsBoolean();
-        tvConfirmationStatus.setText(confirmed ? "Confirmed ✓" : "Pending reply");
-        tvConfirmationStatus.setTextColor(confirmed ? ContextCompat.getColor(this, R.color.tint_green) : ContextCompat.getColor(this, R.color.tint_amber));
+        boolean isOnline = "online".equalsIgnoreCase(mode);
+        tvMeetingMode.setText(isOnline ? "Online Video" : "In-Person");
+        tvMeetingLocation.setText(location.isEmpty() ? (isOnline ? "Link pending" : "On-site") : location);
+
+        if (isOnline && !location.isEmpty()
+                && (location.startsWith("http://") || location.startsWith("https://") || location.contains("."))) {
+            tvMeetingLocation.setTextColor(ContextCompat.getColor(this, R.color.tint_green));
+            tvMeetingLocation.setPaintFlags(tvMeetingLocation.getPaintFlags() | Paint.UNDERLINE_TEXT_FLAG);
+            String targetUrl = (location.startsWith("http://") || location.startsWith("https://"))
+                    ? location : "https://" + location;
+            tvMeetingLocation.setOnClickListener(v -> {
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(targetUrl)));
+                } catch (Exception e) {
+                    Toast.makeText(this, "Unable to open meeting link", Toast.LENGTH_SHORT).show();
+                }
+            });
+        }
+
+        boolean confirmed = iv.has("confirmed_by_student")
+                && !iv.get("confirmed_by_student").isJsonNull()
+                && iv.get("confirmed_by_student").getAsBoolean();
+        boolean isFinalized = "completed".equals(statusLower) || "cancelled".equals(statusLower);
+
+        if (isFinalized || confirmed || "confirmed".equals(statusLower)) {
+            tvConfirmationStatus.setVisibility(View.GONE);
+        } else {
+            tvConfirmationStatus.setVisibility(View.VISIBLE);
+            tvConfirmationStatus.setText("Awaiting reply");
+            tvConfirmationStatus.setTextColor(ContextCompat.getColor(this, R.color.tint_amber));
+        }
 
         applyStatusBadge(tvInterviewStatusBadge, status);
 
-        btnReschedule.setOnClickListener(v -> showRescheduleDialog(interviewId, schedAt));
+        if (rowActions != null) {
+            rowActions.setVisibility(isFinalized ? View.GONE : View.VISIBLE);
+        }
+        final int appId = app != null ? Json.integer(app, 0, "id") : Json.integer(iv, 0, "application_id");
+        final String candidateDisplayName = name;
+        final String roleTitle = role;
+        final String defaultLoc = location;
+        btnReschedule.setOnClickListener(v -> ScheduleInterviewBottomSheet.show(
+                getSupportFragmentManager(),
+                appId,
+                interviewId,
+                candidateDisplayName,
+                roleTitle,
+                defaultLoc,
+                iv,
+                this::loadInterviews
+        ));
         btnComplete.setOnClickListener(v -> updateStatus(interviewId, "completed"));
-        btnCancel.setOnClickListener(v -> updateStatus(interviewId, "cancelled"));
+        btnCancel.setOnClickListener(v -> new MaterialAlertDialogBuilder(this)
+                .setTitle("Cancel Interview?")
+                .setMessage("Are you sure you want to cancel the interview with " + candidateDisplayName
+                        + "? The candidate will be notified.")
+                .setNegativeButton("Keep", null)
+                .setPositiveButton("Cancel Interview", (d, w) -> updateStatus(interviewId, "cancelled"))
+                .show());
 
         containerInterviews.addView(card);
     }
@@ -323,7 +420,7 @@ public class CompanyInterviewsActivity extends AppCompatActivity {
     private void applyStatusBadge(TextView tv, String status) {
         String s = status == null ? "scheduled" : status.toLowerCase(Locale.ROOT);
         tv.setText(s.toUpperCase(Locale.ROOT));
-        if ("completed".equals(s)) {
+        if ("completed".equals(s) || "confirmed".equals(s)) {
             tv.setBackgroundTintList(ColorStateList.valueOf(ContextCompat.getColor(this, R.color.tint_green_bg)));
             tv.setTextColor(ContextCompat.getColor(this, R.color.tint_green));
         } else if ("cancelled".equals(s)) {
@@ -336,41 +433,6 @@ public class CompanyInterviewsActivity extends AppCompatActivity {
             tv.setBackgroundTintList(ColorStateList.valueOf(ContextCompat.getColor(this, R.color.tint_indigo_bg)));
             tv.setTextColor(ContextCompat.getColor(this, R.color.tint_indigo));
         }
-    }
-
-    private void showRescheduleDialog(int interviewId, String currentDateTime) {
-        final EditText input = new EditText(this);
-        input.setHint("YYYY-MM-DD HH:MM (e.g. 2026-11-28 14:00)");
-        input.setText(currentDateTime);
-        int pad = Math.round(16 * getResources().getDisplayMetrics().density);
-        input.setPadding(pad, pad, pad, pad);
-
-        new MaterialAlertDialogBuilder(this)
-                .setTitle("Reschedule Interview")
-                .setMessage("Enter the new proposed interview date & time:")
-                .setView(input)
-                .setPositiveButton("Save & Notify", (d, w) -> {
-                    String val = input.getText().toString().trim();
-                    if (!val.isEmpty()) {
-                        JsonObject payload = new JsonObject();
-                        payload.addProperty("scheduled_at", val);
-                        payload.addProperty("status", "rescheduled");
-                        repo.updateInterview(interviewId, payload, new CompanyRepository.JsonResult() {
-                            @Override
-                            public void onSuccess(@NonNull JsonObject body) {
-                                Toast.makeText(CompanyInterviewsActivity.this, "Interview rescheduled!", Toast.LENGTH_SHORT).show();
-                                loadInterviews();
-                            }
-
-                            @Override
-                            public void onError(@NonNull ApiError error) {
-                                Toast.makeText(CompanyInterviewsActivity.this, error.message, Toast.LENGTH_LONG).show();
-                            }
-                        });
-                    }
-                })
-                .setNegativeButton("Cancel", null)
-                .show();
     }
 
     private void updateStatus(int interviewId, String targetStatus) {

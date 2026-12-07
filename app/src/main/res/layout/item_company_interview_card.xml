@@ -176,8 +176,9 @@
             </LinearLayout>
         </LinearLayout>
 
-        <!-- Row 3: Action Buttons (Reschedule, Mark Completed, Cancel) -->
+        <!-- Row 3: Action Buttons (Reschedule, Complete, Cancel) -->
         <LinearLayout
+            android:id="@+id/rowInterviewActions"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
@@ -186,46 +187,66 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnReschedule"
-                style="@style/Widget.Material3.Button.TonalButton"
+                style="@style/Widget.Material3.Button.OutlinedButton"
                 android:layout_width="0dp"
                 android:layout_height="38dp"
                 android:layout_weight="1"
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
+                android:paddingHorizontal="10dp"
                 android:text="Reschedule"
-                android:textColor="@color/tint_amber"
+                android:textColor="#334155"
                 android:textSize="11.5sp"
-                app:backgroundTint="@color/tint_amber_bg"
-                app:cornerRadius="10dp" />
+                android:textStyle="bold"
+                app:backgroundTint="@color/white"
+                app:cornerRadius="10dp"
+                app:icon="@drawable/ic_schedule"
+                app:iconGravity="textStart"
+                app:iconPadding="5dp"
+                app:iconSize="14dp"
+                app:iconTint="#475569"
+                app:strokeColor="@color/stroke_soft"
+                app:strokeWidth="1dp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnComplete"
-                style="@style/Widget.Material3.Button.TonalButton"
                 android:layout_width="0dp"
                 android:layout_height="38dp"
                 android:layout_marginStart="6dp"
                 android:layout_weight="1"
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
-                android:text="Completed"
-                android:textColor="?attr/colorPrimary"
+                android:paddingHorizontal="10dp"
+                android:text="Complete"
+                android:textColor="@color/white"
                 android:textSize="11.5sp"
-                app:backgroundTint="@color/tint_green_bg"
-                app:cornerRadius="10dp" />
+                android:textStyle="bold"
+                app:backgroundTint="@color/tint_green"
+                app:cornerRadius="10dp"
+                app:icon="@drawable/ic_check"
+                app:iconGravity="textStart"
+                app:iconPadding="5dp"
+                app:iconSize="14dp"
+                app:iconTint="@color/white" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnCancelInterview"
-                style="@style/Widget.Material3.Button.TonalButton"
+                style="@style/Widget.Material3.Button.OutlinedButton"
                 android:layout_width="wrap_content"
                 android:layout_height="38dp"
                 android:layout_marginStart="6dp"
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
+                android:minWidth="0dp"
+                android:paddingHorizontal="12dp"
                 android:text="Cancel"
                 android:textColor="@color/tint_red"
                 android:textSize="11.5sp"
+                android:textStyle="bold"
                 app:backgroundTint="@color/tint_red_bg"
-                app:cornerRadius="10dp" />
+                app:cornerRadius="10dp"
+                app:strokeColor="#FFFECACA"
+                app:strokeWidth="1dp" />
         </LinearLayout>
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

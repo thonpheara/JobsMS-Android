@@ -34,6 +34,16 @@ public class ApiError {
         return new ApiError(-1, msg, new HashMap<>());
     }
 
+    public int retryAfterSeconds() {
+        String raw = fieldErrors.get("retry_after");
+        if (raw == null || raw.trim().isEmpty()) return 0;
+        try {
+            return Integer.parseInt(raw.trim());
+        } catch (NumberFormatException ignored) {
+            return 0;
+        }
+    }
+
     public static ApiError from(Response<?> response) {
         int code = response.code();
         String serverMessage = null;
@@ -66,18 +76,24 @@ public class ApiError {
         String message;
         switch (code) {
             case 401:
-                message = "Invalid email or password.";
+                message = (serverMessage != null && !serverMessage.isEmpty())
+                        ? serverMessage : "Invalid email or password.";
                 break;
             case 403:
-                message = serverMessage != null ? serverMessage
-                        : "Your account is inactive or pending approval.";
+                message = (serverMessage != null && !serverMessage.isEmpty())
+                        ? serverMessage : "Your account is inactive or pending approval.";
                 break;
             case 422:
-                message = serverMessage != null ? serverMessage : "Please check your input.";
+                message = (serverMessage != null && !serverMessage.isEmpty())
+                        ? serverMessage : "Please check your input.";
+                break;
+            case 429:
+                message = (serverMessage != null && !serverMessage.isEmpty())
+                        ? serverMessage : "Too many attempts. Please try again later.";
                 break;
             default:
-                message = serverMessage != null ? serverMessage
-                        : "Something went wrong (" + code + ").";
+                message = (serverMessage != null && !serverMessage.isEmpty())
+                        ? serverMessage : "Something went wrong (" + code + ").";
         }
         return new ApiError(code, message, fields);
     }

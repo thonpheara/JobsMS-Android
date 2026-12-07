@@ -12,7 +12,9 @@ import com.example.internshipms.model.User;
 import com.example.internshipms.network.ApiClient;
 import com.example.internshipms.network.ApiError;
 import com.example.internshipms.network.ApiService;
+import com.example.internshipms.network.Json;
 import com.example.internshipms.session.SessionManager;
+import com.google.gson.JsonObject;
 
 import retrofit2.Call;
 import retrofit2.Callback;
@@ -23,6 +25,12 @@ public class AuthRepository {
 
     public interface Result {
         void onSuccess(User user);
+
+        void onError(ApiError error);
+    }
+
+    public interface MessageResult {
+        void onSuccess(String message);
 
         void onError(ApiError error);
     }
@@ -47,6 +55,54 @@ public class AuthRepository {
         Call<ApiResponse<LoginResponseData>> call = api.register(request);
         enqueue(call, result);
         return call;
+    }
+
+    public Call<JsonObject> forgotPassword(String email, MessageResult result) {
+        JsonObject body = new JsonObject();
+        body.addProperty("email", email);
+        Call<JsonObject> call = api.forgotPassword(body);
+        enqueueMessage(call, "We have emailed your password reset link.", result);
+        return call;
+    }
+
+    public Call<JsonObject> resetPassword(String token, String email, String password,
+                                          String passwordConfirmation, MessageResult result) {
+        JsonObject body = new JsonObject();
+        body.addProperty("token", token);
+        body.addProperty("email", email);
+        body.addProperty("password", password);
+        body.addProperty("password_confirmation", passwordConfirmation);
+        Call<JsonObject> call = api.resetPassword(body);
+        enqueueMessage(call, "Your password has been reset successfully.", result);
+        return call;
+    }
+
+    private void enqueueMessage(Call<JsonObject> call, String defaultMsg, MessageResult result) {
+        call.enqueue(new Callback<JsonObject>() {
+            @Override
+            public void onResponse(@NonNull Call<JsonObject> c, @NonNull Response<JsonObject> r) {
+                JsonObject body = r.body();
+                if (r.isSuccessful() && body != null) {
+                    boolean ok = !body.has("success") || body.get("success").isJsonNull()
+                            || body.get("success").getAsBoolean();
+                    String msg = Json.str(body, defaultMsg, "message");
+                    if (ok) {
+                        result.onSuccess(msg);
+                    } else {
+                        result.onError(new ApiError(r.code(), msg, new java.util.HashMap<>()));
+                    }
+                } else {
+                    result.onError(ApiError.from(r));
+                }
+            }
+
+            @Override
+            public void onFailure(@NonNull Call<JsonObject> c, @NonNull Throwable t) {
+                if (!c.isCanceled()) {
+                    result.onError(ApiError.network(t));
+                }
+            }
+        });
     }
 
     private void enqueue(Call<ApiResponse<LoginResponseData>> call, Result result) {

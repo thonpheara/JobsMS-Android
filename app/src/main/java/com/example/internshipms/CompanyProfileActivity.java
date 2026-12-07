@@ -242,6 +242,8 @@ public class CompanyProfileActivity extends AppCompatActivity {
         if (nav != null && nav.getSelectedItemId() != R.id.nav_profile) {
             nav.setSelectedItemId(R.id.nav_profile);
         }
+        Navigator.syncUnreadMessagesBadge(this, nav);
+        Navigator.attachReselectScrollToTop(nav, findViewById(R.id.scrollRefresh), this::loadProfileData);
         loadProfileData();
     }
 
