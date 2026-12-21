@@ -390,6 +390,31 @@
                         </com.google.android.material.card.MaterialCardView>
 
                         <com.google.android.material.card.MaterialCardView
+                            android:id="@+id/pillExpired"
+                            android:layout_width="wrap_content"
+                            android:layout_height="34dp"
+                            android:layout_marginStart="8dp"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:visibility="gone"
+                            app:cardBackgroundColor="@color/bg_card"
+                            app:cardCornerRadius="17dp"
+                            app:cardElevation="0dp"
+                            app:strokeColor="@color/stroke_soft"
+                            app:strokeWidth="1dp">
+
+                            <TextView
+                                android:id="@+id/tvPillExpired"
+                                android:layout_width="wrap_content"
+                                android:layout_height="match_parent"
+                                android:gravity="center"
+                                android:paddingHorizontal="14dp"
+                                android:text="Expired (0)"
+                                android:textColor="@color/nav_unselected"
+                                android:textSize="12sp" />
+                        </com.google.android.material.card.MaterialCardView>
+
+                        <com.google.android.material.card.MaterialCardView
                             android:id="@+id/pillDraft"
                             android:layout_width="wrap_content"
                             android:layout_height="34dp"
@@ -554,6 +579,165 @@
         app:tint="@color/white" />
 
     </FrameLayout>
+
+    <!-- ── Bulk Action Floating Bar (Shown in Selection Mode) ────── -->
+    <com.google.android.material.card.MaterialCardView
+        android:id="@+id/boxBulkActions"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="16dp"
+        android:layout_marginBottom="10dp"
+        android:visibility="gone"
+        app:cardBackgroundColor="@color/bg_card"
+        app:cardCornerRadius="18dp"
+        app:cardElevation="10dp"
+        app:strokeColor="?attr/colorPrimary"
+        app:strokeWidth="1.5dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingHorizontal="14dp"
+            android:paddingVertical="12dp">
+
+            <!-- Row 1 of Bulk Bar: Selected Count + Select All + Close -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="10dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <com.google.android.material.card.MaterialCardView
+                    android:layout_width="8dp"
+                    android:layout_height="8dp"
+                    android:layout_marginEnd="8dp"
+                    app:cardBackgroundColor="?attr/colorPrimary"
+                    app:cardCornerRadius="4dp"
+                    app:cardElevation="0dp"
+                    app:strokeWidth="0dp" />
+
+                <TextView
+                    android:id="@+id/tvBulkCount"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="0 Jobs Selected"
+                    android:textColor="?attr/colorOnSurface"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/btnBulkSelectAll"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="8dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:paddingHorizontal="8dp"
+                    android:paddingVertical="4dp"
+                    android:text="Select All"
+                    android:textColor="?attr/colorPrimary"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+
+                <FrameLayout
+                    android:id="@+id/btnBulkClear"
+                    android:layout_width="28dp"
+                    android:layout_height="28dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:clickable="true"
+                    android:focusable="true">
+
+                    <ImageView
+                        android:layout_width="16dp"
+                        android:layout_height="16dp"
+                        android:layout_gravity="center"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_close"
+                        app:tint="@color/nav_unselected" />
+                </FrameLayout>
+            </LinearLayout>
+
+            <!-- Row 2 of Bulk Bar: Submit Drafts / Close or Reopen / Delete -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnBulkSubmit"
+                    style="@style/Widget.Material3.Button.TonalButton"
+                    android:layout_width="0dp"
+                    android:layout_height="38dp"
+                    android:layout_weight="1.2"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:minWidth="0dp"
+                    android:paddingHorizontal="6dp"
+                    android:text="Submit"
+                    android:textColor="@color/tint_green"
+                    android:textSize="11.5sp"
+                    android:textStyle="bold"
+                    app:backgroundTint="@color/tint_green_bg"
+                    app:cornerRadius="10dp"
+                    app:icon="@drawable/ic_send"
+                    app:iconGravity="textStart"
+                    app:iconPadding="4dp"
+                    app:iconSize="13dp"
+                    app:iconTint="@color/tint_green" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnBulkToggleClose"
+                    style="@style/Widget.Material3.Button.TonalButton"
+                    android:layout_width="0dp"
+                    android:layout_height="38dp"
+                    android:layout_marginStart="6dp"
+                    android:layout_weight="1"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:minWidth="0dp"
+                    android:paddingHorizontal="6dp"
+                    android:text="Close"
+                    android:textColor="@color/tint_amber"
+                    android:textSize="11.5sp"
+                    android:textStyle="bold"
+                    app:backgroundTint="@color/tint_amber_bg"
+                    app:cornerRadius="10dp"
+                    app:icon="@drawable/ic_lock_outline"
+                    app:iconGravity="textStart"
+                    app:iconPadding="4dp"
+                    app:iconSize="13dp"
+                    app:iconTint="@color/tint_amber" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnBulkDelete"
+                    style="@style/Widget.Material3.Button.TonalButton"
+                    android:layout_width="0dp"
+                    android:layout_height="38dp"
+                    android:layout_marginStart="6dp"
+                    android:layout_weight="1"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:minWidth="0dp"
+                    android:paddingHorizontal="6dp"
+                    android:text="Delete"
+                    android:textColor="@color/tint_red"
+                    android:textSize="11.5sp"
+                    android:textStyle="bold"
+                    app:backgroundTint="@color/tint_red_bg"
+                    app:cornerRadius="10dp"
+                    app:icon="@drawable/ic_delete"
+                    app:iconGravity="textStart"
+                    app:iconPadding="4dp"
+                    app:iconSize="13dp"
+                    app:iconTint="@color/tint_red" />
+            </LinearLayout>
+        </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
 
     <View
         android:layout_width="match_parent"

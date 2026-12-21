@@ -360,9 +360,11 @@ public class StudentDashboardActivity extends AppCompatActivity {
         // ---- Recent Applications & Upcoming Interview Invitations ----
         appliedPostIds.clear();
         JsonArray recentApps = Json.arr(data, "recent_applications", "applications");
+        JsonArray upcomingInterviews = Json.arr(data, "upcoming_interviews");
+        int upcomingTotalCount = Json.integer(data, -1, "upcoming_interviews_count");
         ViewGroup appsContainer = findViewById(R.id.containerRecentApps);
         appsContainer.removeAllViews();
-        bindUpcomingInterviews(recentApps);
+        bindUpcomingInterviews(upcomingInterviews, upcomingTotalCount, recentApps);
         int appsShown = 0;
         for (JsonElement e : recentApps) {
             if (!e.isJsonObject()) continue;
@@ -453,31 +455,91 @@ public class StudentDashboardActivity extends AppCompatActivity {
         ((TextView) findViewById(R.id.tvReadinessMissing)).setText("Missing: " + String.join(", ", missing));
     }
 
-    private void bindUpcomingInterviews(@NonNull JsonArray apps) {
+    private static final int MAX_UPCOMING_INTERVIEWS = 2;
+    private static final long EXPIRED_INTERVIEW_GRACE_MS = 2L * 60L * 60L * 1000L;
+
+    private static final class UpcomingInterviewItem {
+        final JsonObject app;
+        final JsonObject interview;
+        @Nullable final Date parsedDate;
+
+        UpcomingInterviewItem(JsonObject app, JsonObject interview, @Nullable Date parsedDate) {
+            this.app = app;
+            this.interview = interview;
+            this.parsedDate = parsedDate;
+        }
+    }
+
+    private static boolean isTerminalAppStatus(@Nullable String appStatus) {
+        if (appStatus == null) return false;
+        String s = appStatus.trim().toLowerCase(Locale.ROOT);
+        return "offered".equals(s)
+                || "accepted".equals(s)
+                || "approved".equals(s)
+                || "declined".equals(s)
+                || "rejected".equals(s)
+                || "withdrawn".equals(s);
+    }
+
+    private void bindUpcomingInterviews(@NonNull JsonArray upcomingArr,
+                                        int upcomingTotalCount,
+                                        @NonNull JsonArray recentApps) {
         View section = findViewById(R.id.sectionUpcomingInterviews);
         LinearLayout container = findViewById(R.id.containerUpcomingInterviews);
         TextView tvCountBadge = findViewById(R.id.tvUpcomingInterviewCount);
+        TextView btnSeeAll = findViewById(R.id.btnSeeAllUpcomingInterviews);
         if (section == null || container == null) return;
         container.removeAllViews();
 
-        int shown = 0;
-        for (JsonElement el : apps) {
-            if (!el.isJsonObject()) continue;
-            JsonObject app = el.getAsJsonObject();
-            JsonObject interview = StudentApplicationsActivity.extractInterview(app);
-            if (interview == null) continue;
-            String intStatus = Json.str(interview, "scheduled", "status");
-            if ("cancelled".equalsIgnoreCase(intStatus) || "completed".equalsIgnoreCase(intStatus)) {
-                continue;
+        long cutoffMs = System.currentTimeMillis() - EXPIRED_INTERVIEW_GRACE_MS;
+        java.util.List<UpcomingInterviewItem> items = new java.util.ArrayList<>();
+
+        if (upcomingArr.size() > 0) {
+            for (JsonElement el : upcomingArr) {
+                if (!el.isJsonObject()) continue;
+                JsonObject interview = el.getAsJsonObject();
+                JsonObject app = Json.obj(interview, "application");
+                if (app == null) app = new JsonObject();
+                if (isEligibleUpcomingInterview(app, interview, cutoffMs)) {
+                    items.add(new UpcomingInterviewItem(app, interview,
+                            parseDate(Json.str(interview, "", "scheduled_at"))));
+                }
             }
-            int appId = Json.integer(app, 0, "id");
+        } else if (upcomingTotalCount < 0) {
+            // Backwards-compatible fallback when older backend does not send upcoming_interviews
+            for (JsonElement el : recentApps) {
+                if (!el.isJsonObject()) continue;
+                JsonObject app = el.getAsJsonObject();
+                JsonObject interview = StudentApplicationsActivity.extractInterview(app);
+                if (interview == null) continue;
+                if (isEligibleUpcomingInterview(app, interview, cutoffMs)) {
+                    items.add(new UpcomingInterviewItem(app, interview,
+                            parseDate(Json.str(interview, "", "scheduled_at"))));
+                }
+            }
+        }
+
+        items.sort((a, b) -> {
+            long t1 = a.parsedDate != null ? a.parsedDate.getTime() : Long.MAX_VALUE;
+            long t2 = b.parsedDate != null ? b.parsedDate.getTime() : Long.MAX_VALUE;
+            return Long.compare(t1, t2);
+        });
+
+        int totalEligible = upcomingTotalCount >= 0 ? upcomingTotalCount : items.size();
+        int shown = 0;
+        for (UpcomingInterviewItem item : items) {
+            if (shown >= MAX_UPCOMING_INTERVIEWS) break;
+            JsonObject app = item.app;
+            JsonObject interview = item.interview;
+            Date parsedDate = item.parsedDate;
+            String intStatus = Json.str(interview, "scheduled", "status");
+            int appId = Json.integer(app, Json.integer(interview, 0, "application_id"), "id");
             int interviewId = Json.integer(interview, 0, "id");
             JsonObject post = Json.obj(app, "internship_post", "post");
             String title = post != null ? Json.str(post, "Position", "title") : "Position";
             String company = companyName(post, app);
             String appStatusLabel = statusLabel(Json.str(app, "interviewed", "status").toLowerCase(Locale.ROOT));
             String rawSchedAt = Json.str(interview, "", "scheduled_at");
-            Date parsedDate = parseDate(rawSchedAt);
             String mode = Json.str(interview, "in_person", "meeting_type");
             boolean isOnline = "online".equalsIgnoreCase(mode);
             String locOrLink = Json.str(interview, "", "location_or_link");
@@ -552,13 +614,13 @@ public class StudentDashboardActivity extends AppCompatActivity {
                 tvStatus.setBackgroundTintList(ColorStateList.valueOf(Color.parseColor("#EEF2FF")));
             }
 
-            if (!isConfirmed && !isRescheduleRequested && interviewId > 0) {
+            if (!isConfirmed && !isRescheduleRequested && (interviewId > 0 || appId > 0)) {
                 btnReschedule.setVisibility(View.VISIBLE);
                 btnConfirm.setVisibility(View.VISIBLE);
                 btnReschedule.setOnClickListener(v ->
-                        ApplicationDetailActivity.showRescheduleSheet(this, interviewId, this::loadDashboard));
+                        ApplicationDetailActivity.showRescheduleSheet(this, interviewId, appId, this::loadDashboard));
                 btnConfirm.setOnClickListener(v ->
-                        ApplicationDetailActivity.showConfirmDialog(this, interviewId, btnConfirm, this::loadDashboard));
+                        ApplicationDetailActivity.showConfirmDialog(this, interviewId, appId, btnConfirm, this::loadDashboard));
             } else {
                 if (isOnline && hasHttpLink) {
                     btnJoin.setVisibility(View.VISIBLE);
@@ -586,9 +648,33 @@ public class StudentDashboardActivity extends AppCompatActivity {
         }
 
         if (tvCountBadge != null) {
-            tvCountBadge.setText(String.valueOf(shown));
+            int badgeCount = totalEligible > 0 ? totalEligible : shown;
+            tvCountBadge.setText(String.valueOf(badgeCount));
+        }
+        if (btnSeeAll != null) {
+            boolean hasMore = totalEligible > shown;
+            btnSeeAll.setVisibility(hasMore ? View.VISIBLE : View.GONE);
+            btnSeeAll.setOnClickListener(v -> {
+                Intent i = new Intent(this, StudentApplicationsActivity.class);
+                i.putExtra(StudentApplicationsActivity.EXTRA_FILTER, StudentApplicationsActivity.KEY_INTERVIEWS);
+                startActivity(i);
+            });
         }
         section.setVisibility(shown > 0 ? View.VISIBLE : View.GONE);
+    }
+
+    private boolean isEligibleUpcomingInterview(@NonNull JsonObject app,
+                                                @NonNull JsonObject interview,
+                                                long cutoffMs) {
+        String intStatus = Json.str(interview, "scheduled", "status");
+        if ("cancelled".equalsIgnoreCase(intStatus) || "completed".equalsIgnoreCase(intStatus)) {
+            return false;
+        }
+        if (isTerminalAppStatus(Json.str(app, "", "status"))) {
+            return false;
+        }
+        Date parsedDate = parseDate(Json.str(interview, "", "scheduled_at"));
+        return parsedDate == null || parsedDate.getTime() >= cutoffMs;
     }
 
     private void bindMiniProgress(View item, String status) {
@@ -1016,9 +1102,13 @@ public class StudentDashboardActivity extends AppCompatActivity {
             case "interviewing":
             case "interview_scheduled":
                 return "Interviewed";
+            case "offered":
+                return "Offer Received";
             case "accepted":
             case "approved":
                 return "Accepted";
+            case "declined":
+                return "Offer Declined";
             case "rejected":
                 return "Rejected";
             case "withdrawn":

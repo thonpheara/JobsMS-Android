@@ -185,7 +185,7 @@ public class CompanyReportsActivity extends AppCompatActivity {
                 JsonObject data = Json.data(body);
 
                 // Parse KPIs
-                JsonObject kpis = Json.obj(data, "kpis", "summary");
+                JsonObject kpis = Json.obj(data, "stats", "kpis", "summary");
                 int totalApps = Json.integer(kpis != null ? kpis : data, 0, "total_applications", "total");
                 int shortlisted = Json.integer(kpis != null ? kpis : data, 0, "total_shortlisted", "shortlisted");
                 int accepted = Json.integer(kpis != null ? kpis : data, 0, "total_accepted", "accepted", "hired");
@@ -203,11 +203,22 @@ public class CompanyReportsActivity extends AppCompatActivity {
                 tvReportAccepted.setText(String.valueOf(accepted));
                 tvReportHireRate.setText(hireRateStr);
 
-                // Parse Applications
+                // Parse Applications & Role list
                 JsonArray arr = Json.list(data, "applications", "report_data", "data");
                 allReportApplications.clear();
                 rolesMap.clear();
                 rolesMap.put("", "All Roles");
+
+                JsonArray postsArr = Json.arr(data, "posts");
+                for (JsonElement pEl : postsArr) {
+                    if (!pEl.isJsonObject()) continue;
+                    JsonObject pObj = pEl.getAsJsonObject();
+                    int pid = Json.integer(pObj, 0, "id");
+                    String title = Json.str(pObj, null, "title");
+                    if (pid > 0 && title != null && !title.isEmpty()) {
+                        rolesMap.put(String.valueOf(pid), title);
+                    }
+                }
 
                 for (JsonElement el : arr) {
                     if (el.isJsonObject()) {
@@ -216,7 +227,7 @@ public class CompanyReportsActivity extends AppCompatActivity {
                         JsonObject post = Json.obj(app, "internship_post", "post");
                         int pid = post != null ? Json.integer(post, 0, "id") : Json.integer(app, 0, "internship_post_id");
                         String title = post != null ? Json.str(post, null, "title") : Json.str(app, null, "post_title");
-                        if (pid > 0 && title != null && !title.isEmpty()) {
+                        if (pid > 0 && title != null && !title.isEmpty() && !rolesMap.containsKey(String.valueOf(pid))) {
                             rolesMap.put(String.valueOf(pid), title);
                         }
                     }
@@ -295,11 +306,13 @@ public class CompanyReportsActivity extends AppCompatActivity {
     private void showStatusFilterDialog() {
         final List<String> values = java.util.Arrays.asList(
                 "", "pending", "under_review", "shortlisted",
-                "interviewed", "accepted", "rejected", "withdrawn"
+                "interviewed", "offered", "accepted", "declined",
+                "rejected", "withdrawn"
         );
         final List<String> labels = java.util.Arrays.asList(
                 "All Statuses", "Pending", "Under Review", "Shortlisted",
-                "Interviewed", "Accepted", "Rejected", "Withdrawn"
+                "Interviewed", "Offer Sent", "Accepted", "Offer Declined",
+                "Rejected", "Withdrawn"
         );
         final List<Integer> dotColors = java.util.Arrays.asList(
                 0,
@@ -307,7 +320,9 @@ public class CompanyReportsActivity extends AppCompatActivity {
                 Color.parseColor("#D97706"),
                 Color.parseColor("#4F46E5"),
                 Color.parseColor("#4F46E5"),
+                Color.parseColor("#4F46E5"),
                 Color.parseColor("#059669"),
+                Color.parseColor("#DC2626"),
                 Color.parseColor("#DC2626"),
                 Color.parseColor("#64748B")
         );
@@ -791,7 +806,10 @@ public class CompanyReportsActivity extends AppCompatActivity {
         } else if ("rejected".equals(s) || "declined".equals(s)) {
             tv.setBackgroundTintList(ColorStateList.valueOf(ContextCompat.getColor(this, R.color.tint_red_bg)));
             tv.setTextColor(ContextCompat.getColor(this, R.color.tint_red));
-        } else if ("shortlisted".equals(s) || "interviewed".equals(s)) {
+        } else if ("offered".equals(s) || "shortlisted".equals(s) || "interviewed".equals(s)) {
+            if ("offered".equals(s)) {
+                tv.setText("OFFER SENT");
+            }
             tv.setBackgroundTintList(ColorStateList.valueOf(ContextCompat.getColor(this, R.color.tint_indigo_bg)));
             tv.setTextColor(ContextCompat.getColor(this, R.color.tint_indigo));
         } else if ("withdrawn".equals(s)) {

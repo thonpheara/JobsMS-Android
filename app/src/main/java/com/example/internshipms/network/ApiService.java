@@ -137,6 +137,14 @@ public interface ApiService {
     @POST("student/applications/{id}/withdraw")
     Call<JsonObject> withdrawApplication(@Path("id") int id);
 
+    /** POST /api/student/applications/{id}/offer/accept — accept pending job offer. */
+    @POST("student/applications/{id}/offer/accept")
+    Call<JsonObject> acceptOffer(@Path("id") int id);
+
+    /** POST /api/student/applications/{id}/offer/decline — decline pending job offer. */
+    @POST("student/applications/{id}/offer/decline")
+    Call<JsonObject> declineOffer(@Path("id") int id, @Body JsonObject body);
+
     /** GET /api/student/companies/{id} — company public profile + active openings. */
     @GET("student/companies/{id}")
     Call<JsonObject> showCompany(@Path("id") int id);
@@ -148,6 +156,14 @@ public interface ApiService {
     /** POST /api/student/interviews/{id}/reschedule — request interview reschedule. */
     @POST("student/interviews/{id}/reschedule")
     Call<JsonObject> rescheduleInterview(@Path("id") int id, @Body JsonObject body);
+
+    /** POST /api/student/applications/{id}/interview/confirm — confirm interview by application ID. */
+    @POST("student/applications/{id}/interview/confirm")
+    Call<JsonObject> confirmApplicationInterview(@Path("id") int id);
+
+    /** POST /api/student/applications/{id}/interview/reschedule — request reschedule by application ID. */
+    @POST("student/applications/{id}/interview/reschedule")
+    Call<JsonObject> rescheduleApplicationInterview(@Path("id") int id, @Body JsonObject body);
 
     // ---------- Notifications (NotificationApiController) ----------
 

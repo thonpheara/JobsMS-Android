@@ -656,12 +656,12 @@
                             android:textSize="13.5sp" />
                     </com.google.android.material.textfield.TextInputLayout>
 
-                    <!-- Account Email (Read-only) -->
+                    <!-- Account Email -->
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="12dp"
-                        android:text="ACCOUNT EMAIL (READ-ONLY)"
+                        android:text="ACCOUNT LOGIN EMAIL"
                         android:textColor="@color/nav_unselected"
                         android:textSize="10.5sp"
                         android:textStyle="bold" />
@@ -672,22 +672,18 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
-                        app:boxBackgroundColor="#F1F5F9"
-                        app:boxStrokeColor="@color/stroke_soft"
+                        app:boxBackgroundColor="#F8FAFC"
+                        app:boxStrokeColor="@color/selector_input_stroke"
                         app:boxStrokeWidth="1dp"
-                        app:endIconDrawable="@drawable/ic_lock_outline"
-                        app:endIconMode="custom"
-                        app:endIconTint="@color/nav_unselected"
+                        app:boxStrokeWidthFocused="1.5dp"
                         app:hintEnabled="false">
 
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/etEmail"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:focusable="false"
                             android:hint="hr@company.com"
                             android:inputType="textEmailAddress"
-                            android:textColor="@color/nav_unselected"
                             android:textSize="13.5sp" />
                     </com.google.android.material.textfield.TextInputLayout>
                 </LinearLayout>

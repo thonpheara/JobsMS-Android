@@ -356,6 +356,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
+                    android:baselineAligned="false"
                     android:orientation="horizontal">
 
                     <!-- Interviews Card -->
@@ -363,7 +364,7 @@
                         android:id="@+id/cardGoInterviews"
                         style="@style/Widget.App.Card"
                         android:layout_width="0dp"
-                        android:layout_height="wrap_content"
+                        android:layout_height="match_parent"
                         android:layout_marginEnd="6dp"
                         android:layout_weight="1"
                         android:clickable="true"
@@ -372,7 +373,7 @@
 
                         <LinearLayout
                             android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
+                            android:layout_height="match_parent"
                             android:gravity="center_vertical"
                             android:orientation="horizontal"
                             android:padding="13dp">
@@ -404,6 +405,8 @@
                                 <TextView
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
+                                    android:ellipsize="end"
+                                    android:maxLines="1"
                                     android:text="Interviews"
                                     android:textAppearance="?attr/textAppearanceTitleSmall"
                                     android:textSize="13.5sp"
@@ -414,6 +417,8 @@
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="1dp"
+                                    android:ellipsize="end"
+                                    android:maxLines="1"
                                     android:text="Schedule &amp; track"
                                     android:textColor="@color/nav_unselected"
                                     android:textSize="10.5sp" />
@@ -426,7 +431,7 @@
                         android:id="@+id/cardGoReports"
                         style="@style/Widget.App.Card"
                         android:layout_width="0dp"
-                        android:layout_height="wrap_content"
+                        android:layout_height="match_parent"
                         android:layout_marginStart="6dp"
                         android:layout_weight="1"
                         android:clickable="true"
@@ -435,7 +440,7 @@
 
                         <LinearLayout
                             android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
+                            android:layout_height="match_parent"
                             android:gravity="center_vertical"
                             android:orientation="horizontal"
                             android:padding="13dp">
@@ -453,7 +458,7 @@
                                     android:layout_height="18dp"
                                     android:layout_gravity="center"
                                     android:importantForAccessibility="no"
-                                    android:src="@drawable/ic_tune"
+                                    android:src="@drawable/ic_chart"
                                     app:tint="@color/tint_indigo" />
                             </com.google.android.material.card.MaterialCardView>
 
@@ -467,7 +472,9 @@
                                 <TextView
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:text="Hiring Reports"
+                                    android:ellipsize="end"
+                                    android:maxLines="1"
+                                    android:text="Reports"
                                     android:textAppearance="?attr/textAppearanceTitleSmall"
                                     android:textSize="13.5sp"
                                     android:textStyle="bold" />
@@ -476,6 +483,8 @@
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="1dp"
+                                    android:ellipsize="end"
+                                    android:maxLines="1"
                                     android:text="Funnel &amp; KPIs"
                                     android:textColor="@color/nav_unselected"
                                     android:textSize="10.5sp" />

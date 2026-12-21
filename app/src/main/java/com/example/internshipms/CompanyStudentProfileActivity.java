@@ -827,10 +827,14 @@ public class CompanyStudentProfileActivity extends AppCompatActivity {
                 textColor = MaterialColors.getColor(tv, androidx.appcompat.R.attr.colorPrimary);
                 break;
             case "rejected":
-            case "withdrawn":
                 label = "Rejected";
                 bgColor = ContextCompat.getColor(this, R.color.tint_red_bg);
                 textColor = ContextCompat.getColor(this, R.color.tint_red);
+                break;
+            case "withdrawn":
+                label = "Withdrawn";
+                bgColor = android.graphics.Color.parseColor("#F1F5F9");
+                textColor = ContextCompat.getColor(this, R.color.nav_unselected);
                 break;
             case "under_review":
             case "reviewed":

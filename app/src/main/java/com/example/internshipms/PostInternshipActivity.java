@@ -16,6 +16,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
+import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
@@ -103,7 +104,7 @@ public class PostInternshipActivity extends AppCompatActivity {
     private String companyHqAddress = null;
 
     private TextView tvHeaderTitle;
-    private TextView btnSaveDraft;
+    private MaterialButton btnSaveDraft;
     private TextView tvSelectedOppType;
     private EditText etJobTitle;
     private TextView tvSelectedCategory;
@@ -224,7 +225,13 @@ public class PostInternshipActivity extends AppCompatActivity {
         renderBullets(containerQualifications, qualifications, "Qualification");
 
         // ── Wire Interactions ────────────────────────────────────────────────
-        findViewById(R.id.btnClose).setOnClickListener(v -> finish());
+        findViewById(R.id.btnClose).setOnClickListener(v -> handleCloseRequest());
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                handleCloseRequest();
+            }
+        });
 
         View cardOppTypePicker = findViewById(R.id.cardOppTypePicker);
         if (cardOppTypePicker != null) {
@@ -291,7 +298,7 @@ public class PostInternshipActivity extends AppCompatActivity {
         if (tvSub != null) tvSub.setText("Update opportunity details");
         TextView tvCaption = findViewById(R.id.tvSubmitCaption);
         if ("rejected".equals(existingStatus) || "draft".equals(existingStatus)) {
-            btnSubmitApproval.setText("Save & Submit for Approval");
+            btnSubmitApproval.setText("Save & Submit");
             btnSubmitApproval.setIconResource(R.drawable.ic_send);
             btnSaveDraft.setVisibility(View.VISIBLE);
             if (tvCaption != null) {
@@ -855,11 +862,14 @@ public class PostInternshipActivity extends AppCompatActivity {
         }
 
         final CharSequence previousSubmitLabel = btnSubmitApproval.getText();
+        final CharSequence previousDraftLabel = btnSaveDraft.getText();
         btnSubmitApproval.setEnabled(false);
         btnSaveDraft.setEnabled(false);
-        btnSubmitApproval.setText(editingPost != null
-                ? "Saving Changes…"
-                : (asDraft ? "Saving Draft…" : "Submitting for Review…"));
+        if (asDraft) {
+            btnSaveDraft.setText("Saving…");
+        } else {
+            btnSubmitApproval.setText(editingPost != null ? "Saving…" : "Submitting…");
+        }
 
         CompanyRepository.JsonResult callback = new CompanyRepository.JsonResult() {
             @Override
@@ -877,6 +887,7 @@ public class PostInternshipActivity extends AppCompatActivity {
                 btnSubmitApproval.setEnabled(true);
                 btnSaveDraft.setEnabled(true);
                 btnSubmitApproval.setText(previousSubmitLabel);
+                btnSaveDraft.setText(previousDraftLabel);
                 toast(error.message);
             }
         };
@@ -886,6 +897,22 @@ public class PostInternshipActivity extends AppCompatActivity {
         } else {
             repo.storePost(payload, callback);
         }
+    }
+
+    private void handleCloseRequest() {
+        boolean hasDraftInput = editingPost == null
+                && (!textOf(etJobTitle).isEmpty() || !textOf(etDescription).isEmpty());
+        if (!hasDraftInput) {
+            finish();
+            return;
+        }
+        new MaterialAlertDialogBuilder(this)
+                .setTitle("Save as Draft?")
+                .setMessage("You have unsaved details in this opportunity. Save as a draft before leaving?")
+                .setNegativeButton("Discard", (d, w) -> finish())
+                .setNeutralButton(android.R.string.cancel, null)
+                .setPositiveButton("Save Draft", (d, w) -> submitListing(true))
+                .show();
     }
 
     private static String textOf(EditText et) {

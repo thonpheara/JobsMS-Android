@@ -65,6 +65,7 @@ public class EditCompanyProfileActivity extends AppCompatActivity {
     private TextInputEditText etWebsite;
     private TextInputEditText etContactPerson;
     private TextInputEditText etContactPhone;
+    private TextInputLayout tilEmail;
     private TextInputEditText etEmail;
     private TextInputEditText etDescription;
 
@@ -115,6 +116,7 @@ public class EditCompanyProfileActivity extends AppCompatActivity {
         etWebsite = findViewById(R.id.etWebsite);
         etContactPerson = findViewById(R.id.etContactPerson);
         etContactPhone = findViewById(R.id.etContactPhone);
+        tilEmail = findViewById(R.id.tilEmail);
         etEmail = findViewById(R.id.etEmail);
         etDescription = findViewById(R.id.etDescription);
 
@@ -235,11 +237,24 @@ public class EditCompanyProfileActivity extends AppCompatActivity {
 
     private void saveProfileChanges() {
         tilCompanyName.setError(null);
+        if (tilEmail != null) tilEmail.setError(null);
 
         String companyName = text(etCompanyName);
         if (companyName.isEmpty()) {
             tilCompanyName.setError(getString(R.string.error_required));
             etCompanyName.requestFocus();
+            return;
+        }
+
+        String email = text(etEmail);
+        if (email.isEmpty()) {
+            if (tilEmail != null) tilEmail.setError(getString(R.string.error_required));
+            etEmail.requestFocus();
+            return;
+        }
+        if (!android.util.Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
+            if (tilEmail != null) tilEmail.setError("Please enter a valid email address");
+            etEmail.requestFocus();
             return;
         }
 
@@ -250,6 +265,7 @@ public class EditCompanyProfileActivity extends AppCompatActivity {
 
         JsonObject payload = new JsonObject();
         payload.addProperty("company_name", companyName);
+        payload.addProperty("email", email.toLowerCase(Locale.ROOT));
         payload.addProperty("industry", text(etIndustry));
         payload.addProperty("location", text(etLocation));
         payload.addProperty("address", text(etAddress));
@@ -269,7 +285,9 @@ public class EditCompanyProfileActivity extends AppCompatActivity {
             public void onSuccess(@NonNull JsonObject body) {
                 if (isFinishing()) return;
                 progressLoading.setVisibility(View.GONE);
-                SessionManager.get(EditCompanyProfileActivity.this).setName(companyName);
+                SessionManager sm = SessionManager.get(EditCompanyProfileActivity.this);
+                sm.setName(companyName);
+                sm.setEmail(email.toLowerCase(Locale.ROOT));
                 Toast.makeText(EditCompanyProfileActivity.this,
                         "Company profile updated successfully!", Toast.LENGTH_SHORT).show();
                 setResult(RESULT_OK);
@@ -282,6 +300,10 @@ public class EditCompanyProfileActivity extends AppCompatActivity {
                 progressLoading.setVisibility(View.GONE);
                 findViewById(R.id.btnSave).setEnabled(true);
                 findViewById(R.id.btnTopSave).setEnabled(true);
+                if (tilEmail != null && error.message != null
+                        && error.message.toLowerCase(Locale.ROOT).contains("email")) {
+                    tilEmail.setError(error.message);
+                }
                 Toast.makeText(EditCompanyProfileActivity.this,
                         error.message, Toast.LENGTH_LONG).show();
             }

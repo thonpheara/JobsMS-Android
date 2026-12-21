@@ -122,38 +122,16 @@
                         android:layout_weight="1"
                         android:orientation="vertical">
 
-                        <LinearLayout
-                            android:layout_width="wrap_content"
+                        <TextView
+                            android:id="@+id/tvCandidateName"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal">
-
-                            <TextView
-                                android:id="@+id/tvCandidateName"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:ellipsize="end"
-                                android:maxLines="1"
-                                android:text="Sophea Chan"
-                                android:textAppearance="?attr/textAppearanceTitleSmall"
-                                android:textSize="14.5sp"
-                                android:textStyle="bold" />
-
-                            <TextView
-                                android:id="@+id/tvCandidateUni"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginStart="8dp"
-                                android:background="@drawable/bg_chip"
-                                android:backgroundTint="@color/tint_indigo_bg"
-                                android:paddingHorizontal="7dp"
-                                android:paddingVertical="2dp"
-                                android:text="Cohort 2026"
-                                android:textColor="@color/tint_indigo"
-                                android:textSize="10sp"
-                                android:textStyle="bold"
-                                android:visibility="gone" />
-                        </LinearLayout>
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:text="Sophea Chan"
+                            android:textAppearance="?attr/textAppearanceTitleSmall"
+                            android:textSize="14.5sp"
+                            android:textStyle="bold" />
 
                         <TextView
                             android:id="@+id/tvCandidateRole"
@@ -264,6 +242,27 @@
                     android:textColorHint="@color/nav_unselected"
                     android:textSize="12sp" />
             </com.google.android.material.card.MaterialCardView>
+
+            <!-- Quick Schedule Shortcut (for Pending / Under Review / Shortlisted / Interviewed) -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnQuickScheduleInSheet"
+                style="@style/Widget.Material3.Button.TonalButton"
+                android:layout_width="match_parent"
+                android:layout_height="40dp"
+                android:layout_marginTop="10dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:text="Set Interview Schedule Now"
+                android:textColor="@color/tint_indigo"
+                android:textSize="12.5sp"
+                android:textStyle="bold"
+                app:backgroundTint="@color/tint_indigo_bg"
+                app:cornerRadius="12dp"
+                app:icon="@drawable/ic_event"
+                app:iconGravity="textStart"
+                app:iconPadding="6dp"
+                app:iconSize="16dp"
+                app:iconTint="@color/tint_indigo" />
         </LinearLayout>
 
         <View
@@ -647,7 +646,305 @@
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- 5. Accepted (Offer extended) -->
+            <!-- Interview Schedule Prompt (Shown when Interviewed is selected) -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/boxInterviewPrompt"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="9dp"
+                android:visibility="gone"
+                app:cardBackgroundColor="#FFF5F3FF"
+                app:cardCornerRadius="16dp"
+                app:cardElevation="0dp"
+                app:strokeColor="#FFDDD6FE"
+                app:strokeWidth="1dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="13dp">
+
+                    <TextView
+                        android:id="@+id/tvInterviewPromptTitle"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="INTERVIEW SCHEDULE REQUIRED"
+                        android:textColor="#FF6D28D9"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvInterviewPromptDesc"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:lineSpacingMultiplier="1.2"
+                        android:text="Tap Set Interview Schedule below to pick a date, time, and meeting link/location. Saving an interview automatically sets status to Interviewed."
+                        android:textColor="?attr/colorOnSurface"
+                        android:textSize="12sp" />
+
+                    <TextView
+                        android:id="@+id/btnInterviewPromptSecondary"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:foreground="?attr/selectableItemBackground"
+                        android:paddingVertical="3dp"
+                        android:text="Mark Interviewed without schedule ›"
+                        android:textColor="#FF6D28D9"
+                        android:textSize="11.5sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- 4.5 Send Job Offer (Salary, Start Date & Terms) -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardOptOffered"
+                style="@style/Widget.Material3.CardView.Outlined"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="9dp"
+                android:clickable="true"
+                android:focusable="true"
+                app:cardBackgroundColor="@color/white"
+                app:cardCornerRadius="16dp"
+                app:cardElevation="0dp"
+                app:strokeColor="@color/stroke_soft"
+                app:strokeWidth="1dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="top"
+                    android:orientation="horizontal"
+                    android:padding="13dp">
+
+                    <com.google.android.material.card.MaterialCardView
+                        android:id="@+id/radioOptOffered"
+                        android:layout_width="22dp"
+                        android:layout_height="22dp"
+                        android:layout_marginTop="1dp"
+                        app:cardBackgroundColor="@color/bg_card"
+                        app:cardCornerRadius="11dp"
+                        app:cardElevation="0dp"
+                        app:strokeColor="#FFCBD5E1"
+                        app:strokeWidth="1.5dp">
+
+                        <ImageView
+                            android:id="@+id/checkOptOffered"
+                            android:layout_width="13dp"
+                            android:layout_height="13dp"
+                            android:layout_gravity="center"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/ic_check"
+                            android:visibility="gone"
+                            app:tint="@color/white" />
+                    </com.google.android.material.card.MaterialCardView>
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:text="Send Job Offer"
+                                android:textColor="?attr/colorOnSurface"
+                                android:textSize="14sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:background="@drawable/bg_chip"
+                                android:backgroundTint="@color/tint_indigo_bg"
+                                android:paddingHorizontal="9dp"
+                                android:paddingVertical="3dp"
+                                android:text="Offer Sent"
+                                android:textColor="@color/tint_indigo"
+                                android:textSize="10.5sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:text="Send salary &amp; start date for student to accept or decline"
+                            android:textColor="@color/nav_unselected"
+                            android:textSize="12sp" />
+                    </LinearLayout>
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- Offer Terms Container (Shown when Send Job Offer is selected) -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/boxOfferTerms"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="9dp"
+                android:visibility="gone"
+                app:cardBackgroundColor="#FFF5F7FF"
+                app:cardCornerRadius="16dp"
+                app:cardElevation="0dp"
+                app:strokeColor="@color/tint_indigo_bg"
+                app:strokeWidth="1dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="13dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="JOB OFFER TERMS"
+                        android:textColor="@color/tint_indigo"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:orientation="horizontal">
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginEnd="8dp"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Salary ($/mo)"
+                                android:textColor="?attr/colorOnSurface"
+                                android:textSize="11.5sp"
+                                android:textStyle="bold" />
+
+                            <EditText
+                                android:id="@+id/etOfferSalary"
+                                android:layout_width="match_parent"
+                                android:layout_height="40dp"
+                                android:layout_marginTop="4dp"
+                                android:background="@drawable/bg_btn_outline_white"
+                                android:hint="e.g. 450"
+                                android:importantForAutofill="no"
+                                android:inputType="numberDecimal"
+                                android:paddingHorizontal="10dp"
+                                android:textColor="?attr/colorOnSurface"
+                                android:textSize="12.5sp" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1.15"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Start Date"
+                                android:textColor="?attr/colorOnSurface"
+                                android:textSize="11.5sp"
+                                android:textStyle="bold" />
+
+                            <com.google.android.material.card.MaterialCardView
+                                android:id="@+id/cardOfferStartDate"
+                                android:layout_width="match_parent"
+                                android:layout_height="40dp"
+                                android:layout_marginTop="4dp"
+                                android:clickable="true"
+                                android:focusable="true"
+                                app:cardBackgroundColor="@color/white"
+                                app:cardCornerRadius="10dp"
+                                app:cardElevation="0dp"
+                                app:strokeColor="@color/stroke_soft"
+                                app:strokeWidth="1dp">
+
+                                <TextView
+                                    android:id="@+id/tvOfferStartDate"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="match_parent"
+                                    android:gravity="center_vertical"
+                                    android:paddingHorizontal="10dp"
+                                    android:text="Select date"
+                                    android:textColor="?attr/colorOnSurface"
+                                    android:textSize="12sp"
+                                    android:textStyle="bold" />
+                            </com.google.android.material.card.MaterialCardView>
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="Response Deadline (Optional)"
+                        android:textColor="?attr/colorOnSurface"
+                        android:textSize="11.5sp"
+                        android:textStyle="bold" />
+
+                    <com.google.android.material.card.MaterialCardView
+                        android:id="@+id/cardOfferExpiryDate"
+                        android:layout_width="match_parent"
+                        android:layout_height="38dp"
+                        android:layout_marginTop="4dp"
+                        android:clickable="true"
+                        android:focusable="true"
+                        app:cardBackgroundColor="@color/white"
+                        app:cardCornerRadius="10dp"
+                        app:cardElevation="0dp"
+                        app:strokeColor="@color/stroke_soft"
+                        app:strokeWidth="1dp">
+
+                        <TextView
+                            android:id="@+id/tvOfferExpiryDate"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:gravity="center_vertical"
+                            android:paddingHorizontal="10dp"
+                            android:text="Optional — tap to pick expiry date"
+                            android:textColor="@color/nav_unselected"
+                            android:textSize="12sp" />
+                    </com.google.android.material.card.MaterialCardView>
+
+                    <EditText
+                        android:id="@+id/etOfferNotes"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:background="@drawable/bg_btn_outline_white"
+                        android:gravity="top|start"
+                        android:hint="Offer benefits, working hours, or probation notes (optional)..."
+                        android:importantForAutofill="no"
+                        android:inputType="textMultiLine|textCapSentences"
+                        android:maxLines="3"
+                        android:minLines="2"
+                        android:paddingHorizontal="10dp"
+                        android:paddingVertical="8dp"
+                        android:textColor="?attr/colorOnSurface"
+                        android:textColorHint="@color/nav_unselected"
+                        android:textSize="12sp" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- 5. Accepted (Offer accepted / direct hire) -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/cardOptAccept"
                 style="@style/Widget.Material3.CardView.Outlined"

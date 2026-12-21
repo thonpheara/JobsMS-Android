@@ -1,10 +1,15 @@
 package com.example.internshipms;
 
+import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
+import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
+import android.os.Environment;
+import android.provider.MediaStore;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -36,9 +41,16 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.util.Locale;
 
+import okhttp3.ResponseBody;
 import retrofit2.Call;
+import retrofit2.Callback;
+import retrofit2.Response;
 
 public class ApplicationDetailActivity extends AppCompatActivity {
 
@@ -52,6 +64,7 @@ public class ApplicationDetailActivity extends AppCompatActivity {
     }
 
     private Call<JsonObject> detailCall;
+    private Call<ResponseBody> resumeCall;
     private int currentAppId;
     private String currentTitle = "Internship Position";
     private String currentCompany = "Company";
@@ -89,7 +102,7 @@ public class ApplicationDetailActivity extends AppCompatActivity {
         String status = getOrDefault(intent, EXTRA_STATUS, "Pending");
 
         renderHeader(currentTitle, currentCompany, status, null, null, currentAppId);
-        renderTimeline(status, null);
+        renderTimeline(status, null, null, null, null, false);
         updateWithdrawButton(status);
 
         View btnMsg = findViewById(R.id.btnMessageRecruiter);
@@ -113,11 +126,12 @@ public class ApplicationDetailActivity extends AppCompatActivity {
     }
 
     private void fetchApplication(int appId) {
+        com.example.internshipms.view.PullRefreshScrollView sr = findViewById(R.id.scrollRefresh);
+        if (sr != null) sr.setRefreshing(true);
         StudentRepository repo = new StudentRepository(this);
         detailCall = repo.showApplication(appId, new StudentRepository.JsonResult() {
             @Override
             public void onSuccess(@NonNull JsonObject body) {
-                com.example.internshipms.view.PullRefreshScrollView sr = findViewById(R.id.scrollRefresh);
                 if (sr != null) sr.setRefreshing(false);
                 JsonObject app = Json.data(body);
                 JsonObject post = Json.obj(app, "internship_post", "post");
@@ -127,8 +141,15 @@ public class ApplicationDetailActivity extends AppCompatActivity {
                 int postId = Json.integer(post, Json.integer(app, 0, "internship_post_id", "post_id"), "id");
                 String statusRaw = Json.str(app, "pending", "status").toLowerCase(Locale.ROOT);
                 String statusLabel = StudentDashboardActivity.statusLabel(statusRaw);
-                String appliedAt = StudentDashboardActivity.formatDeadlineDate(
-                        Json.str(app, null, "applied_at", "created_at"));
+                String appliedAt = formatOptionalDate(Json.str(app, null, "applied_at", "created_at"));
+                String reviewedAt = formatOptionalDate(Json.str(app, null, "reviewed_at"));
+                String updatedAt = formatOptionalDate(Json.str(app, null, "updated_at"));
+                JsonObject interview = StudentApplicationsActivity.extractInterview(app);
+                String interviewAt = interview != null
+                        ? formatOptionalDate(Json.str(interview, null, "scheduled_at", "interview_date", "date"))
+                        : null;
+                boolean hasInterview = interview != null
+                        || Json.str(app, null, "interview_scheduled_at", "interview_date") != null;
                 String resumePath = Json.str(app, null, "custom_resume_path", "resume_path");
                 String coverLetter = Json.str(app, "", "cover_letter", "statement_of_intent");
                 String feedback = Json.str(app, "", "company_notes", "feedback", "notes");
@@ -166,33 +187,39 @@ public class ApplicationDetailActivity extends AppCompatActivity {
                         logoUrl,
                         findViewById(R.id.ivCompanyLogo),
                         findViewById(R.id.tvInitials));
+                renderOfferCard(app, post, statusRaw);
                 renderInterviewCard(app);
                 renderCoverAndFeedback(coverLetter, feedback);
-                renderTimeline(statusLabel, appliedAt);
+                renderTimeline(statusLabel, appliedAt, reviewedAt, interviewAt, updatedAt, hasInterview);
                 updateWithdrawButton(statusRaw);
             }
 
             @Override
             public void onError(@NonNull ApiError error) {
-                com.example.internshipms.view.PullRefreshScrollView sr = findViewById(R.id.scrollRefresh);
                 if (sr != null) sr.setRefreshing(false);
+                Toast.makeText(ApplicationDetailActivity.this,
+                        error.message, Toast.LENGTH_SHORT).show();
             }
         });
     }
 
     private void updateWithdrawButton(String status) {
         MaterialButton btn = findViewById(R.id.btnSubmitUpdates);
+        MaterialButton btnMsg = findViewById(R.id.btnMessageRecruiter);
         if (btn == null) return;
         String lower = status == null ? "" : status.replace("•", "").trim().toLowerCase(Locale.ROOT);
         if ("pending".equals(lower) || "applied".equals(lower)) {
             btn.setVisibility(View.VISIBLE);
-            btn.setText("Withdraw Application");
+            btn.setText("Withdraw");
             btn.setBackgroundTintList(ColorStateList.valueOf(
                     ContextCompat.getColor(this, R.color.tint_red_bg)));
             btn.setTextColor(ContextCompat.getColor(this, R.color.tint_red));
+            btn.setIconTint(ColorStateList.valueOf(ContextCompat.getColor(this, R.color.tint_red)));
             btn.setOnClickListener(v -> confirmWithdraw());
+            if (btnMsg != null) btnMsg.setText("Message");
         } else {
             btn.setVisibility(View.GONE);
+            if (btnMsg != null) btnMsg.setText("Message Recruiter");
         }
     }
 
@@ -220,6 +247,173 @@ public class ApplicationDetailActivity extends AppCompatActivity {
                                                 error.message, Toast.LENGTH_LONG).show();
                                     }
                                 }))
+                .show();
+    }
+
+    private void renderOfferCard(JsonObject app, @Nullable JsonObject post, String statusRaw) {
+        View card = findViewById(R.id.cardJobOffer);
+        if (card == null) return;
+
+        boolean isOffered = "offered".equals(statusRaw);
+        boolean isDeclined = "declined".equals(statusRaw);
+        boolean hasOfferSent = Json.str(app, null, "offer_sent_at") != null
+                || Json.str(app, null, "offer_start_date") != null
+                || Json.str(app, null, "offer_salary") != null;
+
+        if (!isOffered && !isDeclined && !("accepted".equals(statusRaw) && hasOfferSent)) {
+            card.setVisibility(View.GONE);
+            return;
+        }
+
+        card.setVisibility(View.VISIBLE);
+        TextView tvBadge = findViewById(R.id.tvOfferBadge);
+        TextView tvSalary = findViewById(R.id.tvOfferSalary);
+        TextView tvStart = findViewById(R.id.tvOfferStartDate);
+        TextView tvExpiry = findViewById(R.id.tvOfferExpiry);
+        TextView tvNotes = findViewById(R.id.tvOfferNotes);
+        TextView tvDeclineReason = findViewById(R.id.tvOfferDeclineReason);
+        View rowActions = findViewById(R.id.rowOfferActions);
+        MaterialButton btnAccept = findViewById(R.id.btnAcceptOffer);
+        MaterialButton btnDecline = findViewById(R.id.btnDeclineOffer);
+
+        int primaryGreen = MaterialColors.getColor(card, androidx.appcompat.R.attr.colorPrimary);
+        if ("accepted".equals(statusRaw)) {
+            tvBadge.setText("Accepted ✓");
+            tvBadge.setBackgroundTintList(ColorStateList.valueOf(ContextCompat.getColor(this, R.color.tint_green_bg)));
+            tvBadge.setTextColor(primaryGreen);
+        } else if (isDeclined) {
+            tvBadge.setText("Declined");
+            tvBadge.setBackgroundTintList(ColorStateList.valueOf(ContextCompat.getColor(this, R.color.tint_red_bg)));
+            tvBadge.setTextColor(ContextCompat.getColor(this, R.color.tint_red));
+        } else {
+            tvBadge.setText("Response Needed");
+            tvBadge.setBackgroundTintList(ColorStateList.valueOf(ContextCompat.getColor(this, R.color.tint_indigo_bg)));
+            tvBadge.setTextColor(ContextCompat.getColor(this, R.color.tint_indigo));
+        }
+
+        String salaryRaw = Json.str(app, null, "offer_salary");
+        if (salaryRaw != null && !salaryRaw.isEmpty()) {
+            try {
+                double val = Double.parseDouble(salaryRaw);
+                tvSalary.setText(val > 0 ? "$" + Math.round(val) + "/mo" : "Unpaid / Experience");
+            } catch (Exception e) {
+                tvSalary.setText("$" + salaryRaw + "/mo");
+            }
+        } else if (post != null) {
+            tvSalary.setText(Json.str(post, "As discussed", "compensation_display"));
+        } else {
+            tvSalary.setText("As discussed");
+        }
+
+        String startFormatted = formatOptionalDate(Json.str(app, null, "offer_start_date"));
+        tvStart.setText(startFormatted != null ? startFormatted : "To be coordinated");
+
+        String expiryFormatted = formatOptionalDate(Json.str(app, null, "offer_expires_at"));
+        if (expiryFormatted != null && isOffered) {
+            tvExpiry.setVisibility(View.VISIBLE);
+            tvExpiry.setText("⏳ Respond by " + expiryFormatted);
+        } else {
+            tvExpiry.setVisibility(View.GONE);
+        }
+
+        String notes = Json.str(app, null, "offer_notes");
+        if (notes != null && !notes.trim().isEmpty()) {
+            tvNotes.setVisibility(View.VISIBLE);
+            tvNotes.setText("Terms: " + notes.trim());
+        } else {
+            tvNotes.setVisibility(View.GONE);
+        }
+
+        String declineReason = Json.str(app, null, "offer_decline_reason");
+        if (isDeclined && declineReason != null && !declineReason.trim().isEmpty()) {
+            tvDeclineReason.setVisibility(View.VISIBLE);
+            tvDeclineReason.setText("Your decline reason: \"" + declineReason.trim() + "\"");
+        } else {
+            tvDeclineReason.setVisibility(View.GONE);
+        }
+
+        if (rowActions != null) {
+            rowActions.setVisibility(isOffered ? View.VISIBLE : View.GONE);
+        }
+        if (isOffered && btnAccept != null && btnDecline != null) {
+            btnAccept.setEnabled(true);
+            btnAccept.setText("Accept Offer ✓");
+            btnDecline.setEnabled(true);
+            btnDecline.setText("Decline");
+            btnAccept.setOnClickListener(v -> confirmAcceptOffer(btnAccept, btnDecline));
+            btnDecline.setOnClickListener(v -> promptDeclineOffer(btnAccept, btnDecline));
+        }
+    }
+
+    private void confirmAcceptOffer(MaterialButton btnAccept, MaterialButton btnDecline) {
+        if (currentAppId <= 0) return;
+        new MaterialAlertDialogBuilder(this)
+                .setTitle("Accept Job Offer?")
+                .setMessage("Confirm that you accept the job offer for \"" + currentTitle + "\" at " + currentCompany + "?")
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton("Accept Offer", (d, w) -> {
+                    btnAccept.setEnabled(false);
+                    btnDecline.setEnabled(false);
+                    btnAccept.setText("Accepting...");
+                    new StudentRepository(this).acceptOffer(currentAppId, new StudentRepository.JsonResult() {
+                        @Override
+                        public void onSuccess(@NonNull JsonObject body) {
+                            Toast.makeText(ApplicationDetailActivity.this,
+                                    "Job offer accepted! 🎉", Toast.LENGTH_SHORT).show();
+                            fetchApplication(currentAppId);
+                        }
+
+                        @Override
+                        public void onError(@NonNull ApiError error) {
+                            btnAccept.setEnabled(true);
+                            btnDecline.setEnabled(true);
+                            btnAccept.setText("Accept Offer ✓");
+                            Toast.makeText(ApplicationDetailActivity.this, error.message, Toast.LENGTH_LONG).show();
+                        }
+                    });
+                })
+                .show();
+    }
+
+    private void promptDeclineOffer(MaterialButton btnAccept, MaterialButton btnDecline) {
+        if (currentAppId <= 0) return;
+        float density = getResources().getDisplayMetrics().density;
+        int pad = (int) (20 * density);
+        EditText etReason = new EditText(this);
+        etReason.setHint("Reason for declining (optional)...");
+        etReason.setMinLines(2);
+        LinearLayout container = new LinearLayout(this);
+        container.setOrientation(LinearLayout.VERTICAL);
+        container.setPadding(pad, (int) (8 * density), pad, 0);
+        container.addView(etReason);
+
+        new MaterialAlertDialogBuilder(this)
+                .setTitle("Decline Job Offer?")
+                .setMessage("Declining will release your slot for \"" + currentTitle + "\" at " + currentCompany + ".")
+                .setView(container)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton("Confirm Decline", (d, w) -> {
+                    String reason = etReason.getText() == null ? "" : etReason.getText().toString().trim();
+                    btnAccept.setEnabled(false);
+                    btnDecline.setEnabled(false);
+                    btnDecline.setText("Declining...");
+                    new StudentRepository(this).declineOffer(currentAppId, reason, new StudentRepository.JsonResult() {
+                        @Override
+                        public void onSuccess(@NonNull JsonObject body) {
+                            Toast.makeText(ApplicationDetailActivity.this,
+                                    "Job offer declined.", Toast.LENGTH_SHORT).show();
+                            fetchApplication(currentAppId);
+                        }
+
+                        @Override
+                        public void onError(@NonNull ApiError error) {
+                            btnAccept.setEnabled(true);
+                            btnDecline.setEnabled(true);
+                            btnDecline.setText("Decline");
+                            Toast.makeText(ApplicationDetailActivity.this, error.message, Toast.LENGTH_LONG).show();
+                        }
+                    });
+                })
                 .show();
     }
 
@@ -258,8 +452,11 @@ public class ApplicationDetailActivity extends AppCompatActivity {
                 ? Json.str(interview, postLoc, "location", "meeting_link", "venue")
                 : postLoc;
         String notes = interview != null
-                ? Json.str(interview, null, "notes", "instructions", "reschedule_reason")
+                ? Json.str(interview, null, "notes", "instructions")
                 : Json.str(app, null, "company_notes");
+        String rescheduleReason = interview != null
+                ? Json.str(interview, null, "reschedule_reason")
+                : null;
         String status = interview != null
                 ? Json.str(interview, "scheduled", "status").toLowerCase(Locale.ROOT)
                 : "scheduled";
@@ -275,6 +472,16 @@ public class ApplicationDetailActivity extends AppCompatActivity {
             tvStatus.setBackgroundTintList(ColorStateList.valueOf(
                     ContextCompat.getColor(this, R.color.tint_green_bg)));
             tvStatus.setTextColor(primaryGreen);
+        } else if ("completed".equals(status)) {
+            tvStatus.setText("Completed ✓");
+            tvStatus.setBackgroundTintList(ColorStateList.valueOf(
+                    ContextCompat.getColor(this, R.color.tint_green_bg)));
+            tvStatus.setTextColor(primaryGreen);
+        } else if ("cancelled".equals(status)) {
+            tvStatus.setText("Cancelled");
+            tvStatus.setBackgroundTintList(ColorStateList.valueOf(
+                    ContextCompat.getColor(this, R.color.tint_red_bg)));
+            tvStatus.setTextColor(ContextCompat.getColor(this, R.color.tint_red));
         } else if ("reschedule_requested".equals(status)) {
             tvStatus.setText("Reschedule Requested ↺");
             tvStatus.setBackgroundTintList(ColorStateList.valueOf(
@@ -291,45 +498,58 @@ public class ApplicationDetailActivity extends AppCompatActivity {
         ((TextView) findViewById(R.id.tvInterviewLocation)).setText("📍 Location: " + locationOrLink);
 
         TextView tvNotes = findViewById(R.id.tvInterviewNotes);
+        StringBuilder notesDisplay = new StringBuilder();
         if (notes != null && !notes.isEmpty()) {
+            notesDisplay.append("Notes: \"").append(notes).append("\"");
+        }
+        if (rescheduleReason != null && !rescheduleReason.isEmpty()) {
+            if (notesDisplay.length() > 0) notesDisplay.append("\n");
+            notesDisplay.append("Reschedule Request: \"").append(rescheduleReason).append("\"");
+        }
+        if (notesDisplay.length() > 0) {
             tvNotes.setVisibility(View.VISIBLE);
-            tvNotes.setText("Notes: \"" + notes + "\"");
+            tvNotes.setText(notesDisplay.toString());
         } else {
             tvNotes.setVisibility(View.GONE);
         }
 
+        View rowActions = findViewById(R.id.rowInterviewActions);
         MaterialButton btnConfirm = findViewById(R.id.btnConfirmInterview);
         MaterialButton btnReschedule = findViewById(R.id.btnRescheduleInterview);
 
-        if (confirmed || "confirmed".equals(status)) {
-            btnConfirm.setText("Confirmed ✓");
-            btnConfirm.setEnabled(false);
-            btnConfirm.setBackgroundTintList(ColorStateList.valueOf(
-                    ContextCompat.getColor(this, R.color.tint_green_bg)));
-            btnConfirm.setTextColor(primaryGreen);
-        } else {
+        boolean canAct = interviewId > 0 || currentAppId > 0;
+        boolean isClosedState = confirmed
+                || "confirmed".equals(status)
+                || "completed".equals(status)
+                || "cancelled".equals(status);
+
+        if (rowActions != null) {
+            rowActions.setVisibility(isClosedState ? View.GONE : View.VISIBLE);
+        }
+
+        if (!isClosedState) {
             btnConfirm.setText("✓ Confirm");
-            btnConfirm.setEnabled(interviewId > 0);
+            btnConfirm.setEnabled(canAct);
             btnConfirm.setBackgroundTintList(ColorStateList.valueOf(primaryGreen));
             btnConfirm.setTextColor(Color.WHITE);
             btnConfirm.setOnClickListener(v -> confirmInterviewAttendance(interviewId));
-        }
 
-        if ("reschedule_requested".equals(status)) {
-            btnReschedule.setText("Requested ↺");
-            btnReschedule.setEnabled(false);
-            btnReschedule.setBackgroundTintList(ColorStateList.valueOf(
-                    ContextCompat.getColor(this, R.color.tint_amber_bg)));
-            btnReschedule.setTextColor(ContextCompat.getColor(this, R.color.tint_amber));
-            btnReschedule.setStrokeColor(ColorStateList.valueOf(
-                    ContextCompat.getColor(this, R.color.tint_amber_bg)));
-        } else {
-            btnReschedule.setText("↺ Reschedule");
-            btnReschedule.setEnabled(interviewId > 0);
-            btnReschedule.setBackgroundTintList(ColorStateList.valueOf(Color.WHITE));
-            btnReschedule.setTextColor(Color.parseColor("#334155"));
-            btnReschedule.setStrokeColor(ColorStateList.valueOf(Color.parseColor("#CBD5E1")));
-            btnReschedule.setOnClickListener(v -> promptRescheduleInterview(interviewId));
+            if ("reschedule_requested".equals(status)) {
+                btnReschedule.setText("Requested ↺");
+                btnReschedule.setEnabled(false);
+                btnReschedule.setBackgroundTintList(ColorStateList.valueOf(
+                        ContextCompat.getColor(this, R.color.tint_amber_bg)));
+                btnReschedule.setTextColor(ContextCompat.getColor(this, R.color.tint_amber));
+                btnReschedule.setStrokeColor(ColorStateList.valueOf(
+                        ContextCompat.getColor(this, R.color.tint_amber_bg)));
+            } else {
+                btnReschedule.setText("↺ Reschedule");
+                btnReschedule.setEnabled(canAct);
+                btnReschedule.setBackgroundTintList(ColorStateList.valueOf(Color.WHITE));
+                btnReschedule.setTextColor(Color.parseColor("#334155"));
+                btnReschedule.setStrokeColor(ColorStateList.valueOf(Color.parseColor("#CBD5E1")));
+                btnReschedule.setOnClickListener(v -> promptRescheduleInterview(interviewId));
+            }
         }
 
         View btnJoinCall = findViewById(R.id.btnJoinCall);
@@ -350,9 +570,16 @@ public class ApplicationDetailActivity extends AppCompatActivity {
     }
 
     private void confirmInterviewAttendance(int interviewId) {
-        showConfirmDialog(this, interviewId, findViewById(R.id.btnConfirmInterview), () -> {
+        showConfirmDialog(this, interviewId, currentAppId, findViewById(R.id.btnConfirmInterview), () -> {
             if (currentAppId > 0) fetchApplication(currentAppId);
         });
+    }
+
+    public static void showConfirmDialog(@NonNull Context context,
+                                         int interviewId,
+                                         @Nullable MaterialButton btnConfirm,
+                                         @Nullable Runnable onSuccess) {
+        showConfirmDialog(context, interviewId, 0, btnConfirm, onSuccess);
     }
 
     /**
@@ -361,9 +588,10 @@ public class ApplicationDetailActivity extends AppCompatActivity {
      */
     public static void showConfirmDialog(@NonNull Context context,
                                          int interviewId,
+                                         int applicationId,
                                          @Nullable MaterialButton btnConfirm,
                                          @Nullable Runnable onSuccess) {
-        if (interviewId <= 0) return;
+        if (interviewId <= 0 && applicationId <= 0) return;
         new MaterialAlertDialogBuilder(context)
                 .setTitle("Confirm Interview Attendance?")
                 .setMessage("Are you sure you want to confirm that you will attend this interview session?")
@@ -373,34 +601,45 @@ public class ApplicationDetailActivity extends AppCompatActivity {
                         btnConfirm.setEnabled(false);
                         btnConfirm.setText("Confirming...");
                     }
-                    new StudentRepository(context).confirmInterview(interviewId,
-                            new StudentRepository.JsonResult() {
-                                @Override
-                                public void onSuccess(@NonNull JsonObject body) {
-                                    Toast.makeText(context,
-                                            "Interview attendance confirmed ✓",
-                                            Toast.LENGTH_SHORT).show();
-                                    if (onSuccess != null) onSuccess.run();
-                                }
+                    StudentRepository repo = new StudentRepository(context);
+                    StudentRepository.JsonResult callback = new StudentRepository.JsonResult() {
+                        @Override
+                        public void onSuccess(@NonNull JsonObject body) {
+                            Toast.makeText(context,
+                                    "Interview attendance confirmed ✓",
+                                    Toast.LENGTH_SHORT).show();
+                            if (onSuccess != null) onSuccess.run();
+                        }
 
-                                @Override
-                                public void onError(@NonNull ApiError error) {
-                                    if (btnConfirm != null) {
-                                        btnConfirm.setEnabled(true);
-                                        btnConfirm.setText("✓ Confirm");
-                                    }
-                                    Toast.makeText(context,
-                                            error.message, Toast.LENGTH_LONG).show();
-                                }
-                            });
+                        @Override
+                        public void onError(@NonNull ApiError error) {
+                            if (btnConfirm != null) {
+                                btnConfirm.setEnabled(true);
+                                btnConfirm.setText("✓ Confirm");
+                            }
+                            Toast.makeText(context,
+                                    error.message, Toast.LENGTH_LONG).show();
+                        }
+                    };
+                    if (interviewId > 0) {
+                        repo.confirmInterview(interviewId, callback);
+                    } else {
+                        repo.confirmApplicationInterview(applicationId, callback);
+                    }
                 })
                 .show();
     }
 
     private void promptRescheduleInterview(int interviewId) {
-        showRescheduleSheet(this, interviewId, () -> {
+        showRescheduleSheet(this, interviewId, currentAppId, () -> {
             if (currentAppId > 0) fetchApplication(currentAppId);
         });
+    }
+
+    public static void showRescheduleSheet(@NonNull Context context,
+                                           int interviewId,
+                                           @Nullable Runnable onSuccess) {
+        showRescheduleSheet(context, interviewId, 0, onSuccess);
     }
 
     /**
@@ -409,8 +648,9 @@ public class ApplicationDetailActivity extends AppCompatActivity {
      */
     public static void showRescheduleSheet(@NonNull Context context,
                                            int interviewId,
+                                           int applicationId,
                                            @Nullable Runnable onSuccess) {
-        if (interviewId <= 0) return;
+        if (interviewId <= 0 && applicationId <= 0) return;
 
         com.google.android.material.bottomsheet.BottomSheetDialog sheet =
                 new com.google.android.material.bottomsheet.BottomSheetDialog(context);
@@ -568,25 +808,30 @@ public class ApplicationDetailActivity extends AppCompatActivity {
 
             btnSubmit.setEnabled(false);
             btnSubmit.setText("Sending...");
-            new StudentRepository(context).rescheduleInterview(interviewId, combined,
-                    new StudentRepository.JsonResult() {
-                        @Override
-                        public void onSuccess(@NonNull JsonObject body) {
-                            sheet.dismiss();
-                            Toast.makeText(context,
-                                    "Reschedule request sent to recruiter.",
-                                    Toast.LENGTH_SHORT).show();
-                            if (onSuccess != null) onSuccess.run();
-                        }
+            StudentRepository repo = new StudentRepository(context);
+            StudentRepository.JsonResult callback = new StudentRepository.JsonResult() {
+                @Override
+                public void onSuccess(@NonNull JsonObject body) {
+                    sheet.dismiss();
+                    Toast.makeText(context,
+                            "Reschedule request sent to recruiter.",
+                            Toast.LENGTH_SHORT).show();
+                    if (onSuccess != null) onSuccess.run();
+                }
 
-                        @Override
-                        public void onError(@NonNull ApiError error) {
-                            btnSubmit.setEnabled(true);
-                            btnSubmit.setText("Submit Request");
-                            Toast.makeText(context,
-                                    error.message, Toast.LENGTH_LONG).show();
-                        }
-                    });
+                @Override
+                public void onError(@NonNull ApiError error) {
+                    btnSubmit.setEnabled(true);
+                    btnSubmit.setText("Submit Request");
+                    Toast.makeText(context,
+                            error.message, Toast.LENGTH_LONG).show();
+                }
+            };
+            if (interviewId > 0) {
+                repo.rescheduleInterview(interviewId, combined, callback);
+            } else {
+                repo.rescheduleApplicationInterview(applicationId, combined, callback);
+            }
         });
 
         sheet.show();
@@ -659,15 +904,15 @@ public class ApplicationDetailActivity extends AppCompatActivity {
         TextView tvStatusBadge = findViewById(R.id.tvStatusBadge);
         tvStatusBadge.setText(cleanStatus);
         String lower = cleanStatus.toLowerCase(Locale.ROOT);
-        if (lower.contains("accept") || lower.contains("offer")) {
-            tvStatusBadge.setBackgroundTintList(ColorStateList.valueOf(
-                    ContextCompat.getColor(this, R.color.tint_green_bg)));
-            tvStatusBadge.setTextColor(MaterialColors.getColor(tvStatusBadge, androidx.appcompat.R.attr.colorPrimary));
-        } else if (lower.contains("reject") || lower.contains("withdrawn")) {
+        if (lower.contains("declined") || lower.contains("reject") || lower.contains("withdrawn")) {
             tvStatusBadge.setBackgroundTintList(ColorStateList.valueOf(
                     ContextCompat.getColor(this, R.color.tint_red_bg)));
             tvStatusBadge.setTextColor(ContextCompat.getColor(this, R.color.tint_red));
-        } else if (lower.contains("interview") || lower.contains("shortlist")) {
+        } else if (lower.contains("accept") || lower.contains("approved")) {
+            tvStatusBadge.setBackgroundTintList(ColorStateList.valueOf(
+                    ContextCompat.getColor(this, R.color.tint_green_bg)));
+            tvStatusBadge.setTextColor(MaterialColors.getColor(tvStatusBadge, androidx.appcompat.R.attr.colorPrimary));
+        } else if (lower.contains("offer") || lower.contains("interview") || lower.contains("shortlist")) {
             tvStatusBadge.setBackgroundTintList(ColorStateList.valueOf(
                     ContextCompat.getColor(this, R.color.tint_indigo_bg)));
             tvStatusBadge.setTextColor(ContextCompat.getColor(this, R.color.tint_indigo));
@@ -679,31 +924,139 @@ public class ApplicationDetailActivity extends AppCompatActivity {
 
         View cardCv = findViewById(R.id.cardCv);
         TextView tvCv = findViewById(R.id.tvCvFilename);
+        TextView tvCvSub = findViewById(R.id.tvCvSub);
         if (resumePath != null && !resumePath.trim().isEmpty()) {
             if (cardCv != null) cardCv.setVisibility(View.VISIBLE);
             int slash = resumePath.lastIndexOf('/');
             String name = slash >= 0 ? resumePath.substring(slash + 1) : resumePath;
             name = name.replaceFirst("^\\d+_", "");
             tvCv.setText(name);
-            findViewById(R.id.btnViewPdf).setOnClickListener(v ->
-                    startActivity(new Intent(this, StudentResumeActivity.class)));
+            if (tvCvSub != null) {
+                tvCvSub.setText(fileTypeLabel(name) + " • Attached at submission");
+            }
+            final String finalResumeName = name;
+            findViewById(R.id.btnViewPdf).setOnClickListener(v -> openAttachedResume(appId, finalResumeName));
         } else if (cardCv != null) {
             cardCv.setVisibility(View.GONE);
         }
     }
 
-    private void renderTimeline(String statusLabel, String appliedDate) {
+    private void openAttachedResume(int appId, String fileName) {
+        if (appId <= 0) {
+            startActivity(new Intent(this, StudentResumeActivity.class));
+            return;
+        }
+        String mime = mimeForFileName(fileName);
+        Toast.makeText(this, "Opening " + fileName + "...", Toast.LENGTH_SHORT).show();
+        if (resumeCall != null) resumeCall.cancel();
+        resumeCall = new StudentRepository(this).downloadApplicationResume(appId);
+        resumeCall.enqueue(new Callback<ResponseBody>() {
+            @Override
+            public void onResponse(@NonNull Call<ResponseBody> call, @NonNull Response<ResponseBody> response) {
+                if (!response.isSuccessful() || response.body() == null) {
+                    startActivity(new Intent(ApplicationDetailActivity.this, StudentResumeActivity.class));
+                    return;
+                }
+                Uri savedUri = saveFileToDownloads(response.body(), fileName, mime);
+                if (savedUri == null) {
+                    Toast.makeText(ApplicationDetailActivity.this,
+                            "Unable to save resume file.", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                try {
+                    Intent viewIntent = new Intent(Intent.ACTION_VIEW);
+                    viewIntent.setDataAndType(savedUri, mime);
+                    viewIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    startActivity(viewIntent);
+                } catch (Exception e) {
+                    Toast.makeText(ApplicationDetailActivity.this,
+                            "Saved to Downloads: " + fileName, Toast.LENGTH_LONG).show();
+                }
+            }
+
+            @Override
+            public void onFailure(@NonNull Call<ResponseBody> call, @NonNull Throwable t) {
+                if (!call.isCanceled()) {
+                    Toast.makeText(ApplicationDetailActivity.this,
+                            "Network error while opening resume.", Toast.LENGTH_SHORT).show();
+                }
+            }
+        });
+    }
+
+    @Nullable
+    private Uri saveFileToDownloads(ResponseBody body, String fileName, String mimeType) {
+        try (InputStream in = body.byteStream()) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                ContentValues values = new ContentValues();
+                values.put(MediaStore.Downloads.DISPLAY_NAME, fileName);
+                values.put(MediaStore.Downloads.MIME_TYPE, mimeType);
+                values.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
+                Uri uri = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+                if (uri == null) return null;
+                try (OutputStream out = getContentResolver().openOutputStream(uri)) {
+                    if (out == null) return null;
+                    byte[] buf = new byte[4096];
+                    int n;
+                    while ((n = in.read(buf)) != -1) out.write(buf, 0, n);
+                    return uri;
+                }
+            } else {
+                File dir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
+                File outFile = new File(dir, fileName);
+                try (OutputStream out = new FileOutputStream(outFile)) {
+                    byte[] buf = new byte[4096];
+                    int n;
+                    while ((n = in.read(buf)) != -1) out.write(buf, 0, n);
+                    return Uri.fromFile(outFile);
+                }
+            }
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private static String fileTypeLabel(String name) {
+        String lower = name.toLowerCase(Locale.ROOT);
+        if (lower.endsWith(".docx")) return "DOCX Document";
+        if (lower.endsWith(".doc")) return "DOC Document";
+        if (lower.endsWith(".pdf")) return "PDF Document";
+        return "Resume File";
+    }
+
+    private static String mimeForFileName(String name) {
+        String lower = name.toLowerCase(Locale.ROOT);
+        if (lower.endsWith(".docx")) {
+            return "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+        }
+        if (lower.endsWith(".doc")) return "application/msword";
+        return "application/pdf";
+    }
+
+    @Nullable
+    private static String formatOptionalDate(@Nullable String iso) {
+        if (iso == null || iso.trim().isEmpty()) return null;
+        String formatted = StudentDashboardActivity.formatDeadlineDate(iso);
+        return "—".equals(formatted) ? null : formatted;
+    }
+
+    private void renderTimeline(String statusLabel, @Nullable String appliedDate,
+                                @Nullable String reviewedDate, @Nullable String interviewDate,
+                                @Nullable String updatedDate, boolean hasInterview) {
         ViewGroup container = findViewById(R.id.containerTimeline);
         container.removeAllViews();
 
         String clean = statusLabel.replace("•", "").trim().toLowerCase(Locale.ROOT);
+        boolean isPending = clean.isEmpty() || clean.contains("pending") || clean.contains("applied");
         boolean isReviewed = clean.contains("review");
-        boolean isShortlisted = clean.contains("shortlist") || clean.contains("interview");
+        boolean isShortlisted = clean.contains("shortlist");
         boolean isInterviewed = clean.contains("interview");
-        boolean isAccepted = clean.contains("accept") || clean.contains("offer");
+        boolean isDeclined = clean.contains("declined");
+        boolean isOffered = clean.contains("offer received") || "offered".equals(clean);
+        boolean isAccepted = !isDeclined && !isOffered && (clean.contains("accept") || clean.contains("approved"));
         boolean isWithdrawn = clean.contains("withdrawn");
         boolean isRejected = clean.contains("reject");
-        boolean isClosed = isWithdrawn || isRejected;
+        boolean isClosed = isWithdrawn || isRejected || isDeclined;
 
         addTimelineStep(
                 StepState.COMPLETED,
@@ -713,46 +1066,74 @@ public class ApplicationDetailActivity extends AppCompatActivity {
                 "Your resume and cover letter have been sent to the employer.",
                 false);
 
+        StepState reviewState;
+        if (isShortlisted || isInterviewed || isOffered || isAccepted || isRejected || isDeclined) {
+            reviewState = StepState.COMPLETED;
+        } else if (isWithdrawn) {
+            reviewState = reviewedDate != null ? StepState.COMPLETED : StepState.PENDING;
+        } else {
+            reviewState = StepState.CURRENT;
+        }
         addTimelineStep(
-                (isShortlisted || isAccepted || isRejected) ? StepState.COMPLETED
-                        : (isWithdrawn ? StepState.PENDING
-                        : (isReviewed ? StepState.CURRENT : StepState.CURRENT)),
-                (isShortlisted || isAccepted || isRejected) ? R.drawable.ic_check : R.drawable.ic_schedule,
+                reviewState,
+                reviewState == StepState.COMPLETED ? R.drawable.ic_check : R.drawable.ic_hourglass,
                 "Under Review",
-                null,
-                "Recruiting team is reviewing your profile and qualifications.",
+                reviewedDate,
+                isPending
+                        ? "Awaiting initial review from the recruiting team."
+                        : "Recruiting team is reviewing your profile and qualifications.",
                 false);
 
+        StepState shortlistState;
+        if (isInterviewed || isOffered || isAccepted || ((isRejected || isDeclined) && hasInterview)) {
+            shortlistState = StepState.COMPLETED;
+        } else if (isShortlisted) {
+            shortlistState = StepState.CURRENT;
+        } else {
+            shortlistState = StepState.PENDING;
+        }
         addTimelineStep(
-                (isInterviewed || isAccepted) ? StepState.COMPLETED
-                        : (isShortlisted ? StepState.CURRENT : StepState.PENDING),
-                (isInterviewed || isAccepted) ? R.drawable.ic_check : R.drawable.ic_check,
+                shortlistState,
+                shortlistState == StepState.COMPLETED ? R.drawable.ic_check : R.drawable.ic_checklist,
                 "Shortlisted",
                 null,
                 "Candidate shortlisted by the company for further evaluation.",
                 false);
 
+        StepState interviewState;
+        if (isOffered || isAccepted || ((isRejected || isDeclined) && hasInterview)) {
+            interviewState = StepState.COMPLETED;
+        } else if (isInterviewed) {
+            interviewState = StepState.CURRENT;
+        } else {
+            interviewState = StepState.PENDING;
+        }
         addTimelineStep(
-                isAccepted ? StepState.COMPLETED
-                        : (isInterviewed ? StepState.CURRENT : StepState.PENDING),
-                isAccepted ? R.drawable.ic_check : R.drawable.ic_event,
+                interviewState,
+                interviewState == StepState.COMPLETED ? R.drawable.ic_check : R.drawable.ic_event,
                 "Interviewed",
-                null,
+                interviewState != StepState.PENDING ? interviewDate : null,
                 "Interview session scheduled with the host company.",
                 false);
 
         addTimelineStep(
                 isAccepted ? StepState.COMPLETED
-                        : (isClosed ? StepState.FAILED : StepState.PENDING),
+                        : (isOffered ? StepState.CURRENT
+                        : (isClosed ? StepState.FAILED : StepState.PENDING)),
                 isAccepted ? R.drawable.ic_check_circle
-                        : (isClosed ? R.drawable.ic_close : R.drawable.ic_schedule),
-                isWithdrawn ? "Application Withdrawn"
-                        : (isRejected ? "Application Not Selected" : "Accepted"),
-                null,
-                isAccepted ? "Congratulations! Your application has been accepted."
+                        : (isOffered ? R.drawable.ic_mail
+                        : (isClosed ? R.drawable.ic_close : R.drawable.ic_schedule)),
+                isOffered ? "Offer Pending Response"
+                        : (isDeclined ? "Offer Declined"
+                        : (isWithdrawn ? "Application Withdrawn"
+                        : (isRejected ? "Application Not Selected" : "Accepted"))),
+                (isAccepted || isClosed) ? updatedDate : null,
+                isOffered ? "Job offer received! Accept or decline above."
+                        : (isDeclined ? "You declined the job offer."
+                        : (isAccepted ? "Congratulations! Your application has been accepted."
                         : (isWithdrawn ? "You withdrew this application."
                         : (isRejected ? "Thank you for applying. Keep exploring other open positions."
-                        : "Awaiting final placement decision from employer.")),
+                        : "Awaiting final placement decision from employer.")))),
                 true);
     }
 
@@ -850,6 +1231,7 @@ public class ApplicationDetailActivity extends AppCompatActivity {
     @Override
     protected void onDestroy() {
         if (detailCall != null) detailCall.cancel();
+        if (resumeCall != null) resumeCall.cancel();
         super.onDestroy();
     }
 }

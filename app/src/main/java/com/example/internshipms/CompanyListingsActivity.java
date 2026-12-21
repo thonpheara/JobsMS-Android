@@ -29,9 +29,12 @@ import com.example.internshipms.repository.CompanyRepository;
 import com.example.internshipms.session.SessionManager;
 import com.example.internshipms.view.PullRefreshScrollView;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
+import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
+import com.google.android.material.checkbox.MaterialCheckBox;
 import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.floatingactionbutton.FloatingActionButton;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -41,8 +44,11 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashSet;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 public class CompanyListingsActivity extends AppCompatActivity {
 
@@ -50,6 +56,7 @@ public class CompanyListingsActivity extends AppCompatActivity {
     private static final String FILTER_ACTIVE = "active";
     private static final String FILTER_PENDING = "pending";
     private static final String FILTER_CLOSED = "closed";
+    private static final String FILTER_EXPIRED = "expired";
     private static final String FILTER_DRAFT = "draft";
     private static final String FILTER_REJECTED = "rejected";
 
@@ -66,14 +73,25 @@ public class CompanyListingsActivity extends AppCompatActivity {
     private TextView tvEmptySubtitle;
     private View dotUnread;
 
-    private MaterialCardView pillAll, pillActive, pillPending, pillClosed, pillDraft, pillRejected;
-    private TextView tvPillAll, tvPillActive, tvPillPending, tvPillClosed, tvPillDraft, tvPillRejected;
+    private MaterialCardView pillAll, pillActive, pillPending, pillClosed, pillExpired, pillDraft, pillRejected;
+    private TextView tvPillAll, tvPillActive, tvPillPending, tvPillClosed, tvPillExpired, tvPillDraft, tvPillRejected;
     private View rowActiveModeBadge;
     private View dotModeFilterActive;
     private TextView tvModeFilterLabel;
     private EditText etSearch;
 
     private final List<JsonObject> allPosts = new ArrayList<>();
+    private final List<JsonObject> filteredPosts = new ArrayList<>();
+    private final Set<Integer> selectedPostIds = new HashSet<>();
+    private boolean isSelectionMode = false;
+    private boolean bulkActionRunning = false;
+
+    private FloatingActionButton fabNewListing;
+    private View boxBulkActions;
+    private TextView tvBulkCount;
+    private TextView btnBulkSelectAll;
+    private MaterialButton btnBulkSubmit, btnBulkToggleClose, btnBulkDelete;
+
     private String currentFilter = FILTER_ALL;
     private String selectedOpportunityType = null; // null = All, "internship", "job"
     private String selectedWorkMode = null;
@@ -114,6 +132,7 @@ public class CompanyListingsActivity extends AppCompatActivity {
         pillActive = findViewById(R.id.pillActive);
         pillPending = findViewById(R.id.pillPending);
         pillClosed = findViewById(R.id.pillClosed);
+        pillExpired = findViewById(R.id.pillExpired);
         pillDraft = findViewById(R.id.pillDraft);
         pillRejected = findViewById(R.id.pillRejected);
 
@@ -121,6 +140,7 @@ public class CompanyListingsActivity extends AppCompatActivity {
         tvPillActive = findViewById(R.id.tvPillActive);
         tvPillPending = findViewById(R.id.tvPillPending);
         tvPillClosed = findViewById(R.id.tvPillClosed);
+        tvPillExpired = findViewById(R.id.tvPillExpired);
         tvPillDraft = findViewById(R.id.tvPillDraft);
         tvPillRejected = findViewById(R.id.tvPillRejected);
 
@@ -138,18 +158,45 @@ public class CompanyListingsActivity extends AppCompatActivity {
             });
         }
 
-        // ── Header & Create Actions ──────────────────────────────────────────
+        // ── Header, Selection Mode & Create Actions ──────────────────────────
         findViewById(R.id.btnNotifications).setOnClickListener(v ->
                 NotificationsActivity.launch(this));
 
         View.OnClickListener createAction = v -> PostInternshipActivity.launch(this);
-        com.google.android.material.floatingactionbutton.FloatingActionButton fabNewListing =
-                findViewById(R.id.btnNewListing);
+        fabNewListing = findViewById(R.id.btnNewListing);
         fabNewListing.setOnClickListener(createAction);
         findViewById(R.id.btnEmptyCreate).setOnClickListener(createAction);
 
+        boxBulkActions = findViewById(R.id.boxBulkActions);
+        tvBulkCount = findViewById(R.id.tvBulkCount);
+        btnBulkSelectAll = findViewById(R.id.btnBulkSelectAll);
+        btnBulkSubmit = findViewById(R.id.btnBulkSubmit);
+        btnBulkToggleClose = findViewById(R.id.btnBulkToggleClose);
+        btnBulkDelete = findViewById(R.id.btnBulkDelete);
+
+        if (btnBulkSelectAll != null) {
+            btnBulkSelectAll.setOnClickListener(v -> toggleSelectAllFiltered());
+        }
+        View btnBulkClear = findViewById(R.id.btnBulkClear);
+        if (btnBulkClear != null) {
+            btnBulkClear.setOnClickListener(v -> exitSelectionMode());
+        }
+        if (btnBulkSubmit != null) {
+            btnBulkSubmit.setOnClickListener(v -> confirmBulkSubmit());
+        }
+        if (btnBulkToggleClose != null) {
+            btnBulkToggleClose.setOnClickListener(v -> confirmBulkToggleClose());
+        }
+        if (btnBulkDelete != null) {
+            btnBulkDelete.setOnClickListener(v -> confirmBulkDelete());
+        }
+
         if (scrollRefresh != null) {
             scrollRefresh.setOnScrollChangeListener((View v, int scrollX, int scrollY, int oldScrollX, int oldScrollY) -> {
+                if (isSelectionMode) {
+                    fabNewListing.hide();
+                    return;
+                }
                 int dy = scrollY - oldScrollY;
                 if (scrollY <= 12) {
                     fabNewListing.show();
@@ -192,6 +239,9 @@ public class CompanyListingsActivity extends AppCompatActivity {
         pillActive.setOnClickListener(v -> selectFilter(FILTER_ACTIVE));
         pillPending.setOnClickListener(v -> selectFilter(FILTER_PENDING));
         pillClosed.setOnClickListener(v -> selectFilter(FILTER_CLOSED));
+        if (pillExpired != null) {
+            pillExpired.setOnClickListener(v -> selectFilter(FILTER_EXPIRED));
+        }
         pillDraft.setOnClickListener(v -> selectFilter(FILTER_DRAFT));
         if (pillRejected != null) {
             pillRejected.setOnClickListener(v -> selectFilter(FILTER_REJECTED));
@@ -265,13 +315,23 @@ public class CompanyListingsActivity extends AppCompatActivity {
                 if (scrollRefresh != null) scrollRefresh.setRefreshing(false);
                 JsonArray list = Json.list(body, "posts", "data");
                 allPosts.clear();
+                Set<Integer> validIds = new HashSet<>();
                 for (JsonElement el : list) {
                     if (el.isJsonObject()) {
-                        allPosts.add(el.getAsJsonObject());
+                        JsonObject obj = el.getAsJsonObject();
+                        allPosts.add(obj);
+                        int pid = Json.integer(obj, 0, "id");
+                        if (pid > 0) validIds.add(pid);
+                    }
+                }
+                for (Iterator<Integer> it = selectedPostIds.iterator(); it.hasNext(); ) {
+                    if (!validIds.contains(it.next())) {
+                        it.remove();
                     }
                 }
                 showLoading(false);
                 updatePillCounts();
+                updateBulkActionBar();
                 applyFilterAndRender();
             }
 
@@ -293,6 +353,9 @@ public class CompanyListingsActivity extends AppCompatActivity {
         styleFilterPill(pillActive, tvPillActive, FILTER_ACTIVE.equals(filter));
         styleFilterPill(pillPending, tvPillPending, FILTER_PENDING.equals(filter));
         styleFilterPill(pillClosed, tvPillClosed, FILTER_CLOSED.equals(filter));
+        if (pillExpired != null && tvPillExpired != null) {
+            styleFilterPill(pillExpired, tvPillExpired, FILTER_EXPIRED.equals(filter));
+        }
         styleFilterPill(pillDraft, tvPillDraft, FILTER_DRAFT.equals(filter));
         if (pillRejected != null && tvPillRejected != null) {
             styleFilterPill(pillRejected, tvPillRejected, FILTER_REJECTED.equals(filter));
@@ -378,11 +441,12 @@ public class CompanyListingsActivity extends AppCompatActivity {
         int active = 0;
         int pending = 0;
         int closed = 0;
+        int expired = 0;
         int draft = 0;
         int rejected = 0;
 
         for (JsonObject p : allPosts) {
-            String st = normalizeStatus(Json.str(p, "pending_approval", "status"));
+            String st = resolveFilterBucket(p);
             switch (st) {
                 case FILTER_ACTIVE:
                     active++;
@@ -392,6 +456,9 @@ public class CompanyListingsActivity extends AppCompatActivity {
                     break;
                 case FILTER_CLOSED:
                     closed++;
+                    break;
+                case FILTER_EXPIRED:
+                    expired++;
                     break;
                 case FILTER_DRAFT:
                     draft++;
@@ -406,6 +473,11 @@ public class CompanyListingsActivity extends AppCompatActivity {
         tvPillActive.setText("Active (" + active + ")");
         tvPillPending.setText("Pending (" + pending + ")");
         tvPillClosed.setText("Closed (" + closed + ")");
+        if (pillExpired != null && tvPillExpired != null) {
+            tvPillExpired.setText("Expired (" + expired + ")");
+            pillExpired.setVisibility(expired > 0 || FILTER_EXPIRED.equals(currentFilter)
+                    ? View.VISIBLE : View.GONE);
+        }
         tvPillDraft.setText("Drafts (" + draft + ")");
         pillDraft.setVisibility(draft > 0 || FILTER_DRAFT.equals(currentFilter)
                 ? View.VISIBLE : View.GONE);
@@ -414,6 +486,14 @@ public class CompanyListingsActivity extends AppCompatActivity {
             pillRejected.setVisibility(rejected > 0 || FILTER_REJECTED.equals(currentFilter)
                     ? View.VISIBLE : View.GONE);
         }
+    }
+
+    private static String resolveFilterBucket(JsonObject post) {
+        String st = normalizeStatus(Json.str(post, "pending_approval", "status"));
+        if (FILTER_ACTIVE.equals(st) && isDeadlineExpired(Json.str(post, null, "deadline"))) {
+            return FILTER_EXPIRED;
+        }
+        return st;
     }
 
     private static String normalizeStatus(String raw) {
@@ -517,7 +597,7 @@ public class CompanyListingsActivity extends AppCompatActivity {
         String q = searchQuery.toLowerCase(Locale.ROOT);
 
         for (JsonObject post : allPosts) {
-            String st = normalizeStatus(Json.str(post, "pending_approval", "status"));
+            String st = resolveFilterBucket(post);
             if (!FILTER_ALL.equals(currentFilter) && !currentFilter.equals(st)) {
                 continue;
             }
@@ -555,6 +635,9 @@ public class CompanyListingsActivity extends AppCompatActivity {
                     p -> Json.str(p, "9999-12-31", "deadline")));
         }
 
+        filteredPosts.clear();
+        filteredPosts.addAll(filtered);
+
         containerListings.removeAllViews();
 
         if (filtered.isEmpty()) {
@@ -572,6 +655,7 @@ public class CompanyListingsActivity extends AppCompatActivity {
                 addListingCard(post);
             }
         }
+        updateBulkActionBar();
     }
 
     // ── Render Single Listing Card ───────────────────────────────────────────
@@ -580,6 +664,8 @@ public class CompanyListingsActivity extends AppCompatActivity {
         View card = LayoutInflater.from(this)
                 .inflate(R.layout.item_company_listing, containerListings, false);
 
+        MaterialCardView cardRoot = card.findViewById(R.id.cardListingRoot);
+        MaterialCheckBox cbSelect = card.findViewById(R.id.cbSelectPost);
         TextView tvTitle = card.findViewById(R.id.tvTitle);
         TextView tvOpportunityTypeBadge = card.findViewById(R.id.tvOpportunityTypeBadge);
         TextView tvCategoryLocation = card.findViewById(R.id.tvCategoryLocation);
@@ -593,7 +679,6 @@ public class CompanyListingsActivity extends AppCompatActivity {
         TextView tvApplicantsCount = card.findViewById(R.id.tvApplicantsCount);
         View btnViewApplicants = card.findViewById(R.id.btnViewApplicants);
         TextView tvDeadline = card.findViewById(R.id.tvDeadline);
-        TextView btnQuickSubmitDraft = card.findViewById(R.id.btnQuickSubmitDraft);
         View btnMore = card.findViewById(R.id.btnMore);
 
         int postId = Json.integer(post, 0, "id");
@@ -663,16 +748,6 @@ public class CompanyListingsActivity extends AppCompatActivity {
                 tvRejectionReason.setText("⚠ Rejected: " + rejectionReason.trim());
             } else {
                 boxRejectionReason.setVisibility(View.GONE);
-            }
-        }
-
-        // Quick Submit Draft button (matching Web index.blade.php)
-        if (btnQuickSubmitDraft != null) {
-            if ("draft".equalsIgnoreCase(rawStatus) && postId > 0) {
-                btnQuickSubmitDraft.setVisibility(View.VISIBLE);
-                btnQuickSubmitDraft.setOnClickListener(v -> submitDraftPost(postId));
-            } else {
-                btnQuickSubmitDraft.setVisibility(View.GONE);
             }
         }
 
@@ -751,11 +826,51 @@ public class CompanyListingsActivity extends AppCompatActivity {
         }
         bindDeadlineLabel(tvDeadline, Json.str(post, null, "deadline"));
 
-        // Overflow menu (Edit / Submit / Duplicate / Close / Delete)
-        btnMore.setOnClickListener(v -> showPostActionsMenu(v, post));
+        // Selection Mode Checkbox & Highlighting
+        boolean isChecked = postId > 0 && selectedPostIds.contains(postId);
+        if (cbSelect != null) {
+            cbSelect.setVisibility(isSelectionMode ? View.VISIBLE : View.GONE);
+            cbSelect.setOnCheckedChangeListener(null);
+            cbSelect.setChecked(isChecked);
+            cbSelect.setOnCheckedChangeListener((btn, checked) -> {
+                if (postId <= 0) return;
+                if (checked) {
+                    selectedPostIds.add(postId);
+                } else {
+                    selectedPostIds.remove(postId);
+                }
+                styleSelectedListingCard(cardRoot, checked);
+                updateBulkActionBar();
+            });
+        }
+        styleSelectedListingCard(cardRoot, isSelectionMode && isChecked);
 
-        // Card click opens Vacancy Overview (Detail Post) screen
-        card.setOnClickListener(v -> CompanyPostDetailActivity.launch(this, postId, post));
+        // Overflow menu (Edit / Submit / Duplicate / Close / Delete)
+        btnMore.setOnClickListener(v -> {
+            if (isSelectionMode && cbSelect != null) {
+                cbSelect.setChecked(!cbSelect.isChecked());
+                return;
+            }
+            showPostActionsMenu(v, post);
+        });
+
+        // Card click: toggles selection in Selection Mode, or opens Post Detail normally
+        card.setOnClickListener(v -> {
+            if (isSelectionMode && cbSelect != null) {
+                cbSelect.setChecked(!cbSelect.isChecked());
+                return;
+            }
+            CompanyPostDetailActivity.launch(this, postId, post);
+        });
+
+        // Long-press on any card activates Selection Mode immediately (matching CompanyApplicantsActivity)
+        card.setOnLongClickListener(v -> {
+            if (!isSelectionMode) {
+                enterSelectionMode(postId);
+                return true;
+            }
+            return false;
+        });
 
         containerListings.addView(card);
     }
@@ -1056,6 +1171,289 @@ public class CompanyListingsActivity extends AppCompatActivity {
                 .setTextColor(ContextCompat.getColor(this, R.color.tint_red));
         dialog.getButton(android.content.DialogInterface.BUTTON_NEGATIVE)
                 .setTextColor(ContextCompat.getColor(this, R.color.nav_unselected));
+    }
+
+    // ── Bulk Selection & Batch Actions ───────────────────────────────────────
+
+    private void enterSelectionMode(int initialPostId) {
+        if (allPosts.isEmpty()) {
+            toast("No job postings to select.");
+            return;
+        }
+        isSelectionMode = true;
+        if (initialPostId > 0) {
+            selectedPostIds.add(initialPostId);
+        }
+        updateBulkActionBar();
+        applyFilterAndRender();
+    }
+
+    private void exitSelectionMode() {
+        isSelectionMode = false;
+        selectedPostIds.clear();
+        updateBulkActionBar();
+        applyFilterAndRender();
+    }
+
+    private void styleSelectedListingCard(MaterialCardView cardRoot, boolean selected) {
+        if (cardRoot == null) return;
+        int primaryGreen = MaterialColors.getColor(cardRoot, androidx.appcompat.R.attr.colorPrimary);
+        if (selected) {
+            cardRoot.setStrokeColor(ColorStateList.valueOf(primaryGreen));
+            cardRoot.setStrokeWidth(dp(1.5f));
+        } else {
+            cardRoot.setStrokeColor(ColorStateList.valueOf(ContextCompat.getColor(this, R.color.stroke_soft)));
+            cardRoot.setStrokeWidth(dp(1f));
+        }
+    }
+
+    private int dp(float value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+
+    private void toggleSelectAllFiltered() {
+        if (filteredPosts.isEmpty()) return;
+        boolean allSelected = true;
+        for (JsonObject post : filteredPosts) {
+            int id = Json.integer(post, 0, "id");
+            if (id > 0 && !selectedPostIds.contains(id)) {
+                allSelected = false;
+                break;
+            }
+        }
+        if (allSelected) {
+            for (JsonObject post : filteredPosts) {
+                selectedPostIds.remove(Json.integer(post, 0, "id"));
+            }
+        } else {
+            isSelectionMode = true;
+            for (JsonObject post : filteredPosts) {
+                int id = Json.integer(post, 0, "id");
+                if (id > 0) selectedPostIds.add(id);
+            }
+        }
+        updateBulkActionBar();
+        applyFilterAndRender();
+    }
+
+    private List<JsonObject> getSelectedPostObjects() {
+        List<JsonObject> list = new ArrayList<>();
+        for (JsonObject post : allPosts) {
+            int id = Json.integer(post, 0, "id");
+            if (id > 0 && selectedPostIds.contains(id)) {
+                list.add(post);
+            }
+        }
+        return list;
+    }
+
+    private List<Integer> getSelectedIdsByRawStatus(String... statuses) {
+        List<Integer> ids = new ArrayList<>();
+        for (JsonObject post : getSelectedPostObjects()) {
+            int id = Json.integer(post, 0, "id");
+            String st = Json.str(post, "", "status").toLowerCase(Locale.ROOT);
+            for (String target : statuses) {
+                if (target.equals(st)) {
+                    ids.add(id);
+                    break;
+                }
+            }
+        }
+        return ids;
+    }
+
+    private void updateBulkActionBar() {
+        if (boxBulkActions == null) return;
+        int count = selectedPostIds.size();
+        if (isSelectionMode || count > 0) {
+            boxBulkActions.setVisibility(View.VISIBLE);
+            if (fabNewListing != null) fabNewListing.hide();
+
+            if (tvBulkCount != null) {
+                if (count == 0) {
+                    tvBulkCount.setText("0 Jobs Selected");
+                    tvBulkCount.setAlpha(0.75f);
+                } else {
+                    tvBulkCount.setText(count + (count == 1 ? " Job Selected" : " Jobs Selected"));
+                    tvBulkCount.setAlpha(1.0f);
+                }
+            }
+
+            if (btnBulkSelectAll != null) {
+                boolean allSelected = !filteredPosts.isEmpty();
+                for (JsonObject post : filteredPosts) {
+                    int id = Json.integer(post, 0, "id");
+                    if (id <= 0 || !selectedPostIds.contains(id)) {
+                        allSelected = false;
+                        break;
+                    }
+                }
+                btnBulkSelectAll.setText(allSelected
+                        ? "Deselect All"
+                        : "Select All (" + filteredPosts.size() + ")");
+                btnBulkSelectAll.setVisibility(filteredPosts.isEmpty() ? View.GONE : View.VISIBLE);
+            }
+
+            int draftCount = getSelectedIdsByRawStatus("draft").size();
+            int approvedCount = getSelectedIdsByRawStatus("approved", "active").size();
+            int closedCount = getSelectedIdsByRawStatus("closed").size();
+
+            if (btnBulkSubmit != null) {
+                btnBulkSubmit.setText(draftCount > 0 ? "Submit (" + draftCount + ")" : "Submit");
+                setBulkButtonState(btnBulkSubmit, !bulkActionRunning && draftCount > 0);
+            }
+
+            if (btnBulkToggleClose != null) {
+                if (closedCount > 0 && approvedCount == 0) {
+                    btnBulkToggleClose.setText("Reopen (" + closedCount + ")");
+                    setBulkButtonState(btnBulkToggleClose, !bulkActionRunning);
+                } else if (approvedCount > 0) {
+                    btnBulkToggleClose.setText("Close (" + approvedCount + ")");
+                    setBulkButtonState(btnBulkToggleClose, !bulkActionRunning);
+                } else {
+                    btnBulkToggleClose.setText("Close");
+                    setBulkButtonState(btnBulkToggleClose, false);
+                }
+            }
+
+            if (btnBulkDelete != null) {
+                btnBulkDelete.setText(count > 0 ? "Delete (" + count + ")" : "Delete");
+                setBulkButtonState(btnBulkDelete, !bulkActionRunning && count > 0);
+            }
+        } else {
+            boxBulkActions.setVisibility(View.GONE);
+            if (fabNewListing != null) fabNewListing.show();
+        }
+    }
+
+    private void setBulkButtonState(MaterialButton btn, boolean enabled) {
+        if (btn == null) return;
+        btn.setEnabled(enabled);
+        btn.setAlpha(enabled ? 1.0f : 0.42f);
+    }
+
+    private void confirmBulkSubmit() {
+        List<Integer> draftIds = getSelectedIdsByRawStatus("draft");
+        if (draftIds.isEmpty()) {
+            toast("Select at least one Draft posting to submit.");
+            return;
+        }
+        String noun = draftIds.size() == 1 ? "1 draft posting" : (draftIds.size() + " draft postings");
+        new MaterialAlertDialogBuilder(this)
+                .setTitle("Submit " + noun + "?")
+                .setMessage("Selected draft listings will be submitted for university administrator review.")
+                .setPositiveButton("Submit All", (d, w) -> executeBulkAction(draftIds, "submit"))
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void confirmBulkToggleClose() {
+        List<Integer> approvedIds = getSelectedIdsByRawStatus("approved", "active");
+        List<Integer> closedIds = getSelectedIdsByRawStatus("closed");
+        boolean reopening = approvedIds.isEmpty() && !closedIds.isEmpty();
+        List<Integer> targetIds = reopening ? closedIds : approvedIds;
+
+        if (targetIds.isEmpty()) {
+            toast("Select at least one Active or Closed posting.");
+            return;
+        }
+        String verb = reopening ? "Reopen" : "Close";
+        String noun = targetIds.size() == 1 ? "1 posting" : (targetIds.size() + " postings");
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(verb + " " + noun + "?")
+                .setMessage(reopening
+                        ? "Selected closed postings will become active again."
+                        : "Selected active postings will be closed and hidden from new student applications.")
+                .setPositiveButton("Yes, " + verb, (d, w) -> executeBulkAction(targetIds, reopening ? "reopen" : "close"))
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void confirmBulkDelete() {
+        List<Integer> targetIds = new ArrayList<>();
+        for (JsonObject post : getSelectedPostObjects()) {
+            int id = Json.integer(post, 0, "id");
+            if (id > 0) targetIds.add(id);
+        }
+        if (targetIds.isEmpty()) {
+            toast("Select at least one posting to delete.");
+            return;
+        }
+        String noun = targetIds.size() == 1 ? "1 posting" : (targetIds.size() + " postings");
+        androidx.appcompat.app.AlertDialog dialog = new MaterialAlertDialogBuilder(this)
+                .setTitle("Delete " + noun + "?")
+                .setMessage("Are you sure you want to delete the selected " + noun + "? This action cannot be undone.")
+                .setPositiveButton("Delete All", (d, w) -> executeBulkAction(targetIds, "delete"))
+                .setNegativeButton("Cancel", null)
+                .show();
+        dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE)
+                .setTextColor(ContextCompat.getColor(this, R.color.tint_red));
+        dialog.getButton(android.content.DialogInterface.BUTTON_NEGATIVE)
+                .setTextColor(ContextCompat.getColor(this, R.color.nav_unselected));
+    }
+
+    private void executeBulkAction(List<Integer> targetIds, String action) {
+        if (bulkActionRunning || targetIds.isEmpty()) return;
+        bulkActionRunning = true;
+        updateBulkActionBar();
+        showLoading(true);
+        runNextBulkItem(targetIds, 0, 0, 0, action, null);
+    }
+
+    private void runNextBulkItem(List<Integer> ids,
+                                 int index,
+                                 int successCount,
+                                 int failCount,
+                                 String action,
+                                 String lastError) {
+        if (isFinishing() || isDestroyed()) return;
+        if (index >= ids.size()) {
+            bulkActionRunning = false;
+            showLoading(false);
+            String verbPast = "submit".equals(action)
+                    ? "Submitted"
+                    : ("reopen".equals(action)
+                    ? "Reopened"
+                    : ("close".equals(action) ? "Closed" : "Deleted"));
+
+            if (successCount > 0 && failCount == 0) {
+                Toast.makeText(this,
+                        verbPast + " " + successCount + (successCount == 1 ? " posting!" : " postings!"),
+                        Toast.LENGTH_LONG).show();
+            } else if (successCount > 0) {
+                Toast.makeText(this,
+                        verbPast + " " + successCount + " of " + ids.size() + " postings (" + failCount + " failed).",
+                        Toast.LENGTH_LONG).show();
+            } else {
+                Toast.makeText(this,
+                        lastError != null && !lastError.isEmpty() ? lastError : "Bulk action failed.",
+                        Toast.LENGTH_LONG).show();
+            }
+            exitSelectionMode();
+            loadListings();
+            return;
+        }
+
+        int postId = ids.get(index);
+        CompanyRepository.JsonResult callback = new CompanyRepository.JsonResult() {
+            @Override
+            public void onSuccess(@NonNull JsonObject body) {
+                runNextBulkItem(ids, index + 1, successCount + 1, failCount, action, lastError);
+            }
+
+            @Override
+            public void onError(@NonNull ApiError error) {
+                runNextBulkItem(ids, index + 1, successCount, failCount + 1, action, error.message);
+            }
+        };
+
+        if ("submit".equals(action)) {
+            repo.submitPost(postId, callback);
+        } else if ("delete".equals(action)) {
+            repo.deletePost(postId, callback);
+        } else {
+            repo.toggleClosePost(postId, callback);
+        }
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────────

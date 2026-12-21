@@ -21,12 +21,12 @@ A native Android mobile application for managing **Job Opportunities & Recruitme
 
 ### 🎓 Student / Candidate Portal
 - **Dashboard & Analytics**:
-  - **Upcoming Interview Invitations**: Calendar Date Badges (`MMM / DD`), `In-Person` / `Online` mode pills, status pills (`Confirmed`, `Requested`, `Pending`), and inline API-backed `Confirm`, `Reschedule`, `Join Call`, and `View Details` actions.
+  - **Upcoming Interview Invitations**: Calendar Date Badges (`MMM / DD`), `In-Person` / `Online` mode pills, status pills (`Confirmed`, `Requested`, `Pending`), smart filtering hiding past/completed/cancelled/terminal-application interviews, sorted soonest first and capped at the **2** nearest interviews (`See all ›` link when more exist), and inline API-backed `Confirm`, `Reschedule`, `Join Call`, and `View Details` actions.
   - **Interactive 2×2 Stats Grid**: Live API metrics (`Total Apps`, `Pending`, `Shortlisted`, `Accepted`) with one-tap deep navigation into pre-filtered application tabs.
   - **Recent Applications**: Mini 5-step progress bars with explicit stage labels (`Stage 1/5`–`5/5`, distinct neutral `Withdrawn` vs red `Rejected` styling) and personalized opportunity recommendations.
 - **Explore Opportunities**: Search and filter job & internship positions via a sticky-footer **Filter & Sort Bottom Sheet** (`Newest`, `Closing Soonest`, `Highest Pay`, `Lowest Pay`, deadline, stipend/salary range, experience level, date posted, and `Verified Companies Only`).
 - **One-Tap Application**: Material 3 **Apply Bottom Sheet** supporting `PDF`, `DOC`, and `DOCX` resumes (up to 5MB, profile-synced or custom-attached) and real-time API submission.
-- **Application & Interview Tracking**: Track real-time hiring progress (`Pending`, `Under Review`, `Shortlisted`, `Interviewed`, `Accepted`, `Rejected`, `Withdrawn`), confirm attendance, or request rescheduling via Material 3 Date & Time Pickers (`MaterialDatePicker` + `MaterialTimePicker`).
+- **Application, Offer & Interview Tracking**: Track real-time hiring progress (`Pending`, `Under Review`, `Shortlisted`, `Interviewed`, `Offer Sent`, `Accepted`, `Offer Declined`, `Rejected`, `Withdrawn`), **Accept or Decline Job Offers** (`Offer Acceptance Workflow`), and confirm attendance or request rescheduling (including application-level fallback when `interviewId == 0`) via Material 3 Date & Time Pickers (`MaterialDatePicker` + `MaterialTimePicker`).
 - **Resume & Profile Management**: Live API academic credentials (`GPA`, `Major`, `Department`, `Cohort Year`, copyable `Student ID`), deduplicated skill chips, `PDF`/`DOC`/`DOCX` resume viewing/uploading, **Change Password** Bottom Sheet, and **Sign Out** confirmation sheet.
 
 ### 🏢 Company / Recruiter Portal
@@ -34,16 +34,16 @@ A native Android mobile application for managing **Job Opportunities & Recruitme
 - **Job Postings & Post/Edit Opportunity**:
   - Create, edit, duplicate, close/reopen, submit, and delete postings (`Active`, `Expired`, `Filled`, `Pending`, `Closed`, `Draft`, `Rejected`) via Material 3 **Filter & Sort** and **Post Actions** Bottom Sheets.
   - Full **Post / Edit Opportunity** form with Material 3 **Option Picker**, **Bullet Input** Bottom Sheets, **Material 3 Date Picker**, and strict server-enforced slot allocation (`accepted_count < slots`).
-- **Applicants Management & Privacy-First Profile**:
-  - Search & **Material 3 Filter & Sort Bottom Sheet**, emoji-free applicant cards with real API `Cohort` & color-coded `GPA` badges, long-press **Bulk Selection Mode**, and **Update Status Bottom Sheet** (`ReviewApplicantBottomSheet`).
+- **Applicants Management, Offer Workflow & Privacy-First Profile**:
+  - Search & **Material 3 Filter & Sort Bottom Sheet**, emoji-free applicant cards with real API `Cohort` & color-coded `GPA` badges, long-press **Bulk Selection Mode**, and **Update Status & Offer Bottom Sheet** (`ReviewApplicantBottomSheet` supporting structured Job Offers and instant **Schedule Interview** auto-advancing early stages to `interviewed`).
   - Privacy-first **Applicant Profile** (`Email` & `Phone` contact details without exposing `Student ID`), deduplicated skills, and **1-Tap Authenticated Resume Download & Open** (`PDF`, `DOC`, `DOCX`).
 - **Interviews Hub (`CompanyInterviewsActivity`)**:
   - DB-synced KPIs directly from `data.stats` (`Total`, `Today`, `Upcoming`, `Reschedule`), formatted local dates, clickable emerald `Online Video` meeting links, confirmation-protected `Cancel`, and **Material 3 Schedule / Reschedule Bottom Sheet** (`ScheduleInterviewBottomSheet`).
 - **Hiring Reports & A4 PDF Export (`CompanyReportsActivity`)**:
-  - Live funnel KPIs (`Applications`, `Shortlisted`, `Total Hired`, `Hire Rate`), dedicated Search Pill card, Material 3 White + Emerald **`Filter by Role`** & **`Filter by Status`** Bottom Sheets with live counts and status dots, and **1-Tap `Export PDF`** generating a multi-page A4 PDF report saved directly to `Downloads` via `MediaStore` with instant `Open` action.
+  - Live filtered KPIs from `data.stats` (`Applications`, `Shortlisted`, `Total Hired`, `Hire Rate`), dedicated Search Pill card, Material 3 White + Emerald **`Filter by Role`** & **`Filter by Status`** (including `Offer Sent` and `Offer Declined`) Bottom Sheets with live counts and status dots, and **1-Tap `Export PDF`** generating a multi-page A4 PDF report saved directly to `Downloads` via `MediaStore` with instant `Open` action.
 - **Direct Messaging & Notifications**:
   - Shared inbox (`ConversationsActivity`) with instant unread badge sync, `ChatActivity` with pinned interview banner, structured **System Event Cards** (`Interview Confirmed`), status-aware Quick Replies, and role-aware **Notifications Center** with live unread counts (`1`–`9+`).
-- **Company Profile & Branding**: Logo & cover uploads, 9-point completeness tracker, clickable metrics, **Edit Company Profile**, **Account Security**, and **Sign Out** confirmation sheet.
+- **Company Profile & Branding**: Logo & cover uploads, 9-point completeness tracker, clickable metrics, **Edit Company Profile** (including **Account Login Email** editing synced with `SessionManager`), **Account Security**, and **Sign Out** confirmation sheet.
 
 ---
 

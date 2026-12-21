@@ -232,17 +232,20 @@ public class StudentApplicationsActivity extends AppCompatActivity {
     private static boolean isInterviewOrShortlisted(String s, @Nullable JsonObject app) {
         if ("shortlisted".equals(s) || "interview".equals(s)
                 || "interviewed".equals(s) || "interviewing".equals(s)
-                || "interview_scheduled".equals(s)) {
+                || "interview_scheduled".equals(s) || "offered".equals(s)) {
             return true;
         }
         return app != null && extractInterview(app) != null
                 && !"accepted".equals(s) && !"approved".equals(s)
-                && !"rejected".equals(s) && !"withdrawn".equals(s);
+                && !"declined".equals(s) && !"rejected".equals(s) && !"withdrawn".equals(s);
     }
 
     private static boolean isActionNeeded(String status, @Nullable JsonObject app) {
+        if ("offered".equals(status)) {
+            return true;
+        }
         if ("accepted".equals(status) || "approved".equals(status)
-                || "rejected".equals(status) || "withdrawn".equals(status)) {
+                || "declined".equals(status) || "rejected".equals(status) || "withdrawn".equals(status)) {
             return false;
         }
         JsonObject iv = extractInterview(app);
@@ -257,8 +260,10 @@ public class StudentApplicationsActivity extends AppCompatActivity {
             String s = Json.str(app, "pending", "status").toLowerCase(Locale.ROOT);
             if ("accepted".equals(s) || "approved".equals(s)) {
                 accepted++;
-            } else if ("rejected".equals(s) || "withdrawn".equals(s)) {
+            } else if ("declined".equals(s) || "rejected".equals(s) || "withdrawn".equals(s)) {
                 rejected++;
+            } else if ("offered".equals(s)) {
+                actionNeeded++;
             } else if (isInterviewOrShortlisted(s, app)) {
                 interviews++;
                 if (isActionNeeded(s, app)) {
@@ -319,7 +324,7 @@ public class StudentApplicationsActivity extends AppCompatActivity {
             case KEY_IN_REVIEW:
                 return !isInterviewOrShortlisted(status, app)
                         && !"accepted".equals(status) && !"approved".equals(status)
-                        && !"rejected".equals(status) && !"withdrawn".equals(status);
+                        && !"declined".equals(status) && !"rejected".equals(status) && !"withdrawn".equals(status);
             case KEY_INTERVIEWS:
                 return isInterviewOrShortlisted(status, app);
             case KEY_ACTION_NEEDED:
@@ -327,7 +332,7 @@ public class StudentApplicationsActivity extends AppCompatActivity {
             case KEY_ACCEPTED:
                 return "accepted".equals(status) || "approved".equals(status);
             case KEY_REJECTED:
-                return "rejected".equals(status) || "withdrawn".equals(status);
+                return "declined".equals(status) || "rejected".equals(status) || "withdrawn".equals(status);
             default:
                 return true;
         }
@@ -461,7 +466,12 @@ public class StudentApplicationsActivity extends AppCompatActivity {
             tvStatus.setBackgroundTintList(ColorStateList.valueOf(
                     ContextCompat.getColor(this, R.color.tint_green_bg)));
             tvStatus.setTextColor(primaryGreen);
-        } else if ("rejected".equals(effectiveStatus) || "withdrawn".equals(effectiveStatus)) {
+        } else if ("offered".equals(effectiveStatus)) {
+            tvStatus.setText("📩 Offer Received");
+            tvStatus.setBackgroundTintList(ColorStateList.valueOf(
+                    ContextCompat.getColor(this, R.color.tint_indigo_bg)));
+            tvStatus.setTextColor(ContextCompat.getColor(this, R.color.tint_indigo));
+        } else if ("declined".equals(effectiveStatus) || "rejected".equals(effectiveStatus) || "withdrawn".equals(effectiveStatus)) {
             tvStatus.setBackgroundTintList(ColorStateList.valueOf(
                     ContextCompat.getColor(this, R.color.tint_red_bg)));
             tvStatus.setTextColor(ContextCompat.getColor(this, R.color.tint_red));
@@ -475,20 +485,23 @@ public class StudentApplicationsActivity extends AppCompatActivity {
             tvStatus.setTextColor(ContextCompat.getColor(this, R.color.tint_amber));
         }
 
-        // 2. Bind 5-Step Progress Stepper
-        bindStepper(card, effectiveStatus, primaryGreen);
+        // 2. Bind JOB OFFER Summary Box (when offered or offer accepted)
+        bindOfferSummaryBox(card, app, post, effectiveStatus, primaryGreen);
 
         // 3. Bind INTERVIEW INVITATION Box (when interview exists or status is interview/interviewed)
         bindInterviewBox(card, app, interview, hasInterview, location, appId, title, company, label, primaryGreen);
 
-        // 4. Bind RECRUITER FEEDBACK Box
+        // 4. Bind RECRUITER FEEDBACK Box (only shown when recruiter actually left notes)
+        View boxUpdate = card.findViewById(R.id.boxUpdate);
         String feedback = Json.str(app, null,
                 "company_notes", "recruiter_feedback", "feedback", "reviewer_notes", "notes");
-        if (feedback == null || feedback.isEmpty()) {
-            feedback = defaultFeedbackForStatus(effectiveStatus);
+        if (feedback != null && !feedback.trim().isEmpty()) {
+            boxUpdate.setVisibility(View.VISIBLE);
+            ((TextView) card.findViewById(R.id.tvUpdateTitle)).setText("RECRUITER FEEDBACK");
+            ((TextView) card.findViewById(R.id.tvUpdateBody)).setText(feedback.trim());
+        } else {
+            boxUpdate.setVisibility(View.GONE);
         }
-        ((TextView) card.findViewById(R.id.tvUpdateTitle)).setText("RECRUITER FEEDBACK");
-        ((TextView) card.findViewById(R.id.tvUpdateBody)).setText(feedback);
 
         // 5. Bind Bottom Action Row
         View btnWithdraw = card.findViewById(R.id.btnWithdraw);
@@ -500,7 +513,24 @@ public class StudentApplicationsActivity extends AppCompatActivity {
             btnWithdraw.setVisibility(View.GONE);
         }
 
-        card.findViewById(R.id.btnViewDetails).setOnClickListener(v ->
+        MaterialButton btnViewDetails = card.findViewById(R.id.btnViewDetails);
+        if ("offered".equals(effectiveStatus)) {
+            int indigo = ContextCompat.getColor(this, R.color.tint_indigo);
+            btnViewDetails.setText("Review Offer");
+            btnViewDetails.setIconResource(R.drawable.ic_mail);
+            btnViewDetails.setBackgroundTintList(ColorStateList.valueOf(
+                    ContextCompat.getColor(this, R.color.tint_indigo_bg)));
+            btnViewDetails.setTextColor(indigo);
+            btnViewDetails.setIconTint(ColorStateList.valueOf(indigo));
+        } else {
+            btnViewDetails.setText("View Details");
+            btnViewDetails.setIconResource(R.drawable.ic_visibility);
+            btnViewDetails.setBackgroundTintList(ColorStateList.valueOf(
+                    ContextCompat.getColor(this, R.color.tint_green_bg)));
+            btnViewDetails.setTextColor(primaryGreen);
+            btnViewDetails.setIconTint(ColorStateList.valueOf(primaryGreen));
+        }
+        btnViewDetails.setOnClickListener(v ->
                 ApplicationDetailActivity.launch(this, appId, title, company, label));
         card.findViewById(R.id.btnChat).setOnClickListener(v ->
                 ChatActivity.launchFromApplication(this, appId, company, title));
@@ -510,100 +540,60 @@ public class StudentApplicationsActivity extends AppCompatActivity {
         return card;
     }
 
-    private void bindStepper(View card, String status, int primaryGreen) {
-        int stepReached;
-        boolean isRejectedOrWithdrawn = "rejected".equals(status) || "withdrawn".equals(status);
-        switch (status) {
-            case "accepted":
-            case "approved":
-                stepReached = 5;
-                break;
-            case "interview":
-            case "interviewed":
-            case "interviewing":
-            case "interview_scheduled":
-                stepReached = 4;
-                break;
-            case "shortlisted":
-                stepReached = 3;
-                break;
-            case "reviewed":
-            case "reviewing":
-            case "under_review":
-                stepReached = 2;
-                break;
-            default:
-                stepReached = 1;
-                break;
+    private void bindOfferSummaryBox(View card, JsonObject app, @Nullable JsonObject post,
+                                     String effectiveStatus, int primaryGreen) {
+        MaterialCardView box = card.findViewById(R.id.cardOfferSummary);
+        if (box == null) return;
+
+        boolean isOffered = "offered".equals(effectiveStatus);
+        boolean isAccepted = "accepted".equals(effectiveStatus);
+        boolean hasOffer = Json.str(app, null, "offer_sent_at") != null
+                || Json.str(app, null, "offer_salary") != null
+                || Json.str(app, null, "offer_start_date") != null;
+
+        if (!isOffered && !(isAccepted && hasOffer)) {
+            box.setVisibility(View.GONE);
+            return;
         }
 
-        int[] circleIds = {
-                R.id.stepCircle1, R.id.stepCircle2, R.id.stepCircle3,
-                R.id.stepCircle4, R.id.stepCircle5
-        };
-        int[] iconIds = {
-                R.id.stepIcon1, R.id.stepIcon2, R.id.stepIcon3,
-                R.id.stepIcon4, R.id.stepIcon5
-        };
-        int[] labelIds = {
-                R.id.stepLabel1, R.id.stepLabel2, R.id.stepLabel3,
-                R.id.stepLabel4, R.id.stepLabel5
-        };
-        int[] lineIds = {
-                R.id.stepLine1, R.id.stepLine2, R.id.stepLine3, R.id.stepLine4
-        };
+        box.setVisibility(View.VISIBLE);
+        ImageView ivIcon = card.findViewById(R.id.ivOfferBannerIcon);
+        TextView tvTitle = card.findViewById(R.id.tvOfferBannerTitle);
+        TextView tvBody = card.findViewById(R.id.tvOfferBannerBody);
 
-        int pageBg = ContextCompat.getColor(this, R.color.bg_page);
-        int strokeSoft = ContextCompat.getColor(this, R.color.stroke_soft);
-        int mutedText = ContextCompat.getColor(this, R.color.nav_unselected);
-        int onSurface = MaterialColors.getColor(card, com.google.android.material.R.attr.colorOnSurface);
+        if (isAccepted) {
+            box.setCardBackgroundColor(ContextCompat.getColor(this, R.color.tint_green_bg));
+            box.setStrokeColor(ColorStateList.valueOf(Color.parseColor("#A7F3D0")));
+            ivIcon.setImageResource(R.drawable.ic_check_circle);
+            ivIcon.setColorFilter(primaryGreen);
+            tvTitle.setText("OFFER ACCEPTED");
+            tvTitle.setTextColor(primaryGreen);
+        } else {
+            int indigo = ContextCompat.getColor(this, R.color.tint_indigo);
+            box.setCardBackgroundColor(Color.parseColor("#F5F7FF"));
+            box.setStrokeColor(ColorStateList.valueOf(Color.parseColor("#C7D2FE")));
+            ivIcon.setImageResource(R.drawable.ic_mail);
+            ivIcon.setColorFilter(indigo);
+            tvTitle.setText("JOB OFFER RECEIVED • ACTION NEEDED");
+            tvTitle.setTextColor(indigo);
+        }
 
-        for (int i = 0; i < 5; i++) {
-            MaterialCardView circle = card.findViewById(circleIds[i]);
-            ImageView icon = card.findViewById(iconIds[i]);
-            TextView tvLabel = card.findViewById(labelIds[i]);
-            int stepNum = i + 1;
-
-            if (stepNum <= stepReached && !isRejectedOrWithdrawn) {
-                circle.setCardBackgroundColor(primaryGreen);
-                circle.setStrokeWidth(0);
-                icon.setColorFilter(Color.WHITE);
-                if (stepNum < stepReached || stepReached == 5) {
-                    icon.setImageResource(R.drawable.ic_check);
-                }
-                tvLabel.setTextColor(stepNum == stepReached ? primaryGreen : onSurface);
-                tvLabel.setTypeface(null, stepNum == stepReached
-                        ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
-            } else if (isRejectedOrWithdrawn && stepNum == 5) {
-                int red = ContextCompat.getColor(this, R.color.tint_red);
-                circle.setCardBackgroundColor(red);
-                circle.setStrokeWidth(0);
-                icon.setImageResource(R.drawable.ic_cancel);
-                icon.setColorFilter(Color.WHITE);
-                tvLabel.setText("withdrawn".equals(status) ? "Withdrawn" : "Rejected");
-                tvLabel.setTextColor(red);
-                tvLabel.setTypeface(null, android.graphics.Typeface.BOLD);
-            } else if (stepNum == 1) {
-                circle.setCardBackgroundColor(primaryGreen);
-                circle.setStrokeWidth(0);
-                icon.setImageResource(R.drawable.ic_check);
-                icon.setColorFilter(Color.WHITE);
-                tvLabel.setTextColor(onSurface);
-            } else {
-                circle.setCardBackgroundColor(pageBg);
-                circle.setStrokeColor(strokeSoft);
-                circle.setStrokeWidth(Math.round(getResources().getDisplayMetrics().density));
-                icon.setColorFilter(mutedText);
-                tvLabel.setTextColor(mutedText);
-                tvLabel.setTypeface(null, android.graphics.Typeface.NORMAL);
+        String salaryText = "As discussed";
+        String salaryRaw = Json.str(app, null, "offer_salary");
+        if (salaryRaw != null && !salaryRaw.isEmpty()) {
+            try {
+                double val = Double.parseDouble(salaryRaw);
+                salaryText = val > 0 ? "$" + Math.round(val) + "/mo" : "Unpaid / Experience";
+            } catch (Exception e) {
+                salaryText = "$" + salaryRaw + "/mo";
             }
+        } else if (post != null) {
+            salaryText = Json.str(post, "As discussed", "compensation_display");
         }
 
-        for (int i = 0; i < 4; i++) {
-            View line = card.findViewById(lineIds[i]);
-            boolean done = !isRejectedOrWithdrawn && (i + 1) < stepReached;
-            line.setBackgroundColor(done ? primaryGreen : strokeSoft);
-        }
+        String startRaw = Json.str(app, null, "offer_start_date");
+        String startText = startRaw != null ? StudentDashboardActivity.formatDeadlineDate(startRaw) : "TBD";
+        tvBody.setText(salaryText + " • Start " + startText);
     }
 
     private void bindInterviewBox(View card, JsonObject app, @Nullable JsonObject interview,
@@ -634,7 +624,10 @@ public class StudentApplicationsActivity extends AppCompatActivity {
                 ? Json.str(interview, fallbackLocation, "location", "meeting_link", "venue")
                 : fallbackLocation;
         String notes = interview != null
-                ? Json.str(interview, null, "notes", "instructions", "reschedule_reason")
+                ? Json.str(interview, null, "notes", "instructions")
+                : Json.str(app, null, "company_notes");
+        String rescheduleReason = interview != null
+                ? Json.str(interview, null, "reschedule_reason")
                 : null;
         String intStatus = interview != null
                 ? Json.str(interview, "scheduled", "status").toLowerCase(Locale.ROOT)
@@ -650,27 +643,46 @@ public class StudentApplicationsActivity extends AppCompatActivity {
                 .setText("Location:  " + loc);
 
         TextView tvNotes = card.findViewById(R.id.tvInterviewNotesLine);
+        StringBuilder notesDisplay = new StringBuilder();
         if (notes != null && !notes.isEmpty()) {
+            notesDisplay.append("Notes:  \"").append(notes).append("\"");
+        }
+        if (rescheduleReason != null && !rescheduleReason.isEmpty()) {
+            if (notesDisplay.length() > 0) notesDisplay.append("\n");
+            notesDisplay.append("Reschedule Request:  \"").append(rescheduleReason).append("\"");
+        }
+        if (notesDisplay.length() > 0) {
             tvNotes.setVisibility(View.VISIBLE);
-            tvNotes.setText("Notes:  \"" + notes + "\"");
+            tvNotes.setText(notesDisplay.toString());
         } else {
             tvNotes.setVisibility(View.GONE);
         }
 
         TextView badge = card.findViewById(R.id.tvInterviewActionBadge);
+        View rowButtons = card.findViewById(R.id.rowInterviewButtons);
         MaterialButton btnConfirm = card.findViewById(R.id.btnCardConfirmInterview);
         MaterialButton btnReschedule = card.findViewById(R.id.btnCardRescheduleInterview);
+
+        boolean isClosedState = confirmed
+                || "confirmed".equals(intStatus)
+                || "completed".equals(intStatus)
+                || "cancelled".equals(intStatus);
 
         if (confirmed || "confirmed".equals(intStatus)) {
             badge.setText("✓ Confirmed");
             badge.setBackgroundTintList(ColorStateList.valueOf(
                     ContextCompat.getColor(this, R.color.tint_green_bg)));
             badge.setTextColor(primaryGreen);
-            btnConfirm.setText("Confirmed ✓");
-            btnConfirm.setEnabled(false);
-            btnConfirm.setBackgroundTintList(ColorStateList.valueOf(
+        } else if ("completed".equals(intStatus)) {
+            badge.setText("✓ Completed");
+            badge.setBackgroundTintList(ColorStateList.valueOf(
                     ContextCompat.getColor(this, R.color.tint_green_bg)));
-            btnConfirm.setTextColor(primaryGreen);
+            badge.setTextColor(primaryGreen);
+        } else if ("cancelled".equals(intStatus)) {
+            badge.setText("✕ Cancelled");
+            badge.setBackgroundTintList(ColorStateList.valueOf(
+                    ContextCompat.getColor(this, R.color.tint_red_bg)));
+            badge.setTextColor(ContextCompat.getColor(this, R.color.tint_red));
         } else if ("reschedule_requested".equals(intStatus)) {
             badge.setText("↺ Reschedule Requested");
             badge.setBackgroundTintList(ColorStateList.valueOf(
@@ -703,19 +715,19 @@ public class StudentApplicationsActivity extends AppCompatActivity {
             btnReschedule.setStrokeColor(ColorStateList.valueOf(Color.parseColor("#CBD5E1")));
         }
 
+        if (rowButtons != null) {
+            rowButtons.setVisibility(isClosedState ? View.GONE : View.VISIBLE);
+        }
+
         btnConfirm.setOnClickListener(v -> {
-            if (interviewId > 0) {
-                confirmInterviewAttendance(interviewId, btnConfirm);
-            } else {
-                ApplicationDetailActivity.launch(this, appId, title, company, statusLabel);
+            if (interviewId > 0 || appId > 0) {
+                confirmInterviewAttendance(interviewId, appId, btnConfirm);
             }
         });
 
         btnReschedule.setOnClickListener(v -> {
-            if (interviewId > 0) {
-                promptRescheduleInterview(interviewId);
-            } else {
-                ApplicationDetailActivity.launch(this, appId, title, company, statusLabel);
+            if (interviewId > 0 || appId > 0) {
+                promptRescheduleInterview(interviewId, appId);
             }
         });
     }
@@ -756,12 +768,12 @@ public class StudentApplicationsActivity extends AppCompatActivity {
         }
     }
 
-    private void confirmInterviewAttendance(int interviewId, MaterialButton btnConfirm) {
-        ApplicationDetailActivity.showConfirmDialog(this, interviewId, btnConfirm, this::loadApplications);
+    private void confirmInterviewAttendance(int interviewId, int appId, MaterialButton btnConfirm) {
+        ApplicationDetailActivity.showConfirmDialog(this, interviewId, appId, btnConfirm, this::loadApplications);
     }
 
-    private void promptRescheduleInterview(int interviewId) {
-        ApplicationDetailActivity.showRescheduleSheet(this, interviewId, this::loadApplications);
+    private void promptRescheduleInterview(int interviewId, int appId) {
+        ApplicationDetailActivity.showRescheduleSheet(this, interviewId, appId, this::loadApplications);
     }
 
     private void confirmWithdrawApplication(int appId, String title, String company) {

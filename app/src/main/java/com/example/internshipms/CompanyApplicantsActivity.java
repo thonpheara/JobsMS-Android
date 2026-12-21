@@ -65,6 +65,7 @@ public class CompanyApplicantsActivity extends AppCompatActivity {
     private static final String FILTER_INTERVIEW = "interview";
     private static final String FILTER_ACCEPTED = "accepted";
     private static final String FILTER_DECLINED = "declined";
+    private static final String FILTER_WITHDRAWN = "withdrawn";
 
     public static void launch(Context context) {
         Intent intent = new Intent(context, CompanyApplicantsActivity.class);
@@ -89,8 +90,8 @@ public class CompanyApplicantsActivity extends AppCompatActivity {
     private TextView tvRoleFilterLabel;
     private EditText etSearch;
 
-    private MaterialCardView pillAll, pillPending, pillReview, pillShortlisted, pillInterview, pillAccepted, pillDeclined;
-    private TextView tvPillAll, tvPillPending, tvPillReview, tvPillShortlisted, tvPillInterview, tvPillAccepted, tvPillDeclined;
+    private MaterialCardView pillAll, pillPending, pillReview, pillShortlisted, pillInterview, pillAccepted, pillDeclined, pillWithdrawn;
+    private TextView tvPillAll, tvPillPending, tvPillReview, tvPillShortlisted, tvPillInterview, tvPillAccepted, tvPillDeclined, tvPillWithdrawn;
 
     private final List<JsonObject> allApplicants = new ArrayList<>();
     private final List<JsonObject> filteredApplicants = new ArrayList<>();
@@ -158,6 +159,7 @@ public class CompanyApplicantsActivity extends AppCompatActivity {
         pillInterview = findViewById(R.id.pillInterview);
         pillAccepted = findViewById(R.id.pillAccepted);
         pillDeclined = findViewById(R.id.pillDeclined);
+        pillWithdrawn = findViewById(R.id.pillWithdrawn);
 
         tvPillAll = findViewById(R.id.tvPillAll);
         tvPillPending = findViewById(R.id.tvPillPending);
@@ -166,6 +168,7 @@ public class CompanyApplicantsActivity extends AppCompatActivity {
         tvPillInterview = findViewById(R.id.tvPillInterview);
         tvPillAccepted = findViewById(R.id.tvPillAccepted);
         tvPillDeclined = findViewById(R.id.tvPillDeclined);
+        tvPillWithdrawn = findViewById(R.id.tvPillWithdrawn);
 
         boxBulkActions = findViewById(R.id.boxBulkActions);
         tvBulkCount = findViewById(R.id.tvBulkCount);
@@ -238,6 +241,9 @@ public class CompanyApplicantsActivity extends AppCompatActivity {
         pillInterview.setOnClickListener(v -> selectFilter(FILTER_INTERVIEW));
         pillAccepted.setOnClickListener(v -> selectFilter(FILTER_ACCEPTED));
         pillDeclined.setOnClickListener(v -> selectFilter(FILTER_DECLINED));
+        if (pillWithdrawn != null) {
+            pillWithdrawn.setOnClickListener(v -> selectFilter(FILTER_WITHDRAWN));
+        }
 
         if (scrollRefresh != null) {
             scrollRefresh.setOnRefreshListener(this::loadApplicants);
@@ -500,6 +506,9 @@ public class CompanyApplicantsActivity extends AppCompatActivity {
         styleFilterPill(pillInterview, tvPillInterview, FILTER_INTERVIEW.equals(filter));
         styleFilterPill(pillAccepted, tvPillAccepted, FILTER_ACCEPTED.equals(filter));
         styleFilterPill(pillDeclined, tvPillDeclined, FILTER_DECLINED.equals(filter));
+        if (pillWithdrawn != null && tvPillWithdrawn != null) {
+            styleFilterPill(pillWithdrawn, tvPillWithdrawn, FILTER_WITHDRAWN.equals(filter));
+        }
         applyFilterAndRender();
     }
 
@@ -573,15 +582,18 @@ public class CompanyApplicantsActivity extends AppCompatActivity {
         switch (raw.toLowerCase(Locale.ROOT)) {
             case "shortlisted":
                 return FILTER_SHORTLISTED;
+            case "offered":
             case "interview":
             case "interview_scheduled":
             case "interviewed":
                 return FILTER_INTERVIEW;
             case "accepted":
                 return FILTER_ACCEPTED;
+            case "declined":
             case "rejected":
-            case "withdrawn":
                 return FILTER_DECLINED;
+            case "withdrawn":
+                return FILTER_WITHDRAWN;
             case "reviewed":
             case "under_review":
                 return FILTER_REVIEW;
@@ -599,6 +611,7 @@ public class CompanyApplicantsActivity extends AppCompatActivity {
         int interview = 0;
         int accepted = 0;
         int declined = 0;
+        int withdrawn = 0;
 
         for (JsonObject app : allApplicants) {
             if (!matchesSelectedRole(app)) continue;
@@ -623,6 +636,9 @@ public class CompanyApplicantsActivity extends AppCompatActivity {
                 case FILTER_DECLINED:
                     declined++;
                     break;
+                case FILTER_WITHDRAWN:
+                    withdrawn++;
+                    break;
             }
         }
 
@@ -633,6 +649,11 @@ public class CompanyApplicantsActivity extends AppCompatActivity {
         tvPillInterview.setText("Interviewed (" + interview + ")");
         tvPillAccepted.setText("Accepted (" + accepted + ")");
         tvPillDeclined.setText("Rejected (" + declined + ")");
+        if (pillWithdrawn != null && tvPillWithdrawn != null) {
+            tvPillWithdrawn.setText("Withdrawn (" + withdrawn + ")");
+            pillWithdrawn.setVisibility(withdrawn > 0 || FILTER_WITHDRAWN.equals(currentFilter)
+                    ? View.VISIBLE : View.GONE);
+        }
     }
 
     private void applyFilterAndRender() {
@@ -785,6 +806,7 @@ public class CompanyApplicantsActivity extends AppCompatActivity {
         TextView tvInterviewInfo = card.findViewById(R.id.tvInterviewInfo);
         TextView tvInterviewConfirm = card.findViewById(R.id.tvInterviewConfirm);
         View btnQuickChat = card.findViewById(R.id.btnQuickChat);
+        View btnQuickSchedule = card.findViewById(R.id.btnQuickSchedule);
         MaterialButton btnAction = card.findViewById(R.id.btnAction);
 
         String[] parts = name.trim().split("\\s+");
@@ -964,6 +986,25 @@ public class CompanyApplicantsActivity extends AppCompatActivity {
 
         final String finalName = name;
         final String finalRole = role;
+        final String finalDefaultLoc = post != null
+                ? Json.str(post, "Phnom Penh Office", "location") : "Phnom Penh Office";
+        final JsonObject finalInterview = interview;
+        final int finalInterviewId = interview != null ? Json.integer(interview, 0, "id") : 0;
+
+        if (btnQuickSchedule != null) {
+            boolean canScheduleNow = appId > 0 && !isFinalizedStatus && !"offered".equals(statusLower) && !"declined".equals(statusLower);
+            btnQuickSchedule.setVisibility(canScheduleNow ? View.VISIBLE : View.GONE);
+            btnQuickSchedule.setOnClickListener(v -> ScheduleInterviewBottomSheet.show(
+                    getSupportFragmentManager(),
+                    appId,
+                    finalInterviewId,
+                    finalName,
+                    finalRole,
+                    finalDefaultLoc,
+                    finalInterview,
+                    this::loadApplicants
+            ));
+        }
 
         btnQuickChat.setOnClickListener(v -> {
             if (appId > 0) {
@@ -1128,16 +1169,30 @@ public class CompanyApplicantsActivity extends AppCompatActivity {
                 bgColor = ContextCompat.getColor(this, R.color.tint_indigo_bg);
                 textColor = ContextCompat.getColor(this, R.color.tint_indigo);
                 break;
+            case "offered":
+                label = "Offer Sent";
+                bgColor = ContextCompat.getColor(this, R.color.tint_indigo_bg);
+                textColor = ContextCompat.getColor(this, R.color.tint_indigo);
+                break;
             case "accepted":
                 label = "Accepted";
                 bgColor = ContextCompat.getColor(this, R.color.tint_green_bg);
                 textColor = MaterialColors.getColor(tv, androidx.appcompat.R.attr.colorPrimary);
                 break;
+            case "declined":
+                label = "Offer Declined";
+                bgColor = ContextCompat.getColor(this, R.color.tint_red_bg);
+                textColor = ContextCompat.getColor(this, R.color.tint_red);
+                break;
             case "rejected":
-            case "withdrawn":
                 label = "Rejected";
                 bgColor = ContextCompat.getColor(this, R.color.tint_red_bg);
                 textColor = ContextCompat.getColor(this, R.color.tint_red);
+                break;
+            case "withdrawn":
+                label = "Withdrawn";
+                bgColor = android.graphics.Color.parseColor("#F1F5F9");
+                textColor = ContextCompat.getColor(this, R.color.nav_unselected);
                 break;
             case "under_review":
             case "reviewed":
@@ -1180,7 +1235,17 @@ public class CompanyApplicantsActivity extends AppCompatActivity {
                 btn.setTextColor(indigoInt);
                 btn.setIconTint(ColorStateList.valueOf(indigoInt));
                 break;
+            case "offered":
+                btn.setText("Offer Sent");
+                btn.setIconResource(R.drawable.ic_mail);
+                int indigoOffer = ContextCompat.getColor(this, R.color.tint_indigo);
+                btn.setBackgroundTintList(ColorStateList.valueOf(
+                        ContextCompat.getColor(this, R.color.tint_indigo_bg)));
+                btn.setTextColor(indigoOffer);
+                btn.setIconTint(ColorStateList.valueOf(indigoOffer));
+                break;
             case "accepted":
+            case "declined":
             case "rejected":
             case "withdrawn":
                 btn.setText("Details");

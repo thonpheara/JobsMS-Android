@@ -50,11 +50,20 @@ public class ReviewApplicantBottomSheet extends BottomSheetDialogFragment {
     private String selectedOption = "pending";
 
     private MaterialCardView cardOptPending, cardOptUnderReview, cardOptShortlisted,
-            cardOptInterview, cardOptAccept, cardOptReject;
+            cardOptInterview, cardOptOffered, cardOptAccept, cardOptReject;
     private MaterialCardView radioOptPending, radioOptUnderReview, radioOptShortlisted,
-            radioOptInterview, radioOptAccept, radioOptReject;
+            radioOptInterview, radioOptOffered, radioOptAccept, radioOptReject;
     private View checkOptPending, checkOptUnderReview, checkOptShortlisted,
-            checkOptInterview, checkOptAccept, checkOptReject;
+            checkOptInterview, checkOptOffered, checkOptAccept, checkOptReject;
+    private View boxOfferTerms;
+    private View boxInterviewPrompt;
+    private TextView tvInterviewPromptTitle, tvInterviewPromptDesc, btnInterviewPromptSecondary;
+    private MaterialButton btnQuickScheduleInSheet;
+    private JsonObject existingInterview;
+    private EditText etOfferSalary, etOfferNotes;
+    private TextView tvOfferStartDate, tvOfferExpiryDate;
+    private LocalDate selectedOfferStartDate = LocalDate.now().plusDays(14);
+    private @Nullable LocalDate selectedOfferExpiryDate = null;
     private TextView tvInterviewSub;
     private EditText etCompanyNotes;
     private MaterialButton btnSaveStatus;
@@ -124,16 +133,6 @@ public class ReviewApplicantBottomSheet extends BottomSheetDialogFragment {
         if (role == null && args != null) role = args.getString(ARG_ROLE, "Android Developer Intern");
         if (role == null || role.isEmpty()) role = "Android Developer Intern";
 
-        String university = Json.str(student, null, "university", "school", "institution");
-        String cohortYear = Json.str(student, null, "cohort_year", "year_of_study", "year");
-        String uniBadgeText = "";
-        if (university != null && !university.trim().isEmpty()) {
-            uniBadgeText = shortenUniversity(university.trim());
-        } else if (cohortYear != null && !cohortYear.trim().isEmpty()) {
-            String cy = cohortYear.trim();
-            uniBadgeText = cy.length() == 4 ? "Cohort " + cy : "Year " + cy;
-        }
-
         String status = appJson != null ? Json.str(appJson, "pending", "status") : "pending";
         String avatarUrl = AvatarLoader.extractUrl(studentUser, student);
 
@@ -144,7 +143,6 @@ public class ReviewApplicantBottomSheet extends BottomSheetDialogFragment {
         TextView tvInitials = view.findViewById(R.id.tvCandidateInitials);
         ImageView ivAvatar = view.findViewById(R.id.ivCandidateAvatar);
         TextView tvName = view.findViewById(R.id.tvCandidateName);
-        TextView tvUni = view.findViewById(R.id.tvCandidateUni);
         TextView tvRole = view.findViewById(R.id.tvCandidateRole);
         TextView tvMeta = view.findViewById(R.id.tvCandidateMeta);
         View btnViewFullProfile = view.findViewById(R.id.btnViewFullProfile);
@@ -155,12 +153,6 @@ public class ReviewApplicantBottomSheet extends BottomSheetDialogFragment {
         tvInitials.setText(initials(name));
         AvatarLoader.bind(avatarUrl, ivAvatar, tvInitials);
         tvName.setText(name);
-        if (!uniBadgeText.isEmpty()) {
-            tvUni.setText(uniBadgeText);
-            tvUni.setVisibility(View.VISIBLE);
-        } else {
-            tvUni.setVisibility(View.GONE);
-        }
         tvRole.setText("Applied for " + role);
 
         // Candidate Major + GPA metadata line
@@ -225,6 +217,20 @@ public class ReviewApplicantBottomSheet extends BottomSheetDialogFragment {
         checkOptInterview = view.findViewById(R.id.checkOptInterview);
         tvInterviewSub = view.findViewById(R.id.tvInterviewSub);
 
+        cardOptOffered = view.findViewById(R.id.cardOptOffered);
+        radioOptOffered = view.findViewById(R.id.radioOptOffered);
+        checkOptOffered = view.findViewById(R.id.checkOptOffered);
+        boxOfferTerms = view.findViewById(R.id.boxOfferTerms);
+        boxInterviewPrompt = view.findViewById(R.id.boxInterviewPrompt);
+        tvInterviewPromptTitle = view.findViewById(R.id.tvInterviewPromptTitle);
+        tvInterviewPromptDesc = view.findViewById(R.id.tvInterviewPromptDesc);
+        btnInterviewPromptSecondary = view.findViewById(R.id.btnInterviewPromptSecondary);
+        btnQuickScheduleInSheet = view.findViewById(R.id.btnQuickScheduleInSheet);
+        etOfferSalary = view.findViewById(R.id.etOfferSalary);
+        etOfferNotes = view.findViewById(R.id.etOfferNotes);
+        tvOfferStartDate = view.findViewById(R.id.tvOfferStartDate);
+        tvOfferExpiryDate = view.findViewById(R.id.tvOfferExpiryDate);
+
         cardOptAccept = view.findViewById(R.id.cardOptAccept);
         radioOptAccept = view.findViewById(R.id.radioOptAccept);
         checkOptAccept = view.findViewById(R.id.checkOptAccept);
@@ -237,6 +243,7 @@ public class ReviewApplicantBottomSheet extends BottomSheetDialogFragment {
 
         // Show existing scheduled interview subtitle if present
         JsonObject interview = appJson != null ? StudentApplicationsActivity.extractInterview(appJson) : null;
+        existingInterview = interview;
         if (interview != null) {
             String schedAt = Json.str(interview, null, "scheduled_at");
             if (schedAt != null && !schedAt.isEmpty()) {
@@ -252,20 +259,118 @@ public class ReviewApplicantBottomSheet extends BottomSheetDialogFragment {
             }
         }
 
-        // Pre-select current status among the 6 options
+        final String finalName = name;
+        final String finalRole = role;
+        final String defaultLoc = Json.str(post, "Phnom Penh Office", "location");
+        final int existingInterviewId = interview != null ? Json.integer(interview, 0, "id") : 0;
+
+        Runnable openScheduleSheet = () -> {
+            FragmentManager parentFm = getParentFragmentManager();
+            OnApplicantUpdatedListener savedListener = this.listener;
+            dismissAllowingStateLoss();
+            ScheduleInterviewBottomSheet.show(
+                    parentFm,
+                    appId,
+                    existingInterviewId,
+                    finalName,
+                    finalRole,
+                    defaultLoc,
+                    interview,
+                    () -> {
+                        if (savedListener != null) savedListener.onApplicantUpdated();
+                    }
+            );
+        };
+
+        String statusLower = status == null ? "" : status.toLowerCase(Locale.ROOT);
+        boolean canScheduleFromSheet = appId > 0
+                && !"accepted".equals(statusLower)
+                && !"offered".equals(statusLower)
+                && !"declined".equals(statusLower)
+                && !"rejected".equals(statusLower)
+                && !"withdrawn".equals(statusLower);
+        if (btnQuickScheduleInSheet != null) {
+            btnQuickScheduleInSheet.setVisibility(canScheduleFromSheet ? View.VISIBLE : View.GONE);
+            btnQuickScheduleInSheet.setText(existingInterview != null
+                    ? "Edit / Reschedule Interview"
+                    : "Set Interview Schedule Now");
+            btnQuickScheduleInSheet.setOnClickListener(v -> openScheduleSheet.run());
+        }
+
+        if (boxInterviewPrompt != null) {
+            if (existingInterview != null) {
+                if (tvInterviewPromptTitle != null) tvInterviewPromptTitle.setText("INTERVIEW SCHEDULED");
+                String schedHuman = Json.str(existingInterview, "Session attached", "scheduled_at");
+                if (tvInterviewPromptDesc != null) {
+                    tvInterviewPromptDesc.setText("Current schedule: " + schedHuman);
+                }
+                if (btnInterviewPromptSecondary != null) {
+                    btnInterviewPromptSecondary.setText("Edit / Reschedule Interview ›");
+                    btnInterviewPromptSecondary.setOnClickListener(v -> openScheduleSheet.run());
+                }
+            } else if (btnInterviewPromptSecondary != null) {
+                btnInterviewPromptSecondary.setText("Mark Interviewed without schedule ›");
+                btnInterviewPromptSecondary.setOnClickListener(v ->
+                        saveStatusChange(appId, "interviewed", finalName, defaultLoc, finalName + " marked as Interviewed!"));
+            }
+        }
+
+        // Pre-fill offer defaults from existing offer or post stipend
+        if (etOfferSalary != null) {
+            String offerSal = appJson != null ? Json.str(appJson, null, "offer_salary") : null;
+            if (offerSal == null || offerSal.isEmpty()) {
+                offerSal = post != null ? Json.str(post, "", "stipend") : "";
+            }
+            if (!offerSal.isEmpty()) {
+                etOfferSalary.setText(offerSal.replaceAll("\\.00$", ""));
+            }
+        }
+        if (etOfferNotes != null && appJson != null) {
+            String notes = Json.str(appJson, "", "offer_notes");
+            if (!notes.isEmpty()) etOfferNotes.setText(notes);
+        }
+        if (appJson != null) {
+            String startRaw = Json.str(appJson, null, "offer_start_date");
+            if (startRaw != null && startRaw.length() >= 10) {
+                try {
+                    selectedOfferStartDate = LocalDate.parse(startRaw.substring(0, 10));
+                } catch (Exception ignored) {
+                }
+            }
+            String expRaw = Json.str(appJson, null, "offer_expires_at");
+            if (expRaw != null && expRaw.length() >= 10) {
+                try {
+                    selectedOfferExpiryDate = LocalDate.parse(expRaw.substring(0, 10));
+                } catch (Exception ignored) {
+                }
+            }
+        }
+        updateOfferDateLabels();
+        View cardOfferStartDate = view.findViewById(R.id.cardOfferStartDate);
+        if (cardOfferStartDate != null) {
+            cardOfferStartDate.setOnClickListener(v -> pickOfferDate(true));
+        }
+        View cardOfferExpiryDate = view.findViewById(R.id.cardOfferExpiryDate);
+        if (cardOfferExpiryDate != null) {
+            cardOfferExpiryDate.setOnClickListener(v -> pickOfferDate(false));
+        }
+
+        // Pre-select current status among the options
         selectOption(mapStatusToOption(status));
 
         cardOptPending.setOnClickListener(v -> selectOption("pending"));
         cardOptUnderReview.setOnClickListener(v -> selectOption("under_review"));
         cardOptShortlisted.setOnClickListener(v -> selectOption("shortlisted"));
         cardOptInterview.setOnClickListener(v -> selectOption("interviewed"));
+        if (cardOptOffered != null) cardOptOffered.setOnClickListener(v -> selectOption("offered"));
         cardOptAccept.setOnClickListener(v -> selectOption("accepted"));
         cardOptReject.setOnClickListener(v -> selectOption("rejected"));
 
-        final String finalName = name;
-        final String defaultLoc = Json.str(post, "Phnom Penh Office", "location");
-
         btnSaveStatus.setOnClickListener(v -> {
+            if ("interviewed".equals(selectedOption) && existingInterview == null && appId > 0) {
+                openScheduleSheet.run();
+                return;
+            }
             String msg;
             switch (selectedOption) {
                 case "pending":
@@ -280,8 +385,11 @@ public class ReviewApplicantBottomSheet extends BottomSheetDialogFragment {
                 case "interviewed":
                     msg = finalName + " marked as Interviewed!";
                     break;
+                case "offered":
+                    msg = "Job offer sent to " + finalName + "! 📩";
+                    break;
                 case "accepted":
-                    msg = "Offer extended to " + finalName + "! 🎉";
+                    msg = finalName + " marked as Accepted! 🎉";
                     break;
                 case "rejected":
                     msg = "Application marked as Rejected.";
@@ -308,6 +416,8 @@ public class ReviewApplicantBottomSheet extends BottomSheetDialogFragment {
             case "interviewed":
             case "interview_scheduled":
                 return "interviewed";
+            case "offered":
+                return "offered";
             case "accepted":
                 return "accepted";
             case "rejected":
@@ -323,8 +433,77 @@ public class ReviewApplicantBottomSheet extends BottomSheetDialogFragment {
         styleOptionCard(cardOptUnderReview, radioOptUnderReview, checkOptUnderReview, "under_review".equals(option));
         styleOptionCard(cardOptShortlisted, radioOptShortlisted, checkOptShortlisted, "shortlisted".equals(option));
         styleOptionCard(cardOptInterview, radioOptInterview, checkOptInterview, "interviewed".equals(option));
+        if (cardOptOffered != null) {
+            styleOptionCard(cardOptOffered, radioOptOffered, checkOptOffered, "offered".equals(option));
+        }
         styleOptionCard(cardOptAccept, radioOptAccept, checkOptAccept, "accepted".equals(option));
         styleOptionCard(cardOptReject, radioOptReject, checkOptReject, "rejected".equals(option));
+        if (boxOfferTerms != null) {
+            boxOfferTerms.setVisibility("offered".equals(option) ? View.VISIBLE : View.GONE);
+        }
+        if (boxInterviewPrompt != null) {
+            boxInterviewPrompt.setVisibility("interviewed".equals(option) ? View.VISIBLE : View.GONE);
+        }
+        if (btnSaveStatus != null) {
+            if ("offered".equals(option)) {
+                btnSaveStatus.setText("Send Job Offer");
+                btnSaveStatus.setBackgroundTintList(ColorStateList.valueOf(
+                        ContextCompat.getColor(requireContext(), R.color.tint_indigo)));
+            } else if ("interviewed".equals(option) && existingInterview == null) {
+                btnSaveStatus.setText("Set Interview Schedule");
+                btnSaveStatus.setBackgroundTintList(ColorStateList.valueOf(
+                        ContextCompat.getColor(requireContext(), R.color.tint_indigo)));
+            } else {
+                btnSaveStatus.setText("Save Status Change");
+                btnSaveStatus.setBackgroundTintList(ColorStateList.valueOf(
+                        ContextCompat.getColor(requireContext(), R.color.tint_green)));
+            }
+        }
+    }
+
+    private void updateOfferDateLabels() {
+        java.time.format.DateTimeFormatter fmt = java.time.format.DateTimeFormatter.ofPattern("MMM dd, yyyy", Locale.US);
+        if (tvOfferStartDate != null && selectedOfferStartDate != null) {
+            tvOfferStartDate.setText(selectedOfferStartDate.format(fmt));
+        }
+        if (tvOfferExpiryDate != null) {
+            if (selectedOfferExpiryDate != null) {
+                tvOfferExpiryDate.setText(selectedOfferExpiryDate.format(fmt));
+                tvOfferExpiryDate.setTextColor(ContextCompat.getColor(requireContext(), R.color.tint_indigo));
+            } else {
+                tvOfferExpiryDate.setText("Optional — tap to pick expiry date");
+                tvOfferExpiryDate.setTextColor(ContextCompat.getColor(requireContext(), R.color.nav_unselected));
+            }
+        }
+    }
+
+    private void pickOfferDate(boolean isStartDate) {
+        LocalDate initial = isStartDate
+                ? selectedOfferStartDate
+                : (selectedOfferExpiryDate != null ? selectedOfferExpiryDate : LocalDate.now().plusDays(7));
+        long initialMillis = initial.atStartOfDay(java.time.ZoneOffset.UTC).toInstant().toEpochMilli();
+        com.google.android.material.datepicker.CalendarConstraints constraints =
+                new com.google.android.material.datepicker.CalendarConstraints.Builder()
+                        .setValidator(com.google.android.material.datepicker.DateValidatorPointForward.now())
+                        .build();
+        com.google.android.material.datepicker.MaterialDatePicker<Long> picker =
+                com.google.android.material.datepicker.MaterialDatePicker.Builder.datePicker()
+                        .setTitleText(isStartDate ? "Select Start Date" : "Select Offer Expiry Date")
+                        .setSelection(initialMillis)
+                        .setCalendarConstraints(constraints)
+                        .build();
+        picker.addOnPositiveButtonClickListener(selection -> {
+            if (selection == null) return;
+            LocalDate chosen = java.time.Instant.ofEpochMilli(selection)
+                    .atZone(java.time.ZoneOffset.UTC).toLocalDate();
+            if (isStartDate) {
+                selectedOfferStartDate = chosen;
+            } else {
+                selectedOfferExpiryDate = chosen;
+            }
+            updateOfferDateLabels();
+        });
+        picker.show(getChildFragmentManager(), isStartDate ? "offer_start_picker" : "offer_expiry_picker");
     }
 
     private void styleOptionCard(MaterialCardView card, MaterialCardView radio, View check, boolean selected) {
@@ -362,8 +541,38 @@ public class ReviewApplicantBottomSheet extends BottomSheetDialogFragment {
         String existingNotes = (typedNotes != null && !typedNotes.isEmpty())
                 ? typedNotes
                 : (appJson != null ? Json.str(appJson, null, "company_notes") : null);
+
+        JsonObject payload = new JsonObject();
+        payload.addProperty("status", newStatus);
+        if (existingNotes != null && !existingNotes.isEmpty()) {
+            payload.addProperty("company_notes", existingNotes);
+        }
+        if ("offered".equals(newStatus)) {
+            if (etOfferSalary != null && etOfferSalary.getText() != null) {
+                String sal = etOfferSalary.getText().toString().trim();
+                if (!sal.isEmpty()) {
+                    try {
+                        payload.addProperty("offer_salary", Double.parseDouble(sal));
+                    } catch (NumberFormatException ignored) {
+                    }
+                }
+            }
+            if (selectedOfferStartDate != null) {
+                payload.addProperty("offer_start_date", selectedOfferStartDate.toString());
+            }
+            if (selectedOfferExpiryDate != null) {
+                payload.addProperty("offer_expires_at", selectedOfferExpiryDate.toString());
+            }
+            if (etOfferNotes != null && etOfferNotes.getText() != null) {
+                String offerNotes = etOfferNotes.getText().toString().trim();
+                if (!offerNotes.isEmpty()) {
+                    payload.addProperty("offer_notes", offerNotes);
+                }
+            }
+        }
+
         CompanyRepository repo = new CompanyRepository(requireContext());
-        repo.updateApplicantStatus(appId, newStatus, existingNotes, new CompanyRepository.JsonResult() {
+        repo.updateApplicantStatus(appId, payload, new CompanyRepository.JsonResult() {
             @Override
             public void onSuccess(@NonNull JsonObject body) {
                 if (!isAdded()) return;

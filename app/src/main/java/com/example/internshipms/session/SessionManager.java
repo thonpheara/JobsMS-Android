@@ -63,6 +63,16 @@ public class SessionManager {
         if (name != null) prefs.edit().putString(KEY_NAME, name).apply();
     }
 
+    public void setEmail(String email) {
+        if (email == null) return;
+        String clean = email.trim();
+        SharedPreferences.Editor editor = prefs.edit().putString(KEY_EMAIL, clean);
+        if (isRememberMeEnabled()) {
+            editor.putString(KEY_SAVED_EMAIL, clean);
+        }
+        editor.apply();
+    }
+
     public void setAvatarUrl(String url) {
         prefs.edit().putString(KEY_AVATAR, url).apply();
     }

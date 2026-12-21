@@ -686,6 +686,11 @@ public class CompanyDashboardActivity extends AppCompatActivity {
                 textColor = R.color.tint_red;
                 label = "Rejected";
                 break;
+            case "withdrawn":
+                bgColor = R.color.bg_page;
+                textColor = R.color.nav_unselected;
+                label = "Withdrawn";
+                break;
             case "under_review":
                 bgColor = R.color.tint_amber_bg;
                 textColor = R.color.tint_amber;

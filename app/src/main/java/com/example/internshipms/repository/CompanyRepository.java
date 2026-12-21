@@ -149,13 +149,18 @@ public class CompanyRepository {
         return enqueue(api.showCompanyApplicant(appId), result);
     }
 
-    /** PUT /api/company/applicants/{id}/status — update applicant status. */
+    /** PUT /api/company/applicants/{id}/status — update applicant status or send job offer. */
     public Call<JsonObject> updateApplicantStatus(int appId, String status, String companyNotes, JsonResult result) {
         JsonObject body = new JsonObject();
         body.addProperty("status", status);
         if (companyNotes != null && !companyNotes.isEmpty()) {
             body.addProperty("company_notes", companyNotes);
         }
+        return updateApplicantStatus(appId, body, result);
+    }
+
+    /** PUT /api/company/applicants/{id}/status — update applicant status with custom JSON payload. */
+    public Call<JsonObject> updateApplicantStatus(int appId, @NonNull JsonObject body, JsonResult result) {
         return enqueue(api.updateApplicantStatus(appId, body), result);
     }
 

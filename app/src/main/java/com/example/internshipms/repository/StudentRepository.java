@@ -188,6 +188,18 @@ public class StudentRepository {
         return enqueue(api.withdrawApplication(id), result);
     }
 
+    public Call<JsonObject> acceptOffer(int applicationId, JsonResult result) {
+        return enqueue(api.acceptOffer(applicationId), result);
+    }
+
+    public Call<JsonObject> declineOffer(int applicationId, @Nullable String reason, JsonResult result) {
+        JsonObject body = new JsonObject();
+        if (reason != null && !reason.trim().isEmpty()) {
+            body.addProperty("offer_decline_reason", reason.trim());
+        }
+        return enqueue(api.declineOffer(applicationId, body), result);
+    }
+
     public Call<JsonObject> showCompany(int companyId, JsonResult result) {
         return enqueue(api.showCompany(companyId), result);
     }
@@ -200,6 +212,16 @@ public class StudentRepository {
         JsonObject body = new JsonObject();
         body.addProperty("reschedule_reason", reason);
         return enqueue(api.rescheduleInterview(interviewId, body), result);
+    }
+
+    public Call<JsonObject> confirmApplicationInterview(int applicationId, JsonResult result) {
+        return enqueue(api.confirmApplicationInterview(applicationId), result);
+    }
+
+    public Call<JsonObject> rescheduleApplicationInterview(int applicationId, String reason, JsonResult result) {
+        JsonObject body = new JsonObject();
+        body.addProperty("reschedule_reason", reason);
+        return enqueue(api.rescheduleApplicationInterview(applicationId, body), result);
     }
 
     public Call<JsonObject> unreadNotificationCount(JsonResult result) {
