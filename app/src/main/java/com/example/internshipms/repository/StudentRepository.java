@@ -259,7 +259,9 @@ public class StudentRepository {
                                            String passwordConfirmation,
                                            JsonResult result) {
         JsonObject body = new JsonObject();
-        body.addProperty("current_password", currentPassword);
+        if (currentPassword != null && !currentPassword.trim().isEmpty()) {
+            body.addProperty("current_password", currentPassword);
+        }
         body.addProperty("password", newPassword);
         body.addProperty("password_confirmation", passwordConfirmation);
         return enqueue(api.updatePassword(body), result);

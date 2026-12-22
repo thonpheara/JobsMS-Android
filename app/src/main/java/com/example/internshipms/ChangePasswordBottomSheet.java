@@ -15,6 +15,7 @@ import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.FragmentManager;
 
+import com.example.internshipms.session.SessionManager;
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.color.MaterialColors;
@@ -53,9 +54,20 @@ public class ChangePasswordBottomSheet extends BottomSheetDialogFragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
+        TextView tvPasswordTitle = view.findViewById(R.id.tvPasswordTitle);
+        TextView tvPasswordSubtitle = view.findViewById(R.id.tvPasswordSubtitle);
         TextInputLayout tilCurrent = view.findViewById(R.id.tilCurrentPassword);
         TextInputLayout tilNew = view.findViewById(R.id.tilNewPassword);
         TextInputLayout tilConfirm = view.findViewById(R.id.tilConfirmPassword);
+
+        boolean hasPassword = SessionManager.get(requireContext()).hasPassword();
+        if (!hasPassword) {
+            if (tvPasswordTitle != null) tvPasswordTitle.setText("Set Account Password");
+            if (tvPasswordSubtitle != null) {
+                tvPasswordSubtitle.setText("Signed in with Google. Set a password if you also want email login.");
+            }
+            tilCurrent.setVisibility(View.GONE);
+        }
 
         TextInputEditText etCurrent = view.findViewById(R.id.etCurrentPassword);
         TextInputEditText etNew = view.findViewById(R.id.etNewPassword);
@@ -113,14 +125,14 @@ public class ChangePasswordBottomSheet extends BottomSheetDialogFragment {
             String confirm = text(etConfirm);
 
             boolean ok = true;
-            if (current.isEmpty()) {
+            if (hasPassword && current.isEmpty()) {
                 tilCurrent.setError(getString(R.string.error_required));
                 ok = false;
             }
             if (newPass.length() < MIN_LENGTH) {
                 tilNew.setError(getString(R.string.error_password_short));
                 ok = false;
-            } else if (newPass.equals(current)) {
+            } else if (hasPassword && newPass.equals(current)) {
                 tilNew.setError("New password must be different from current password.");
                 ok = false;
             }
@@ -135,13 +147,14 @@ public class ChangePasswordBottomSheet extends BottomSheetDialogFragment {
             setCancelable(false);
 
             new com.example.internshipms.repository.StudentRepository(requireContext())
-                    .updatePassword(current, newPass, confirm,
+                    .updatePassword(hasPassword ? current : null, newPass, confirm,
                             new com.example.internshipms.repository.StudentRepository.JsonResult() {
                                 @Override
                                 public void onSuccess(@NonNull com.google.gson.JsonObject body) {
                                     if (!isAdded()) return;
+                                    SessionManager.get(requireContext()).setHasPassword(true);
                                     Toast.makeText(requireContext(),
-                                            "Password updated successfully!",
+                                            hasPassword ? "Password updated successfully!" : "Password set successfully!",
                                             Toast.LENGTH_SHORT).show();
                                     dismissAllowingStateLoss();
                                 }

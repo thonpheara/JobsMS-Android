@@ -36,4 +36,6 @@
     <string name="industry">Industry (optional)</string>
     <string name="error_password_match">Passwords do not match</string>
     <string name="register_success">Account created. Please log in.</string>
+    <string name="google_web_client_id">425332963789-vp4k2holqjprls75351krk70u9iv1v9j.apps.googleusercontent.com</string>
+    <string name="continue_with_google">Continue with Google</string>
 </resources>

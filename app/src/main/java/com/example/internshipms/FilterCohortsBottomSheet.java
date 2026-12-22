@@ -46,7 +46,7 @@ public class FilterCohortsBottomSheet extends BottomSheetDialogFragment {
     private OnAdvancedFilterListener advancedListener;
     private OnFullFilterListener fullListener;
 
-    private String initialSort = "newest";
+    private String initialSort = "recommended";
     private String initialDeadline = "open";
     private String initialStipendMode = "";
     private int initialMinStipend = 0;
@@ -72,7 +72,7 @@ public class FilterCohortsBottomSheet extends BottomSheetDialogFragment {
                                     int minStipend,
                                     OnAdvancedFilterListener advancedListener) {
         FilterCohortsBottomSheet sheet = new FilterCohortsBottomSheet();
-        sheet.initialSort = sort != null ? sort : "newest";
+        sheet.initialSort = sort != null ? sort : "recommended";
         sheet.initialDeadline = deadline != null ? deadline : "open";
         sheet.initialStipendMode = stipendMode != null ? stipendMode : "";
         sheet.initialMinStipend = minStipend;
@@ -92,7 +92,7 @@ public class FilterCohortsBottomSheet extends BottomSheetDialogFragment {
                                 boolean verifiedOnly,
                                 OnFullFilterListener fullListener) {
         FilterCohortsBottomSheet sheet = new FilterCohortsBottomSheet();
-        sheet.initialSort = sort != null ? sort : "newest";
+        sheet.initialSort = sort != null ? sort : "recommended";
         sheet.initialDeadline = deadline != null ? deadline : "open";
         sheet.initialStipendMode = stipendMode != null ? stipendMode : "";
         sheet.initialMinStipend = minStipend;
@@ -150,8 +150,10 @@ public class FilterCohortsBottomSheet extends BottomSheetDialogFragment {
             sortGroup.check(R.id.chipSortStipend);
         } else if ("salary_low".equals(initialSort)) {
             sortGroup.check(R.id.chipSortSalaryLow);
-        } else {
+        } else if ("newest".equals(initialSort) || "latest".equals(initialSort)) {
             sortGroup.check(R.id.chipSortNewest);
+        } else {
+            sortGroup.check(R.id.chipSortRecommended);
         }
 
         if ("soon".equals(initialDeadline)) {
@@ -199,7 +201,7 @@ public class FilterCohortsBottomSheet extends BottomSheetDialogFragment {
 
         Runnable updateApplyLabel = () -> {
             int active = 0;
-            if (sortGroup.getCheckedChipId() != R.id.chipSortNewest) active++;
+            if (sortGroup.getCheckedChipId() != R.id.chipSortRecommended) active++;
             if (deadlineGroup.getCheckedChipId() == R.id.chipDeadlineSoon) active++;
             if (stipendGroup.getCheckedChipId() != R.id.chipStipendAll) active++;
             if (expGroup != null && expGroup.getCheckedChipId() != R.id.chipExpAny) active++;
@@ -233,7 +235,7 @@ public class FilterCohortsBottomSheet extends BottomSheetDialogFragment {
         updateApplyLabel.run();
 
         view.findViewById(R.id.btnResetFilters).setOnClickListener(v -> {
-            sortGroup.check(R.id.chipSortNewest);
+            sortGroup.check(R.id.chipSortRecommended);
             deadlineGroup.check(R.id.chipDeadlineOpen);
             stipendGroup.check(R.id.chipStipendAll);
             if (expGroup != null) expGroup.check(R.id.chipExpAny);
@@ -244,9 +246,9 @@ public class FilterCohortsBottomSheet extends BottomSheetDialogFragment {
             if (switchVerified != null) switchVerified.setChecked(false);
 
             if (listener != null) listener.onFilterApplied(0);
-            if (advancedListener != null) advancedListener.onAdvancedFilterApplied("newest", "open", "", 0);
+            if (advancedListener != null) advancedListener.onAdvancedFilterApplied("recommended", "open", "", 0);
             if (fullListener != null) {
-                fullListener.onFullFilterApplied("newest", "open", "", 0, "", null, null, "", false);
+                fullListener.onFullFilterApplied("recommended", "open", "", 0, "", null, null, "", false);
             }
             dismiss();
         });
@@ -261,9 +263,10 @@ public class FilterCohortsBottomSheet extends BottomSheetDialogFragment {
                 return;
             }
 
-            String sort = "newest";
+            String sort = "recommended";
             int checkedSort = sortGroup.getCheckedChipId();
-            if (checkedSort == R.id.chipSortDeadline) sort = "deadline";
+            if (checkedSort == R.id.chipSortNewest) sort = "newest";
+            else if (checkedSort == R.id.chipSortDeadline) sort = "deadline";
             else if (checkedSort == R.id.chipSortStipend) sort = "stipend";
             else if (checkedSort == R.id.chipSortSalaryLow) sort = "salary_low";
 

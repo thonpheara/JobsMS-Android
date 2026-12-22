@@ -5,6 +5,8 @@ import android.content.Context;
 import androidx.annotation.NonNull;
 
 import com.example.internshipms.model.ApiResponse;
+import com.example.internshipms.model.GoogleLoginRequest;
+import com.example.internshipms.model.GoogleProfile;
 import com.example.internshipms.model.LoginRequest;
 import com.example.internshipms.model.LoginResponseData;
 import com.example.internshipms.model.RegisterRequest;
@@ -35,6 +37,14 @@ public class AuthRepository {
         void onError(ApiError error);
     }
 
+    public interface GoogleResult {
+        void onAuthenticated(User user);
+
+        void onNeedsRegistration(GoogleProfile profile);
+
+        void onError(ApiError error);
+    }
+
     private final ApiService api;
     private final SessionManager session;
 
@@ -54,6 +64,44 @@ public class AuthRepository {
         request.deviceName = DEVICE_NAME;
         Call<ApiResponse<LoginResponseData>> call = api.register(request);
         enqueue(call, result);
+        return call;
+    }
+
+    public Call<ApiResponse<LoginResponseData>> googleLogin(GoogleLoginRequest request, GoogleResult result) {
+        if (request.deviceName == null || request.deviceName.trim().isEmpty()) {
+            request.deviceName = DEVICE_NAME;
+        }
+        Call<ApiResponse<LoginResponseData>> call = api.googleLogin(request);
+        call.enqueue(new Callback<ApiResponse<LoginResponseData>>() {
+            @Override
+            public void onResponse(@NonNull Call<ApiResponse<LoginResponseData>> c,
+                                   @NonNull Response<ApiResponse<LoginResponseData>> r) {
+                ApiResponse<LoginResponseData> body = r.body();
+                if (r.isSuccessful() && body != null && body.data != null) {
+                    if (body.data.needsRegistration && body.data.googleProfile != null) {
+                        result.onNeedsRegistration(body.data.googleProfile);
+                        return;
+                    }
+                    if (body.data.token != null && body.data.user != null) {
+                        session.saveSession(body.data.token, body.data.user);
+                        result.onAuthenticated(body.data.user);
+                        return;
+                    }
+                    result.onError(new ApiError(r.code(), "Unexpected server response.",
+                            new java.util.HashMap<>()));
+                } else {
+                    result.onError(ApiError.from(r));
+                }
+            }
+
+            @Override
+            public void onFailure(@NonNull Call<ApiResponse<LoginResponseData>> c,
+                                  @NonNull Throwable t) {
+                if (!c.isCanceled()) {
+                    result.onError(ApiError.network(t));
+                }
+            }
+        });
         return call;
     }
 

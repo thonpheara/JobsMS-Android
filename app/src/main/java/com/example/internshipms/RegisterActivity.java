@@ -13,8 +13,11 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
+import com.example.internshipms.auth.GoogleAuthHelper;
 import com.example.internshipms.databinding.ActivityRegisterBinding;
 import com.example.internshipms.model.ApiResponse;
+import com.example.internshipms.model.GoogleLoginRequest;
+import com.example.internshipms.model.GoogleProfile;
 import com.example.internshipms.model.LoginResponseData;
 import com.example.internshipms.model.RegisterRequest;
 import com.example.internshipms.model.User;
@@ -74,6 +77,7 @@ public class RegisterActivity extends AppCompatActivity {
         });
 
         binding.btnRegister.setOnClickListener(v -> attemptRegister());
+        binding.btnGoogleRegister.setOnClickListener(v -> attemptGoogleRegister());
         binding.btnGoLogin.setOnClickListener(v -> finish());
     }
 
@@ -256,16 +260,89 @@ public class RegisterActivity extends AppCompatActivity {
             binding.btnRegister.setText(selectedStudent
                     ? "Create Student Account" : "Create Company Account");
         }
-        binding.tilName.setEnabled(!loading);
-        binding.tilContactPerson.setEnabled(!loading);
-        binding.tilEmail.setEnabled(!loading);
-        binding.tilPassword.setEnabled(!loading);
-        binding.tilConfirm.setEnabled(!loading);
-        binding.toggleRole.setEnabled(!loading);
+        setInputsEnabled(!loading);
+    }
+
+    private void setGoogleLoading(boolean loading) {
+        binding.btnRegister.setEnabled(!loading);
+        binding.btnGoogleRegister.setText(loading ? "Connecting to Google..." : getString(R.string.continue_with_google));
+        setInputsEnabled(!loading);
+    }
+
+    private void setInputsEnabled(boolean enabled) {
+        binding.tilName.setEnabled(enabled);
+        binding.tilContactPerson.setEnabled(enabled);
+        binding.tilEmail.setEnabled(enabled);
+        binding.tilPassword.setEnabled(enabled);
+        binding.tilConfirm.setEnabled(enabled);
+        binding.toggleRole.setEnabled(enabled);
         for (int i = 0; i < binding.toggleRole.getChildCount(); i++) {
-            binding.toggleRole.getChildAt(i).setEnabled(!loading);
+            binding.toggleRole.getChildAt(i).setEnabled(enabled);
         }
-        binding.btnGoLogin.setEnabled(!loading);
+        binding.btnGoogleRegister.setEnabled(enabled);
+        binding.btnGoLogin.setEnabled(enabled);
+    }
+
+    private void attemptGoogleRegister() {
+        clearErrors();
+        setGoogleLoading(true);
+
+        boolean student = selectedStudent;
+        String typedName = text(binding.etName.getText());
+        String typedContact = text(binding.etContactPerson.getText());
+
+        GoogleAuthHelper.launchSignIn(this, new GoogleAuthHelper.TokenCallback() {
+            @Override
+            public void onToken(String idToken) {
+                GoogleLoginRequest req = new GoogleLoginRequest(
+                        idToken,
+                        student ? "student" : null,
+                        student && !typedName.isEmpty() ? typedName : null,
+                        null,
+                        null,
+                        AuthRepository.DEVICE_NAME
+                );
+
+                currentCall = repository.googleLogin(req, new AuthRepository.GoogleResult() {
+                    @Override
+                    public void onAuthenticated(User user) {
+                        setGoogleLoading(false);
+                        Navigator.openDashboard(RegisterActivity.this, user.role);
+                    }
+
+                    @Override
+                    public void onNeedsRegistration(GoogleProfile profile) {
+                        setGoogleLoading(false);
+                        GoogleCompleteBottomSheet.show(
+                                getSupportFragmentManager(),
+                                idToken,
+                                profile.email != null ? profile.email : "",
+                                profile.name,
+                                student ? "student" : "company",
+                                student ? null : typedName,
+                                student ? null : typedContact
+                        );
+                    }
+
+                    @Override
+                    public void onError(ApiError error) {
+                        setGoogleLoading(false);
+                        Snackbar.make(binding.getRoot(), error.message, Snackbar.LENGTH_LONG).show();
+                    }
+                });
+            }
+
+            @Override
+            public void onCancelled() {
+                setGoogleLoading(false);
+            }
+
+            @Override
+            public void onError(String message) {
+                setGoogleLoading(false);
+                Snackbar.make(binding.getRoot(), message, Snackbar.LENGTH_LONG).show();
+            }
+        });
     }
 
     private static String text(CharSequence cs) {

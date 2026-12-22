@@ -12,8 +12,11 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
+import com.example.internshipms.auth.GoogleAuthHelper;
 import com.example.internshipms.databinding.ActivityLoginBinding;
 import com.example.internshipms.model.ApiResponse;
+import com.example.internshipms.model.GoogleLoginRequest;
+import com.example.internshipms.model.GoogleProfile;
 import com.example.internshipms.model.LoginResponseData;
 import com.example.internshipms.model.User;
 import com.example.internshipms.network.ApiError;
@@ -67,6 +70,7 @@ public class LoginActivity extends AppCompatActivity {
         }
 
         binding.btnLogin.setOnClickListener(v -> attemptLogin());
+        binding.btnGoogleLogin.setOnClickListener(v -> attemptGoogleLogin());
         binding.btnGoRegister.setOnClickListener(v ->
                 startActivity(new Intent(this, RegisterActivity.class)));
         binding.btnForgotPassword.setOnClickListener(v -> {
@@ -197,11 +201,77 @@ public class LoginActivity extends AppCompatActivity {
                 binding.btnLogin.setText("Sign In");
             }
         }
-        binding.tilEmail.setEnabled(!loading);
-        binding.tilPassword.setEnabled(!loading);
-        binding.cbRememberMe.setEnabled(!loading);
-        binding.btnForgotPassword.setEnabled(!loading);
-        binding.btnGoRegister.setEnabled(!loading);
+        setInputsEnabled(!loading);
+    }
+
+    private void setGoogleLoading(boolean loading) {
+        binding.btnLogin.setEnabled(!loading && !rateLimited);
+        binding.btnGoogleLogin.setText(loading ? "Connecting to Google..." : getString(R.string.continue_with_google));
+        setInputsEnabled(!loading);
+    }
+
+    private void setInputsEnabled(boolean enabled) {
+        binding.tilEmail.setEnabled(enabled);
+        binding.tilPassword.setEnabled(enabled);
+        binding.cbRememberMe.setEnabled(enabled);
+        binding.btnForgotPassword.setEnabled(enabled);
+        binding.btnGoogleLogin.setEnabled(enabled);
+        binding.btnGoRegister.setEnabled(enabled);
+    }
+
+    private void attemptGoogleLogin() {
+        if (rateLimited) return;
+        hideErrorBanner();
+        setGoogleLoading(true);
+
+        GoogleAuthHelper.launchSignIn(this, new GoogleAuthHelper.TokenCallback() {
+            @Override
+            public void onToken(String idToken) {
+                GoogleLoginRequest req = new GoogleLoginRequest(
+                        idToken, null, null, null, null, AuthRepository.DEVICE_NAME);
+                currentCall = repository.googleLogin(req, new AuthRepository.GoogleResult() {
+                    @Override
+                    public void onAuthenticated(User user) {
+                        setGoogleLoading(false);
+                        session.saveRememberMe(binding.cbRememberMe.isChecked(), user.email);
+                        Navigator.openDashboard(LoginActivity.this, user.role);
+                    }
+
+                    @Override
+                    public void onNeedsRegistration(GoogleProfile profile) {
+                        setGoogleLoading(false);
+                        GoogleCompleteBottomSheet.show(
+                                getSupportFragmentManager(),
+                                idToken,
+                                profile.email != null ? profile.email : "",
+                                profile.name,
+                                "student",
+                                null,
+                                null
+                        );
+                    }
+
+                    @Override
+                    public void onError(ApiError error) {
+                        setGoogleLoading(false);
+                        showErrorBanner(error.message);
+                        ButtonLoader.shake(binding.cardLoginError);
+                    }
+                });
+            }
+
+            @Override
+            public void onCancelled() {
+                setGoogleLoading(false);
+            }
+
+            @Override
+            public void onError(String message) {
+                setGoogleLoading(false);
+                showErrorBanner(message);
+                ButtonLoader.shake(binding.cardLoginError);
+            }
+        });
     }
 
     private static String text(CharSequence cs) {

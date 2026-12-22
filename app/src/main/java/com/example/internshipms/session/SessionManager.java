@@ -20,6 +20,7 @@ public class SessionManager {
     private static final String KEY_EMAIL = "user_email";
     private static final String KEY_ROLE = "user_role";
     private static final String KEY_AVATAR = "user_avatar";
+    private static final String KEY_HAS_PASSWORD = "has_password";
     private static final String KEY_REMEMBER_ME = "remember_me";
     private static final String KEY_SAVED_EMAIL = "saved_email";
     private static final String KEY_ONBOARDING_DONE = "onboarding_done";
@@ -56,6 +57,7 @@ public class SessionManager {
                 .putString(KEY_EMAIL, user.email)
                 .putString(KEY_ROLE, user.role)
                 .putString(KEY_AVATAR, user.bestAvatar())
+                .putBoolean(KEY_HAS_PASSWORD, user.hasPassword)
                 .apply();
     }
 
@@ -129,6 +131,14 @@ public class SessionManager {
         return prefs.getString(KEY_SAVED_EMAIL, "");
     }
 
+    public void setHasPassword(boolean hasPassword) {
+        prefs.edit().putBoolean(KEY_HAS_PASSWORD, hasPassword).apply();
+    }
+
+    public boolean hasPassword() {
+        return prefs.getBoolean(KEY_HAS_PASSWORD, true);
+    }
+
     public boolean isOnboardingDone() {
         return prefs.getBoolean(KEY_ONBOARDING_DONE, false);
     }
@@ -145,6 +155,7 @@ public class SessionManager {
                 .remove(KEY_EMAIL)
                 .remove(KEY_ROLE)
                 .remove(KEY_AVATAR)
+                .remove(KEY_HAS_PASSWORD)
                 .apply();
     }
 }

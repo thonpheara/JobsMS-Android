@@ -41,6 +41,9 @@ dependencies {
     implementation libs.retrofit.converter.gson
     implementation libs.okhttp.logging
     implementation libs.security.crypto
+    implementation libs.androidx.credentials
+    implementation libs.androidx.credentials.play.services
+    implementation libs.googleid
     implementation libs.activity.ktx
     implementation libs.appcompat
     implementation libs.constraintlayout

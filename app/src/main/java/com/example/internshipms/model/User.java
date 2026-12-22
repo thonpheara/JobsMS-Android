@@ -10,6 +10,8 @@ public class User {
     /** "student" or "company". */
     public String role;
     public String status;
+    @SerializedName("has_password")
+    public boolean hasPassword = true;
     public String avatar;
     @SerializedName("avatar_path")
     public String avatarPath;

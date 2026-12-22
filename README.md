@@ -14,6 +14,7 @@ A native Android mobile application for managing **Job Opportunities & Recruitme
 - **Role-Aware Auth & Account Recovery**:
   - **Sign In (`LoginActivity`)**: Email address validation, **Remember Me** persistence, inline button loader (`ButtonLoader`), live `429` rate-limit countdown timer (`retry_after`), and `401`/`403`/`422` server error parsing.
   - **Create Account (`RegisterActivity`)**: Role-aware `Student` / `Company` toggle (adds required `contact_person`, `Work Email Address`, and admin verification notice for companies), live password strength bar, and confirm-password match feedback.
+  - **Continue with Google (`GoogleAuthHelper`, `GoogleCompleteBottomSheet`)**: Native **AndroidX Credential Manager** + **Google ID** sign-in on both `LoginActivity` and `RegisterActivity` verified via `POST /api/auth/google`. Existing Student/Company accounts sign in immediately; new Google users choose `Student` or `Company` (with Company Name & Contact Person) in a Material 3 role-completion Bottom Sheet, and Google-only accounts can set an initial password in `ChangePasswordBottomSheet` without requiring a current password.
   - **Forgot & Reset Password (`ForgotPasswordActivity`, `ResetPasswordActivity`)**: Sends Laravel password reset emails (`POST /api/auth/forgot-password`) and handles in-app resets (`POST /api/auth/reset-password`) via Android Deep Links (`/reset-password/{token}?email=...`) or smart full-URL paste extraction.
 
 ### 🧭 Material 3 Navigation & UX
@@ -56,7 +57,7 @@ A native Android mobile application for managing **Job Opportunities & Recruitme
 | **PDF Generation** | Android Native `PdfDocument` + `MediaStore.Downloads` (A4 multi-page export) |
 | **Networking** | Retrofit 2, OkHttp 3 (Logging & Sanctum Bearer Token Auth Interceptor) |
 | **JSON Parsing** | Google Gson |
-| **Authentication & Security** | Laravel Sanctum 4 Bearer Token, AndroidX Security Crypto (`EncryptedSharedPreferences`) |
+| **Authentication & Security** | Laravel Sanctum 4 Bearer Token, AndroidX Credential Manager + Google ID (`googleid`), AndroidX Security Crypto (`EncryptedSharedPreferences`) |
 | **Backend API & Database** | Laravel 12 RESTful API (PHP 8.2+) + MySQL RDBMS ([thonpheara/JobsMS](https://github.com/thonpheara/JobsMS)) |
 
 ---
@@ -83,7 +84,23 @@ public static final String BASE_URL = "http://10.0.2.2:8000/api/";
 ```
 *(If testing on a physical Android device over Wi-Fi, replace `10.0.2.2` with your computer's local IPv4 address, e.g., `http://192.168.1.100:8000/api/`).*
 
-### 4. Build & Run
+### 4. Configure Google OAuth (Continue with Google)
+1. In **Google Cloud Console** (the same project as your Laravel Web OAuth client), create an **Android** OAuth 2.0 Client ID under **APIs & Services → Credentials**:
+   - **Package name:** `com.example.internshipms`
+   - **SHA-1 fingerprint:** Extract from your debug keystore:
+     ```bash
+     keytool -list -v -keystore "%USERPROFILE%\.android\debug.keystore" -alias androiddebugkey -storepass android -keypass android
+     ```
+2. Set your **Web Application** OAuth Client ID (`GOOGLE_CLIENT_ID` in Laravel `.env`) inside `app/src/main/res/values/strings.xml`:
+   ```xml
+   <string name="google_web_client_id">your-google-web-client-id.apps.googleusercontent.com</string>
+   ```
+3. When testing on a physical device via USB (`http://127.0.0.1:8000/api/`), forward the port first:
+   ```bash
+   adb reverse tcp:8000 tcp:8000
+   ```
+
+### 5. Build & Run
 1. Open the project folder in **Android Studio**.
 2. Wait for **Gradle Sync** to finish.
 3. Start your Laravel backend server:
@@ -105,8 +122,10 @@ app/src/main/
 │   ├── view/                            # PullRefreshScrollView, SearchBarHelper, NotificationBadgeHelper, ButtonLoader
 │   ├── SplashActivity.java              # Full Emerald Splash + live GET /api/auth/me token validation
 │   ├── OnboardingActivity.java          # 3-slide minimalist ViewPager2 onboarding
-│   ├── LoginActivity.java               # Sign In + Remember Me + 429 countdown
-│   ├── RegisterActivity.java            # Role-aware Student/Company registration + password strength
+│   ├── LoginActivity.java               # Sign In + Remember Me + Continue with Google + 429 countdown
+│   ├── RegisterActivity.java            # Role-aware Student/Company registration + Continue with Google
+│   ├── GoogleCompleteBottomSheet.java   # First-time Google OAuth role & company name completion sheet
+│   ├── auth/GoogleAuthHelper.java       # Jetpack Credential Manager + GoogleIdTokenCredential launcher
 │   ├── ForgotPasswordActivity.java      # Password reset email request
 │   ├── ResetPasswordActivity.java       # Deep-link & in-app password reset
 │   ├── Navigator.java                   # Tab switching, haptics, scroll-to-top, live bottom-nav API badges

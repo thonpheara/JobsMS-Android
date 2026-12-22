@@ -64,7 +64,7 @@ public class StudentExploreActivity extends AppCompatActivity {
     private final Set<String> knownCategories = new LinkedHashSet<>();
     private String selectedCategory = ALL;
     private String selectedOppType = "all";
-    private String sortFilter = "newest";
+    private String sortFilter = "recommended";
     private String deadlineFilter = "open";
     private String stipendModeFilter = "";
     private int minStipendFilter = 0;
@@ -418,8 +418,7 @@ public class StudentExploreActivity extends AppCompatActivity {
     private int countActiveFilters() {
         int count = 0;
         if (sortFilter != null && !sortFilter.isEmpty()
-                && !"newest".equalsIgnoreCase(sortFilter)
-                && !"latest".equalsIgnoreCase(sortFilter)) count++;
+                && !"recommended".equalsIgnoreCase(sortFilter)) count++;
         if (deadlineFilter != null && !deadlineFilter.isEmpty()
                 && !"open".equalsIgnoreCase(deadlineFilter)) count++;
         if (stipendModeFilter != null && !stipendModeFilter.isEmpty()) count++;
@@ -446,7 +445,7 @@ public class StudentExploreActivity extends AppCompatActivity {
 
     private void resetSearchAndFilters() {
         if (etSearch != null) etSearch.setText("");
-        sortFilter = "newest";
+        sortFilter = "recommended";
         deadlineFilter = "open";
         stipendModeFilter = "";
         minStipendFilter = 0;

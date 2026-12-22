@@ -1,6 +1,7 @@
 package com.example.internshipms.network;
 
 import com.example.internshipms.model.ApiResponse;
+import com.example.internshipms.model.GoogleLoginRequest;
 import com.example.internshipms.model.LoginRequest;
 import com.example.internshipms.model.LoginResponseData;
 import com.example.internshipms.model.RegisterRequest;
@@ -24,6 +25,9 @@ import retrofit2.http.Part;
 public interface ApiService {
     @POST("auth/login")
     Call<ApiResponse<LoginResponseData>> login(@Body LoginRequest request);
+
+    @POST("auth/google")
+    Call<ApiResponse<LoginResponseData>> googleLogin(@Body GoogleLoginRequest request);
 
     @POST("auth/register")
     Call<ApiResponse<LoginResponseData>> register(@Body RegisterRequest request);
